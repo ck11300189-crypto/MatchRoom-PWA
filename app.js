@@ -1,7 +1,8 @@
 const $=id=>document.getElementById(id);
 const DEFAULT_URL="https://kmblmmwcdqckolgxksyv.supabase.co";
 const DEFAULT_KEY="sb_publishable_YNewY1g0fki6-5Ha-N70aQ_1xLG9jg1";
-let me={name:"玩家",team:null,id:null},room=null,round=1,players=[],scores={},chatTeam="A",chat=[],bestFinish={A:null,B:null},mapPicks=[],raceTimes={};
+let me={name:"玩家",team:null,id:null,spectator:false},room=null,round=1,players=[],spectators=[],scores={},chatTeam="A",chat=[],bestFinish={A:null,B:null},mapPicks=[],raceTimes=[];
+let overtimeThreshold=6;
 let roomState=null, pollHandle=null, syncing=false, refreshing=false, lastRemoteAt=0;
 let lastPlayersSignature="", lastMapSignature="", lastChatSignature="", lastResultsSignature="";
 let matchPhase="waiting", initialMapIndex=0, currentMap=null, scoreMapPicks=[], tiePickTeam=null, resultMapKey=null;
@@ -30,16 +31,18 @@ function screen(id){document.querySelectorAll(".screen").forEach(x=>x.classList.
 function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function newId(){return (crypto.randomUUID?crypto.randomUUID():"mr-"+Date.now()+Math.random().toString(36).slice(2))}
 function newToken(){const a=new Uint8Array(32);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("")}
-function apiBase(){return ($("supabaseUrl").value.trim()||localStorage.getItem("mr_url")||DEFAULT_URL).replace(/\/+$/," ").trim().replace(/\/rest\/v1$/i,"")}
+function apiBase(){return ($("supabaseUrl").value.trim()||localStorage.getItem("mr_url")||DEFAULT_URL).replace(/\/+$/,"").replace(/\/rest\/v1$/i,"")}
 function apiKey(){return $("supabaseKey").value.trim()||localStorage.getItem("mr_key")||DEFAULT_KEY}
 async function rpc(name,args){const base=apiBase(),key=apiKey();if(!base||!key)throw Error("請先設定 Supabase URL 和 Publishable key");const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(args)});let body;try{body=await r.json()}catch{body={message:await r.text()}}if(!r.ok)throw Error(body.message||body.error_description||"Supabase 連線失敗（HTTP "+r.status+")");return body}
-function snapshot(){return {players,scores,round,chat,bestFinish,mapPicks,scoreMapPicks,tiePickTeam,mapPool,mapStars,raceTimes,status:roomState?.status||"waiting",matchPhase,initialMapIndex,currentMap,updatedAt:Date.now()}}
+function snapshot(){return {players,spectators,scores,round,chat,bestFinish,mapPicks,scoreMapPicks,tiePickTeam,mapPool,mapStars,raceTimes,overtimeThreshold,status:roomState?.status||"waiting",matchPhase,initialMapIndex,currentMap,updatedAt:Date.now()}}
 function applyState(s){
   if(!s)return;
   const oldPlayers=JSON.stringify(players),oldMaps=JSON.stringify([mapPool,mapStars]),oldChat=JSON.stringify(chat);
+  const oldCurrentMap=currentMap;
   const oldUi=JSON.stringify([matchPhase,round,currentMap,initialMapIndex,mapPicks,scoreMapPicks,scores,bestFinish,tiePickTeam,raceTimes,s.status]);
   roomState=s;lastRemoteAt=Number(s.updatedAt||lastRemoteAt);
-  players=Array.isArray(s.players)?s.players:[];scores=s.scores||{};round=Number(s.round||1);
+  players=Array.isArray(s.players)?s.players:[];spectators=Array.isArray(s.spectators)?s.spectators:[];scores=s.scores||{};round=Number(s.round||1);
+  overtimeThreshold=Number(s.overtimeThreshold??6);
   chat=Array.isArray(s.chat)?s.chat:[];bestFinish=s.bestFinish||{A:null,B:null};raceTimes=s.raceTimes&&typeof s.raceTimes==="object"?s.raceTimes:{};
   mapPicks=Array.isArray(s.mapPicks)?s.mapPicks:[];scoreMapPicks=Array.isArray(s.scoreMapPicks)?s.scoreMapPicks:[];tiePickTeam=s.tiePickTeam||null;
   matchPhase=s.matchPhase||(s.status==="waiting"?"waiting":(mapPicks.length>=6?"initial_maps":"draft"));
@@ -52,6 +55,8 @@ function applyState(s){
     // A member removed by the server is an actual removal, not a transient polling failure.
     clearLocalRoom(true);toast("你已被移出房間");return;
   }
+  if((s.status==="active"||s.status==="finished") && document.getElementById("room")?.classList.contains("active")) screen("match");
+  if(s.status==="waiting" && document.getElementById("match")?.classList.contains("active")) screen("room");
   const playersChanged=oldPlayers!==JSON.stringify(players);
   const mapsChanged=oldMaps!==JSON.stringify([mapPool,mapStars]);
   const chatChanged=oldChat!==JSON.stringify(chat);
@@ -83,7 +88,7 @@ function startPolling(){stopPolling();refreshRoom();pollHandle=setInterval(refre
 function stopPolling(){if(pollHandle){clearInterval(pollHandle);pollHandle=null}}
 function isRoomOwner(){return !!players.find(p=>p.id===me.id)?.owner;}
 function renderRoom(){
-  if(!room)return;$("roomCode").textContent=room.code;$("playerCount").textContent=`${players.length} / 6`;
+  if(!room)return;$("roomCode").textContent=room.code;$("playerCount").textContent=`${players.length} / 6${spectators.length?` · 觀眾 ${spectators.length}`:""}`;
   const owner=isRoomOwner();
   const renderTeam=t=>players.filter(p=>p.team===t).map(p=>`<div class="player">${esc(p.name)} ${p.captain?"★ 隊長":""} ${p.owner?"♛ 房主":""}${owner&&roomState?.status==="waiting"?` <button class="captainBtn" data-captain="${esc(p.id)}">${p.captain?"取消隊長":"指定隊長"}</button> <select class="teamAssign" data-team-player="${esc(p.id)}" aria-label="調整隊伍"><option value="A" ${p.team==="A"?"selected":""}>A 隊</option><option value="B" ${p.team==="B"?"selected":""}>B 隊</option></select>${p.id!==me.id?` <button class="kickBtn" data-kick="${esc(p.id)}">踢出</button>`:""}`:""}</div>`).join("")||'<small class="muted">尚無隊員</small>';
   $("teamAPlayers").innerHTML=renderTeam("A");$("teamBPlayers").innerHTML=renderTeam("B");
@@ -93,6 +98,9 @@ function renderRoom(){
   document.querySelectorAll("[data-team-player]").forEach(sel=>sel.onchange=()=>{if(sel.value)setPlayerTeam(sel.dataset.teamPlayer,sel.value)});
   document.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>kickPlayer(b.dataset.kick));
   $("startMatch").style.display=owner?"":"none";
+  const rsb=$("roomSettingsBtn");if(rsb)rsb.style.display=owner?"":"none";
+  const spec=$("spectatorList");if(spec)spec.textContent=spectators.length?`觀眾席：${spectators.map(x=>x.name).join("、")}`:"目前沒有觀眾。";
+  const smh=$("spectatorMatchHint");if(smh)smh.textContent=me.spectator?"你目前位於觀眾席，只能觀看比賽，不能輸入成績或隊伍聊天室。":"";
   const capA=players.find(p=>p.team==="A"&&p.captain),capB=players.find(p=>p.team==="B"&&p.captain);
   $("roomStatus").textContent=owner?`房主管理中。A 隊隊長：${capA?capA.name:"尚未指定"}；B 隊隊長：${capB?capB.name:"尚未指定"}。`:`等待房主指定隊長。A 隊：${capA?capA.name:"尚未指定"}；B 隊：${capB?capB.name:"尚未指定"}。`;
   $("joinA").disabled=roomState?.status!=="waiting";$("joinB").disabled=roomState?.status!=="waiting";$("startMatch").disabled=!owner||!capA||!capB;
@@ -102,11 +110,11 @@ function saveRoomSession(){if(!room||!me.id||!me.token)return;localStorage.setIt
 function clearLocalRoom(clearSession=true){stopPolling();if(clearSession&&room){localStorage.removeItem("mr_session_"+room.code);localStorage.removeItem("mr_room_code");}room=null;roomState=null;players=[];scores={};chat=[];raceTimes={};lastPlayersSignature="";lastMapSignature="";lastChatSignature="";lastResultsSignature="";screen("home");}
 async function resumeLastRoom(){const c=localStorage.getItem("mr_room_code");if(!c)return;try{const raw=localStorage.getItem("mr_session_"+c);if(!raw)return;const sess=JSON.parse(raw);me={id:sess.id,token:sess.token,name:sess.name||"玩家",team:null,owner:false,captain:false};room={code:c};const s=await rpc("get_match_room",{p_code:c,p_token:me.token});applyState(s);screen(s.status==="active"||s.status==="finished"?"match":"room");startPolling();toast("已恢復上次房間連線");}catch(e){console.warn("恢復房間失敗：",e.message);}}
 
-async function create(){try{me.name=$("nickname").value.trim()||"玩家";me.id=newId();me.token=newToken();me.owner=true;localStorage.setItem("mr_player_id",me.id);localStorage.setItem("mr_player_token",me.token);const c=code();room={code:c,owner:true};players=[{id:me.id,name:me.name,team:null,owner:true,captain:false}];round=1;scores={};chat=[];bestFinish={A:null,B:null};raceTimes={};mapPicks=[];scoreMapPicks=[];tiePickTeam=null;matchPhase="waiting";initialMapIndex=0;currentMap=null;resultMapKey=null;mapPool=[...officialMapNames];mapStars=Object.fromEntries(officialMaps.map(x=>[x.name,x.stars]));roomState={...snapshot(),status:"waiting"};await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState});saveRoomSession();lastPlayersSignature="";lastMapSignature="";renderRoom();renderMapLibrary();$("roomStatus").textContent="等待玩家加入";screen("room");startPolling();toast("雲端房間已建立！代碼："+c)}catch(e){room=null;toast("建立失敗："+e.message)}}
+async function create(){try{me.name=$("nickname").value.trim()||"玩家";me.id=newId();me.token=newToken();me.owner=true;localStorage.setItem("mr_player_id",me.id);localStorage.setItem("mr_player_token",me.token);const c=code();room={code:c,owner:true};players=[{id:me.id,name:me.name,team:null,owner:true,captain:false}];round=1;scores={};spectators=[];chat=[];overtimeThreshold=6;bestFinish={A:null,B:null};raceTimes={};mapPicks=[];scoreMapPicks=[];tiePickTeam=null;matchPhase="waiting";initialMapIndex=0;currentMap=null;resultMapKey=null;mapPool=[...officialMapNames];mapStars=Object.fromEntries(officialMaps.map(x=>[x.name,x.stars]));roomState={...snapshot(),status:"waiting"};await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState});saveRoomSession();lastPlayersSignature="";lastMapSignature="";renderRoom();renderMapLibrary();$("roomStatus").textContent="等待玩家加入";screen("room");startPolling();toast("雲端房間已建立！代碼："+c)}catch(e){room=null;toast("建立失敗："+e.message)}}
 async function join(){try{
   const c=$("roomCodeInput").value.trim().toUpperCase();if(c.length!==6)return toast("請輸入 6 位房間代碼");
   let sess=null;try{sess=JSON.parse(localStorage.getItem("mr_session_"+c)||"null")}catch{}
-  me.name=$("nickname").value.trim()||sess?.name||"玩家";me.id=sess?.id||newId();me.token=sess?.token||newToken();
+  me.name=$("nickname").value.trim()||sess?.name||"玩家";me.id=sess?.id||newId();me.token=sess?.token||newToken();me.spectator=false;
   const s=await rpc("join_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_name:me.name});
   room={code:c,owner:false};saveRoomSession();lastPlayersSignature="";lastMapSignature="";lastChatSignature="";lastResultsSignature="";applyState(s);screen(s.status==="active"||s.status==="finished"?"match":"room");startPolling();toast("已加入雲端房間");
 }catch(e){toast("加入失敗："+e.message)}}
@@ -135,6 +143,19 @@ async function start(){
 }
 function starLabel(n){return "★".repeat(Math.max(1,Math.min(7,Number(n)||3)));}
 function sortedMaps(names=mapPool){return [...names].sort((a,b)=>(Number(mapStars[b])||3)-(Number(mapStars[a])||3)||mapPool.indexOf(a)-mapPool.indexOf(b));}
+
+function renderRoomSettings(){
+  const owner=isRoomOwner(); const mp=$("roomMapPanel"); if(mp)mp.style.display=owner?"":"none"; const rp=$("roomRulesPanel"); if(rp)rp.style.display=room?"":"none";
+  const threshold=$("overtimeThreshold"); if(threshold) threshold.value=String(overtimeThreshold||6);
+  const hint=$("roomSettingsHint"); if(hint) hint.textContent=owner?"只有房主可以修改本房間設定。修改後會同步給所有成員。":"只有房主可以修改本房間設定。";
+}
+async function saveRoomSettings(){
+  if(!isRoomOwner())return toast("只有房主可以修改房間設定");
+  const n=Math.floor(Number($("overtimeThreshold").value));
+  if(!Number.isFinite(n)||n<0||n>99)return toast("加賽門檻請輸入 0～99 分");
+  overtimeThreshold=n;renderRoomSettings();await pushState();toast(`已將加賽門檻設為 ${n} 分`);
+}
+
 function renderMapLibrary(){
   const list=$("mapLibraryList"); if(!list)return;
   const owner=!!players.find(p=>p.id===me.id)?.owner;
@@ -206,7 +227,7 @@ function renderMapPicker(){
   else{prompt.className="captain-prompt";prompt.textContent="目前階段不需要隊長操作地圖；聊天室可照常使用。";}
   window.currentMapDraftStep=step;window.currentMapDraftTurn=turn;
   const racing=matchPhase==="initial_maps"||matchPhase==="score_map_active";
-  $("resultInputs").style.display=racing?"":"none";$("submitResults").style.display=racing?"":"none";$("submitResults").disabled=!parseTime(document.querySelector("[data-my-time]")?.value||"");$("submitResults").textContent=raceTimes[me.id]!==undefined?"更新我的成績":"提交我的成績";
+  $("resultInputs").style.display=racing?"":"none";$("submitResults").style.display=racing&&!me.spectator?"":"none";$("submitResults").disabled=!parseTime(document.querySelector("[data-my-time]")?.value||"");$("submitResults").textContent=raceTimes[me.id]!==undefined?"更新我的成績":"提交我的成績";
   if(racing)$("matchRound").textContent=round<=7?`第 ${round} 回合 · ${currentMap||"地圖待定"}`:`加時第 ${round-7} 回合 · ${currentMap||"地圖待定"}`;
 }
 function buildResults(preserve=true){
@@ -227,7 +248,7 @@ function buildResults(preserve=true){
   $("submitResults").disabled=!input||!parseTime(input.value);
   $("submitResults").textContent=raceTimes[me.id]!==undefined?"更新我的成績":"提交我的成績";
 }
-function parseTime(s){let m=String(s||"").trim().match(/^(\d{1,2}):([0-5]?\d):(\d{1,3})$/);if(!m)return null;return (+m[1])*60000+(+m[2])*1000+(+(m[3].padStart(3,"0")))}
+function parseTime(s){let normalized=String(s||"").trim().replace(/[：；;]/g,":");let m=normalized.match(/^(\d{1,2}):([0-5]?\d):(\d{1,3})$/);if(!m)return null;return (+m[1])*60000+(+m[2])*1000+(+(m[3].padStart(3,"0")))}
 function formatTime(ms){ms=Number(ms)||0;const min=Math.floor(ms/60000),sec=Math.floor(ms%60000/1000),milli=ms%1000;return `${String(min).padStart(2,"0")}:${String(sec).padStart(2,"0")}:${String(milli).padStart(3,"0")}`}
 async function submit(){
   if(!room)return toast("尚未加入房間");
@@ -299,10 +320,12 @@ $("confirmTieBreak").onclick=async()=>{
 };
 $("leaveRoom").onclick=exitMatch;$("exitMatch").onclick=exitMatch;
 $("copyCode").onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(room.code).then(()=>toast("已複製房間代碼")).catch(()=>toast(room.code));else toast(room.code)};
-$("settingsBtn").onclick=()=>screen("settings");$("settingsBack").onclick=()=>screen(room?(roomState?.status==="active"||roomState?.status==="finished"?"match":"room"):"home");
+$("settingsBtn").onclick=()=>{renderRoomSettings();screen("settings")};
+$("roomSettingsBtn")?.addEventListener("click",()=>{if(!isRoomOwner())return toast("只有房主可以開啟房間設定");renderRoomSettings();screen("settings")});$("settingsBack").onclick=()=>screen(room?(roomState?.status==="active"||roomState?.status==="finished"?"match":"room"):"home");
 $("saveConfig").onclick=()=>{const u=$("supabaseUrl").value.trim().replace(/\/rest\/v1\/?$/i,"").replace(/\/$/,"");localStorage.setItem("mr_url",u);localStorage.setItem("mr_key",$("supabaseKey").value.trim());$("supabaseUrl").value=u;$("configStatus").textContent="設定已儲存。";toast("已儲存連線設定")};
 $("supabaseUrl").value=localStorage.getItem("mr_url")||DEFAULT_URL;$("supabaseKey").value=localStorage.getItem("mr_key")||DEFAULT_KEY;
 $("redeemAdmin").onclick=redeemAdmin;
+$("saveRoomSettings")?.addEventListener("click",saveRoomSettings);
 $("addMapName").onclick=addMapName;
 $("loadMapPreset").onclick=loadMapPreset;
 async function redeemAdmin(){
@@ -320,6 +343,6 @@ async function redeemAdmin(){
 }
 document.querySelectorAll(".chat-tabs button").forEach(b=>b.onclick=()=>{chatTeam=b.dataset.team;document.querySelectorAll(".chat-tabs button").forEach(x=>x.classList.toggle("active",x===b));renderChat()});
 function renderChat(){$("chatMessages").innerHTML=chat.filter(x=>x.team===chatTeam).map(x=>`<div class="chatmsg"><b>${esc(x.name)}：</b>${esc(x.text)}</div>`).join("")||'<span class="muted">尚無訊息</span>'}
-$("sendChat").onclick=async()=>{let v=$("chatInput").value.trim();if(!v)return;chat.push({team:chatTeam,name:me.name,text:v,at:Date.now()});$("chatInput").value="";renderChat();await pushState()};
+$("sendChat").onclick=async()=>{if(me.spectator||!me.team)return toast("觀眾不能發送隊伍聊天室訊息");let v=$("chatInput").value.trim();if(!v)return;chat.push({team:chatTeam,name:me.name,text:v,at:Date.now()});$("chatInput").value="";renderChat();await pushState()};
 const notice=$("connectionNotice");if(notice)notice.textContent="Supabase 雲端連線已預設；建立房間後可分享 6 位代碼給其他裝置。";
 resumeLastRoom();

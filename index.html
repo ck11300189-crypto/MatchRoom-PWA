@@ -2,18 +2,11 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MatchRoom">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="MatchRoom">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0c111d">
 <title>MatchRoom</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <header><div class="brand"><span class="mark">M</span><div><b>MatchRoom</b><small>競技賽事管理</small></div></div><button class="iconbtn" id="settingsBtn" aria-label="設定">⚙</button></header>
@@ -28,7 +21,7 @@
 <div class="notice" id="connectionNotice">正在使用 Supabase 雲端連線。建立房間後可分享代碼給其他裝置。</div>
 </section>
 <section id="room" class="screen">
-<div class="roomtop"><div><div class="eyebrow">ROOM CODE</div><h2 id="roomCode">------</h2></div><button class="secondary small" id="copyCode">複製代碼</button></div>
+<div class="roomtop"><div><div class="eyebrow">ROOM CODE</div><h2 id="roomCode">------</h2></div><div class="joinrow"><button class="secondary small" id="roomSettingsBtn">房間設定</button><button class="secondary small" id="copyCode">複製代碼</button></div></div>
 <div class="panel"><div class="panelhead"><h2>隊伍配置</h2><span id="playerCount" class="pill">0 / 6</span></div>
 <div class="teams">
 <div class="team teamA"><h3>TEAM A</h3><div id="teamAPlayers" class="playerlist"></div><button class="teamadd" id="joinA">＋ 加入 A 隊</button></div>
@@ -36,7 +29,7 @@
 </div><div class="panel" style="margin-top:12px"><h3>尚未分隊玩家</h3><div id="unassignedPlayers" class="playerlist"></div><small class="muted">房主可在玩家旁直接指定隊伍，再指定隊長。</small></div>
 <div class="actions"><button class="secondary" id="leaveRoom">退出房間</button><button class="primary" id="startMatch">開始比賽</button></div>
 </div>
-<div class="panel"><h2>比賽狀態</h2><p class="muted" id="roomStatus">等待房主開始比賽</p><p class="muted">房主可管理賽事；每隊設有一位隊長。</p></div>
+<div class="panel"><h2>比賽狀態</h2><p class="muted" id="roomStatus">等待房主開始比賽</p><p class="muted">房主可管理賽事；每隊設有一位隊長。</p><div id="spectatorList" class="muted"></div></div>
 </section>
 <section id="match" class="screen">
 <div class="matchhead"><div><div class="eyebrow">LIVE MATCH</div><h2 id="matchRound">第 1 回合</h2></div><div class="matchhead-actions"><span class="live"><i></i> LIVE</span><button class="secondary small" id="exitMatch">退出比賽</button></div></div>
@@ -46,19 +39,20 @@
 <div id="resultInputs"></div>
 <button class="primary" id="submitResults">提交我的成績</button>
 </div>
-<div class="panel"><h2>總比分</h2><div id="scoreTable"></div></div>
-<div class="panel"><h2>隊伍聊天室</h2><div class="chat-tabs"><button class="active" data-team="A">A 隊</button><button data-team="B" data-team="B">B 隊</button></div><div id="chatMessages" class="chatmessages"></div><div class="joinrow"><input id="chatInput" placeholder="輸入訊息"><button class="secondary" id="sendChat">送出</button></div><small class="muted">聊天室訊息會同步到同一房間的其他玩家。</small></div>
+<div class="panel"><h2>總比分</h2><div id="spectatorMatchHint" class="muted"></div><div id="scoreTable"></div></div>
+<div class="panel"><h2>隊伍聊天室</h2><div class="chat-tabs"><button class="active" data-team="A">A 隊</button><button data-team="B" data-team="B">B 隊</button></div><div id="chatMessages" class="chatmessages"></div><div class="joinrow"><input id="chatInput" placeholder="輸入訊息"><button class="secondary" id="sendChat">送出</button></div><small class="muted">A／B 隊聊天室彼此隔離；房主可查看雙方。觀眾不加入隊伍聊天室。</small></div>
 </section>
 <section id="settings" class="screen">
 <div class="pagehead"><button class="back" id="settingsBack">←</button><h2>設定</h2></div>
 <div class="panel"><h3>Supabase 連線</h3><p class="muted">已預填 Supabase 專案 URL 與 Publishable key。若要更換專案，請修改這兩項。請勿填入 Secret key。</p><label>Project URL</label><input id="supabaseUrl" placeholder="https://xxxx.supabase.co"><label>Publishable key</label><textarea id="supabaseKey" rows="3" placeholder="eyJ..."></textarea><button class="primary" id="saveConfig">儲存連線設定</button><p id="configStatus" class="muted"></p></div>
-<div class="panel"><h3>地圖清單管理</h3><p class="muted" id="mapLibraryHint">房主可以在比賽開始前建立地圖清單；選圖時隊長只需從下拉選單選擇，不必輸入地圖名稱。</p><label>載入預設清單</label><div class="joinrow"><select id="mapPresetSelect"><option value="custom">保留目前自訂清單</option><option value="official" selected>官方星級地圖（41 張）</option><option value="demo">範例清單（地圖 1～10）</option></select><button class="secondary" id="loadMapPreset">載入</button></div><label>新增自訂地圖</label><div class="joinrow"><input id="newMapName" maxlength="40" placeholder="輸入地圖名稱"><select id="newMapStars" aria-label="地圖星級" style="max-width:112px"><option value="7">7 星</option><option value="6">6 星</option><option value="5">5 星</option><option value="4">4 星</option><option value="3" selected>3 星</option></select><button class="secondary" id="addMapName">新增</button></div><div id="mapLibraryList" class="map-library-list"></div></div>
+<div class="panel" id="roomRulesPanel"><h3>本房間比賽規則</h3><p class="muted" id="roomSettingsHint">只有房主可以修改本房間設定。</p><label>第 7 回合後分差超過幾分直接結束（否則進加賽）</label><div class="joinrow"><input id="overtimeThreshold" type="number" min="0" max="99" step="1" value="6"><button class="secondary" id="saveRoomSettings">儲存</button></div><small class="muted">例如設為 6：第 7 回合後分差大於 6 才結束，否則進入加賽。</small></div>
+<div class="panel" id="roomMapPanel"><h3>本房間地圖清單管理</h3><p class="muted" id="mapLibraryHint">房主可以在比賽開始前建立地圖清單；選圖時隊長只需從下拉選單選擇，不必輸入地圖名稱。</p><label>載入預設清單</label><div class="joinrow"><select id="mapPresetSelect"><option value="custom">保留目前自訂清單</option><option value="official" selected>官方星級地圖（41 張）</option><option value="demo">範例清單（地圖 1～10）</option></select><button class="secondary" id="loadMapPreset">載入</button></div><label>新增自訂地圖</label><div class="joinrow"><input id="newMapName" maxlength="40" placeholder="輸入地圖名稱"><select id="newMapStars" aria-label="地圖星級" style="max-width:112px"><option value="7">7 星</option><option value="6">6 星</option><option value="5">5 星</option><option value="4">4 星</option><option value="3" selected>3 星</option></select><button class="secondary" id="addMapName">新增</button></div><div id="mapLibraryList" class="map-library-list"></div></div>
 <div class="panel"><h3>管理者權限兌換</h3><p class="muted">先加入房間，再輸入所有房間共用的管理密碼，即可接管目前房間的房主權限。接管後原房主會降為一般玩家。</p><input id="adminPassword" type="password" autocomplete="current-password" placeholder="共用管理密碼"><button class="secondary" id="redeemAdmin">兌換房主權限</button><p class="muted" id="adminStatus"></p><small class="muted">管理密碼只在 Supabase 伺服器端驗證，不會寫入 App。</small></div>
 <div class="panel"><h3>比賽規則</h3><details><summary>隊伍與房間</summary><p>每房最多 6 人，分為 A、B 兩隊。每隊一位隊長，房主負責整體賽事管理。</p></details><details><summary>地圖選擇</summary><p>開場先依序進行：A 隊選王圖、B 隊選王圖、B 隊 Ban、A 隊 Ban、B 隊 Ban、A 隊 Ban。六步驟完成後，先跑完 A、B 兩隊選出的兩張王圖；兩張都完成後，才開始由當下累積總分落後方的隊長選下一張圖。每張後續地圖完成後重新比較總分。已選或已 Ban 的地圖不能重複選擇。</p></details><details><summary>回合與加時</summary><p>正式賽 7 回合。第 7 回合後若隊伍分差大於 6 分則結束；分差小於或等於 6 分則進行 2 回合加時。</p></details><details><summary>計分方式</summary><p>最快者得 11 分。其他玩家依與最快時間的差距，每完整落後 1 秒扣 1 分，最低 0 分。公式：max(0, 11 - floor(差距毫秒 / 1000))。</p></details></div>
-<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 0.9.1 · 雲端多人競技賽事管理工具</p></div>
+<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 0.8.0 · 雲端多人競技賽事管理工具</p></div>
 </section>
 </main>
 <div id="toast" class="toast"></div>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service Worker 註冊失敗",err)));}</script>
 <script src="app.js"></script>
+<script>if("serviceWorker" in navigator && location.protocol !== "file:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}</script>
 </body></html>

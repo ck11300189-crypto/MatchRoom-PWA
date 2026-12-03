@@ -1,19 +1,11 @@
 {
-  "id": "./",
-  "name": "MatchRoom 競技賽事管理",
+  "name": "MatchRoom",
   "short_name": "MatchRoom",
-  "description": "建立房間、分隊、選圖並即時追蹤比分。",
-  "lang": "zh-Hant",
+  "description": "多人競技賽事管理工具",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
-  "orientation": "any",
   "background_color": "#0c111d",
   "theme_color": "#0c111d",
-  "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+  "lang": "zh-Hant",
+  "icons": []
 }
