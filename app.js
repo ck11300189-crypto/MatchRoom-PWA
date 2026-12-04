@@ -31,9 +31,9 @@ function screen(id){document.querySelectorAll(".screen").forEach(x=>x.classList.
 function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function newId(){return (crypto.randomUUID?crypto.randomUUID():"mr-"+Date.now()+Math.random().toString(36).slice(2))}
 function newToken(){const a=new Uint8Array(32);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("")}
-function apiBase(){return ($("supabaseUrl").value.trim()||localStorage.getItem("mr_url")||DEFAULT_URL).replace(/\/+$/,"").replace(/\/rest\/v1$/i,"")}
+function apiBase(){return ($("supabaseUrl").value.trim()||localStorage.getItem("mr_url")||DEFAULT_URL).replace(/\/+$/," ").trim().replace(/\/rest\/v1$/i,"")}
 function apiKey(){return $("supabaseKey").value.trim()||localStorage.getItem("mr_key")||DEFAULT_KEY}
-async function rpc(name,args){const base=apiBase(),key=apiKey();if(!base||!key)throw Error("請先設定 Supabase URL 和 Publishable key");const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(args)});let body;try{body=await r.json()}catch{body={message:await r.text()}}if(!r.ok)throw Error(body.message||body.error_description||"Supabase 連線失敗（HTTP "+r.status+")");return body}
+async function rpc(name,args){await (window.MRAuth?.ready||Promise.resolve());const base=apiBase(),key=apiKey();if(!base||!key)throw Error("請先設定 Supabase URL 和 Publishable key");const bearer=(await window.MRAuth?.getAccessToken?.())||window.MRAuth?.accessToken||key;const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":key,"Authorization":"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify(args)});let body;try{body=await r.json()}catch{body={message:await r.text()}}if(!r.ok)throw Error(body.message||body.error_description||"Supabase 連線失敗（HTTP "+r.status+")");return body}
 function snapshot(){return {players,spectators,scores,round,chat,bestFinish,mapPicks,scoreMapPicks,tiePickTeam,mapPool,mapStars,raceTimes,overtimeThreshold,status:roomState?.status||"waiting",matchPhase,initialMapIndex,currentMap,updatedAt:Date.now()}}
 function applyState(s){
   if(!s)return;
@@ -50,7 +50,9 @@ function applyState(s){
   mapPool=Array.isArray(s.mapPool)&&s.mapPool.length?s.mapPool:mapPool;
   mapStars=s.mapStars&&typeof s.mapStars==="object"?s.mapStars:Object.fromEntries(mapPool.map(m=>[m,3]));
   const meNow=players.find(p=>p.id===me.id);
-  if(meNow){me.team=meNow.team;me.owner=!!meNow.owner;me.captain=!!meNow.captain;}
+  const meSpectator=spectators.find(p=>p.id===me.id);
+  if(meNow){me.spectator=false;me.team=meNow.team;me.owner=!!meNow.owner;me.captain=!!meNow.captain;}
+  else if(meSpectator){me.spectator=true;me.team=null;me.owner=false;me.captain=false;me.name=meSpectator.name||me.name;}
   else if(room){
     // A member removed by the server is an actual removal, not a transient polling failure.
     clearLocalRoom(true);toast("你已被移出房間");return;
@@ -83,7 +85,7 @@ function applyState(s){
   }
 }
 async function pushState(){if(!room||!me.token||syncing)return;syncing=true;try{const s=snapshot();await rpc("update_match_room",{p_code:room.code,p_token:me.token,p_state:s});roomState=s;lastRemoteAt=Number(s.updatedAt||Date.now())}catch(e){toast("同步失敗："+e.message)}finally{syncing=false}}
-async function refreshRoom(){if(!room||!me.token||syncing||refreshing)return;refreshing=true;try{const s=await rpc("get_match_room",{p_code:room.code,p_token:me.token});if(s&&(!s.updatedAt||Number(s.updatedAt)>=lastRemoteAt)){applyState(s)}}catch(e){if(/無法存取此房間|你已不在此房間/.test(e.message)){clearLocalRoom(true);toast("你已被房主移出房間");}else{console.warn("房間同步暫時失敗，保留目前畫面：",e.message);const n=$("roomStatus");if(n)n.dataset.connection="暫時離線";}}finally{refreshing=false}}
+async function refreshRoom(){if(!room||!me.token||syncing||refreshing)return;refreshing=true;try{const s=await rpc("get_match_room",{p_code:room.code,p_token:me.token});if(s&&(!s.updatedAt||Number(s.updatedAt)>=lastRemoteAt)){applyState(s)}}catch(e){if(/無法存取此房間|你已不在此房間/.test(e.message)){clearLocalRoom(true);toast("你的房間連線已失效，請重新加入或確認是否被房主移出");}else{console.warn("房間同步暫時失敗，保留目前畫面：",e.message);const n=$("roomStatus");if(n)n.dataset.connection="暫時離線";}}finally{refreshing=false}}
 function startPolling(){stopPolling();refreshRoom();pollHandle=setInterval(refreshRoom,3000)}
 function stopPolling(){if(pollHandle){clearInterval(pollHandle);pollHandle=null}}
 function isRoomOwner(){return !!players.find(p=>p.id===me.id)?.owner;}
@@ -106,15 +108,16 @@ function renderRoom(){
   $("joinA").disabled=roomState?.status!=="waiting";$("joinB").disabled=roomState?.status!=="waiting";$("startMatch").disabled=!owner||!capA||!capB;
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function saveRoomSession(){if(!room||!me.id||!me.token)return;localStorage.setItem("mr_room_code",room.code);localStorage.setItem("mr_session_"+room.code,JSON.stringify({id:me.id,token:me.token,name:me.name}));}
+function saveRoomSession(){if(!room||!me.id||!me.token)return;localStorage.setItem("mr_room_code",room.code);localStorage.setItem("mr_session_"+room.code,JSON.stringify({id:me.id,token:me.token,name:me.name,mode:window.MRAuth?.signedIn?"account":"guest"}));}
 function clearLocalRoom(clearSession=true){stopPolling();if(clearSession&&room){localStorage.removeItem("mr_session_"+room.code);localStorage.removeItem("mr_room_code");}room=null;roomState=null;players=[];scores={};chat=[];raceTimes={};lastPlayersSignature="";lastMapSignature="";lastChatSignature="";lastResultsSignature="";screen("home");}
-async function resumeLastRoom(){const c=localStorage.getItem("mr_room_code");if(!c)return;try{const raw=localStorage.getItem("mr_session_"+c);if(!raw)return;const sess=JSON.parse(raw);me={id:sess.id,token:sess.token,name:sess.name||"玩家",team:null,owner:false,captain:false};room={code:c};const s=await rpc("get_match_room",{p_code:c,p_token:me.token});applyState(s);screen(s.status==="active"||s.status==="finished"?"match":"room");startPolling();toast("已恢復上次房間連線");}catch(e){console.warn("恢復房間失敗：",e.message);}}
+async function resumeLastRoom(){await (window.MRAuth?.ready||Promise.resolve());const c=localStorage.getItem("mr_room_code");if(!c)return;try{const raw=localStorage.getItem("mr_session_"+c);if(!raw)return;const sess=JSON.parse(raw);const identity=(window.MRAuth?.signedIn||window.MRAuth?.guest)?window.MRAuth.identity(sess.name||"玩家"):{id:sess.id};if(identity?.mode==="account"&&identity.id!==sess.id){console.info("登入身分與上次房間不同，保留房間資料但不自動恢復");return;}const resumeId=identity?.mode==="guest"&&(sess.mode==="guest"||!sess.mode)?sess.id:(identity?.id||sess.id);me={id:resumeId,token:sess.token,name:sess.name||"玩家",team:null,owner:false,captain:false};room={code:c};const s=await rpc("get_match_room",{p_code:c,p_token:me.token});applyState(s);screen(s.status==="active"||s.status==="finished"?"match":"room");startPolling();toast("已恢復上次房間連線");}catch(e){console.warn("恢復房間失敗：",e.message);}}
 
-async function create(){try{me.name=$("nickname").value.trim()||"玩家";me.id=newId();me.token=newToken();me.owner=true;localStorage.setItem("mr_player_id",me.id);localStorage.setItem("mr_player_token",me.token);const c=code();room={code:c,owner:true};players=[{id:me.id,name:me.name,team:null,owner:true,captain:false}];round=1;scores={};spectators=[];chat=[];overtimeThreshold=6;bestFinish={A:null,B:null};raceTimes={};mapPicks=[];scoreMapPicks=[];tiePickTeam=null;matchPhase="waiting";initialMapIndex=0;currentMap=null;resultMapKey=null;mapPool=[...officialMapNames];mapStars=Object.fromEntries(officialMaps.map(x=>[x.name,x.stars]));roomState={...snapshot(),status:"waiting"};await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState});saveRoomSession();lastPlayersSignature="";lastMapSignature="";renderRoom();renderMapLibrary();$("roomStatus").textContent="等待玩家加入";screen("room");startPolling();toast("雲端房間已建立！代碼："+c)}catch(e){room=null;toast("建立失敗："+e.message)}}
+async function create(){try{await (window.MRAuth?.ready||Promise.resolve());me.name=$("nickname").value.trim()||"玩家";const identity=window.MRAuth?.identity(me.name);if(!identity)throw Error("請先登入或選擇遊客模式");me.id=identity.id;me.token=newToken();me.owner=true;if(identity.mode==="guest")localStorage.setItem("mr_player_id",me.id);localStorage.setItem("mr_player_token",me.token);const c=code();room={code:c,owner:true};players=[{id:me.id,name:me.name,team:null,owner:true,captain:false}];round=1;scores={};spectators=[];chat=[];overtimeThreshold=6;bestFinish={A:null,B:null};raceTimes={};mapPicks=[];scoreMapPicks=[];tiePickTeam=null;matchPhase="waiting";initialMapIndex=0;currentMap=null;resultMapKey=null;mapPool=[...officialMapNames];mapStars=Object.fromEntries(officialMaps.map(x=>[x.name,x.stars]));roomState={...snapshot(),status:"waiting"};await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState});saveRoomSession();lastPlayersSignature="";lastMapSignature="";renderRoom();renderMapLibrary();$("roomStatus").textContent="等待玩家加入";screen("room");startPolling();toast("雲端房間已建立！代碼："+c)}catch(e){room=null;toast("建立失敗："+e.message)}}
 async function join(){try{
+  await (window.MRAuth?.ready||Promise.resolve());
   const c=$("roomCodeInput").value.trim().toUpperCase();if(c.length!==6)return toast("請輸入 6 位房間代碼");
   let sess=null;try{sess=JSON.parse(localStorage.getItem("mr_session_"+c)||"null")}catch{}
-  me.name=$("nickname").value.trim()||sess?.name||"玩家";me.id=sess?.id||newId();me.token=sess?.token||newToken();me.spectator=false;
+  me.name=$("nickname").value.trim()||sess?.name||"玩家";const identity=window.MRAuth?.identity(me.name);if(!identity)throw Error("請先登入或選擇遊客模式");const legacyGuestSession=identity.mode==="guest"&&sess&&(!sess.mode||sess.mode==="guest");me.id=legacyGuestSession?sess.id:identity.id;me.token=sess?.id===me.id?sess.token:newToken();me.spectator=false;
   const s=await rpc("join_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_name:me.name});
   room={code:c,owner:false};saveRoomSession();lastPlayersSignature="";lastMapSignature="";lastChatSignature="";lastResultsSignature="";applyState(s);screen(s.status==="active"||s.status==="finished"?"match":"room");startPolling();toast("已加入雲端房間");
 }catch(e){toast("加入失敗："+e.message)}}

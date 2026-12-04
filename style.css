@@ -12,3 +12,6 @@
 .teamAssign{width:auto;max-width:100px;padding:5px 7px;font-size:10px;margin-left:5px}.player{overflow-wrap:anywhere}.player select{vertical-align:middle}
 
 .matchhead-actions{display:flex;align-items:center;gap:9px}.kickBtn{background:#542c3a;color:#ffdce3;border:1px solid #824354;padding:5px 8px;font-size:10px;margin-left:5px}.kickBtn:active{opacity:.75}.scoreline>span:last-child{display:flex;align-items:center;gap:5px}.scoreline b{white-space:nowrap}@media(max-width:380px){.matchhead-actions{gap:5px}.matchhead-actions .small{padding:7px 8px;font-size:11px}}
+
+.google-login{width:100%;background:#fff;color:#273142;border:1px solid #d8dee8;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}.google-g{font-size:21px;font-weight:900;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 0 50%,#fbbc05 0 75%,#ea4335 0);background-clip:text;-webkit-background-clip:text;color:transparent}#authPanel [hidden]{display:none!important}#authStatus{min-height:18px;margin-bottom:0}
+.text-button{background:transparent;color:#9ebcff;padding:8px 0;font-size:12px}
