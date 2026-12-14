@@ -140,7 +140,7 @@ function renderAdminMaps(){
     const m=adminMaps.find(x=>x.id===b.dataset.editMap);if(!m)return;
     editingMapId=m.id;$("adminMapName").value=m.name;$("adminMapStars").value=String(m.stars);
     $("adminMapCover").value=m.cover_url||"";$("adminMapEnabled").checked=!!m.enabled;
-    $("adminMapFormTitle").textContent="編輯地圖："+m.name;
+    $("adminMapFormTitle").textContent="編輯地圖："+m.name;$("adminMapFormTitle").scrollIntoView({behavior:"smooth"});toast("已載入編輯表單（在下方）");
   });
   $("adminMapList").querySelectorAll("[data-del-map]").forEach(b=>b.onclick=async()=>{
     const m=adminMaps.find(x=>x.id===b.dataset.delMap);
@@ -157,7 +157,7 @@ function renderAdminCars(){
   $("adminCarList").querySelectorAll("[data-edit-car]").forEach(b=>b.onclick=()=>{
     const c=adminCars.find(x=>x.id===b.dataset.editCar);if(!c)return;
     editingCarId=c.id;$("adminCarName").value=c.name;$("adminCarClass").value=c.car_class;
-    $("adminCarEnabled").checked=!!c.enabled;$("adminCarFormTitle").textContent="編輯車輛："+c.name;
+    $("adminCarEnabled").checked=!!c.enabled;$("adminCarFormTitle").textContent="編輯車輛："+c.name;$("adminCarFormTitle").scrollIntoView({behavior:"smooth"});toast("已載入編輯表單（在下方）");
   });
   $("adminCarList").querySelectorAll("[data-del-car]").forEach(b=>b.onclick=async()=>{
     const c=adminCars.find(x=>x.id===b.dataset.delCar);
