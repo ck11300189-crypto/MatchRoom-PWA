@@ -1,1 +1,258 @@
-LyogTWF0Y2hSb29tIDEuMi4wIOS4reWkruWcsOWclueuoeeQhiAvIOmBuOWclue2suagvCAvIOmBuOi7iuaooeW8j++8iOWinumHj+aooee1hO+8jOi8ieWFpeaWvCBhcHAuanMg5LmL5b6M77yJICovCihmdW5jdGlvbigpewoidXNlIHN0cmljdCI7CmNvbnN0IEFETUlOX0VNQUlMPSJ0aW5neXV6MDc0QGdtYWlsLmNvbSI7CmNvbnN0IEFQUF9WRVJTSU9OPSIxLjIuMCI7CmNvbnN0ICQ9aWQ9PmRvY3VtZW50LmdldEVsZW1lbnRCeUlkKGlkKTsKY29uc3QgZXNjSHRtbD1zPT5TdHJpbmcocz8/IiIpLnJlcGxhY2UoL1smPD4iJ10vZyxjPT4oeyImIjoiJmFtcDsiLCI8IjoiJmx0OyIsIj4iOiImZ3Q7IiwnIic6IiZxdW90OyIsIiciOiImIzM5OyJ9W2NdKSk7CmxldCBhZG1pbk1hcHM9W10sYWRtaW5DYXJzPVtdLGFkbWluVmVyc2lvbnM9W10sZWRpdGluZ01hcElkPW51bGwsZWRpdGluZ0NhcklkPW51bGw7CmxldCBjYXJDYXRhbG9nPW51bGwsY2FyVXNlZD1uZXcgU2V0KCksY2FyUGlja1N0YXRlPW51bGwsY2FyQ2xhc3NGaWx0ZXI9IlQiLGNhclBvbGw9bnVsbCxsYXN0Q2FyUm91bmRLZXk9IiI7CgovKiAtLS0tLS0tLS0tIOmBuOWclue2suagvCAtLS0tLS0tLS0tICovCmZ1bmN0aW9uIGNvdmVyT2YobmFtZSl7cmV0dXJuICh0eXBlb2YgbWFwQ292ZXJzIT09InVuZGVmaW5lZCImJm1hcENvdmVyc1tuYW1lXSl8fCIifQpmdW5jdGlvbiBtYXBDYXJkKG5hbWUsb3B0cyl7CiAgY29uc3Qgc3RhcnM9TnVtYmVyKG1hcFN0YXJzW25hbWVdKXx8Myxjb3Zlcj1jb3Zlck9mKG5hbWUpOwogIGNvbnN0IGRpcz1vcHRzLmRpc2FibGVkPyIgZGlzYWJsZWQiOiIiLHNlbD1vcHRzLnNlbGVjdGVkPyIgc2VsZWN0ZWQiOiIiOwogIHJldHVybiBgPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJtYXAtY2FyZCR7ZGlzfSR7c2VsfSIgZGF0YS1tYXAtY2FyZD0iJHtlc2NIdG1sKG5hbWUpfSIgJHtvcHRzLmRpc2FibGVkPyJkaXNhYmxlZCI6IiJ9PgogICAgPHNwYW4gY2xhc3M9Im1hcC1jb3ZlciI+JHtjb3Zlcj9gPGltZyBzcmM9IiR7ZXNjSHRtbChjb3Zlcil9IiBhbHQ9IiIgbG9hZGluZz0ibGF6eSIgb25lcnJvcj0idGhpcy5yZW1vdmUoKSI+YDoiIn08c3BhbiBjbGFzcz0ibWFwLWNvdmVyLWZhbGxiYWNrIj4ke2VzY0h0bWwobmFtZS5zbGljZSgwLDIpKX08L3NwYW4+CiAgICA8c3BhbiBjbGFzcz0ibWFwLXN0YXJzIj4keyLimIUiLnJlcGVhdChzdGFycyl9PC9zcGFuPiR7Y3VzdG9tTWFwcy5pbmNsdWRlcyhuYW1lKT8nPHNwYW4gY2xhc3M9Im1hcC1zcmMiPuiHquiogjwvc3Bhbj4nOiIifTwvc3Bhbj4KICAgIDxzcGFuIGNsYXNzPSJtYXAtbmFtZSI+JHtlc2NIdG1sKG5hbWUpfTwvc3Bhbj48L2J1dHRvbj5gOwp9CmZ1bmN0aW9uIHJlbmRlck1hcEdyaWQoKXsKICBjb25zdCBncmlkPSQoIm1hcEdyaWQiKTtpZighZ3JpZClyZXR1cm47CiAgY29uc3Qgc2VsZWN0PSQoIm1hcFNlbGVjdCIpOwogIGNvbnN0IHNob3c9c2VsZWN0JiZzZWxlY3Quc3R5bGUuZGlzcGxheSE9PSJub25lIjsKICBjb25zdCB3cmFwPSQoIm1hcEdyaWRXcmFwIik7aWYod3JhcCl3cmFwLnN0eWxlLmRpc3BsYXk9c2hvdz8iIjoibm9uZSI7CiAgaWYoIXNob3cpcmV0dXJuOwogIGNvbnN0IG1pblN0YXJzPU51bWJlcigkKCJtYXBTdGFyRmlsdGVyIik/LnZhbHVlfHwxKTsKICBjb25zdCB1c2VkPVsuLi5tYXBQaWNrcy5tYXAoeD0+eC5tYXApLC4uLnNjb3JlTWFwUGlja3MubWFwKHg9PngubWFwKV07CiAgY29uc3QgbmFtZXM9c29ydGVkTWFwcygpLmZpbHRlcihtPT4oTnVtYmVyKG1hcFN0YXJzW21dKXx8Myk+PW1pblN0YXJzKTsKICBjb25zdCBzaWc9SlNPTi5zdHJpbmdpZnkoW25hbWVzLHVzZWQsc2VsZWN0LnZhbHVlLHNlbGVjdC5kaXNhYmxlZCxtaW5TdGFycyxtYXBDb3ZlcnNdKTsKICBpZihncmlkLmRhdGFzZXQuc2lnPT09c2lnKXJldHVybjtncmlkLmRhdGFzZXQuc2lnPXNpZzsKICBncmlkLmlubmVySFRNTD1uYW1lcy5tYXAobT0+bWFwQ2FyZChtLHtkaXNhYmxlZDp1c2VkLmluY2x1ZGVzKG0pfHxzZWxlY3QuZGlzYWJsZWQsc2VsZWN0ZWQ6c2VsZWN0LnZhbHVlPT09bX0pKS5qb2luKCIiKQogICAgfHwnPHNtYWxsIGNsYXNzPSJtdXRlZCI+5rKS5pyJ56ym5ZCI5pif57Sa55qE5Zyw5ZyWPC9zbWFsbD4nOwogIGdyaWQucXVlcnlTZWxlY3RvckFsbCgiW2RhdGEtbWFwLWNhcmRdIikuZm9yRWFjaChiPT5iLm9uY2xpY2s9KCk9PnsKICAgIHNlbGVjdC52YWx1ZT1iLmRhdGFzZXQubWFwQ2FyZDtncmlkLmRhdGFzZXQuc2lnPSIiO3JlbmRlck1hcEdyaWQoKTsKICB9KTsKfQpmdW5jdGlvbiByZW5kZXJMaWJyYXJ5R3JpZCgpewogIGNvbnN0IGxpc3Q9JCgibWFwTGlicmFyeUxpc3QiKTtpZighbGlzdHx8IWxpc3QuY2hpbGRyZW4ubGVuZ3RoKXJldHVybjsKICAvLyDlnKjml6LmnInmop3liJfkuIrmlrnmj5LlhaXlsIHpnaLntrLmoLzpoJDopr3vvIjkv53nlZnljp/mop3liJfnmoTnp7vpmaTlip/og73vvIkKICBsZXQgcHJldj0kKCJtYXBMaWJyYXJ5R3JpZCIpOwogIGlmKCFwcmV2KXtwcmV2PWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoImRpdiIpO3ByZXYuaWQ9Im1hcExpYnJhcnlHcmlkIjtwcmV2LmNsYXNzTmFtZT0ibWFwLWdyaWQiO2xpc3QucGFyZW50Tm9kZS5pbnNlcnRCZWZvcmUocHJldixsaXN0KTt9CiAgY29uc3Qgc2lnPUpTT04uc3RyaW5naWZ5KFttYXBQb29sLG1hcFN0YXJzLG1hcENvdmVycyxjdXN0b21NYXBzXSk7CiAgaWYocHJldi5kYXRhc2V0LnNpZz09PXNpZylyZXR1cm47cHJldi5kYXRhc2V0LnNpZz1zaWc7CiAgcHJldi5pbm5lckhUTUw9c29ydGVkTWFwcygpLm1hcChtPT5tYXBDYXJkKG0se2Rpc2FibGVkOnRydWV9KSkuam9pbigiIik7Cn0KCi8qIC0tLS0tLS0tLS0g6YG46LuKIC0tLS0tLS0tLS0gKi8KZnVuY3Rpb24gY2FyUm91bmRLZXkoKXtyZXR1cm4gcm91bmQrInwiKyhjdXJyZW50TWFwfHwiIil9CmZ1bmN0aW9uIGNhclNlZ21lbnQoKXtyZXR1cm4gcm91bmQ8PTc/Im1haW4iOiJvdmVydGltZSJ9CmFzeW5jIGZ1bmN0aW9uIGxvYWRDYXJzKCl7CiAgaWYoY2FyQ2F0YWxvZylyZXR1cm4gY2FyQ2F0YWxvZzsKICB0cnl7Y2FyQ2F0YWxvZz1hd2FpdCBycGMoImdldF9vZmZpY2lhbF9jYXJzIix7fSl8fFtdfWNhdGNoKGUpe2NhckNhdGFsb2c9W119CiAgcmV0dXJuIGNhckNhdGFsb2c7Cn0KYXN5bmMgZnVuY3Rpb24gcmVmcmVzaENhclBhbmVsKCl7CiAgY29uc3QgcGFuZWw9JCgiY2FyUGFuZWwiKTtpZighcGFuZWwpcmV0dXJuOwogIGNvbnN0IHJhY2luZz1tYXRjaFBoYXNlPT09ImluaXRpYWxfbWFwcyJ8fG1hdGNoUGhhc2U9PT0ic2NvcmVfbWFwX2FjdGl2ZSI7CiAgY29uc3Qgc2hvdz0hIWNhck1vZGVFbmFibGVkJiZyYWNpbmcmJiEhcm9vbSYmIW1lLnNwZWN0YXRvcjsKICBwYW5lbC5zdHlsZS5kaXNwbGF5PXNob3c/IiI6Im5vbmUiOwogIGlmKCFzaG93KXJldHVybjsKICBjb25zdCBrZXk9Y2FyUm91bmRLZXkoKTsKICBpZihrZXkhPT1sYXN0Q2FyUm91bmRLZXkpe2xhc3RDYXJSb3VuZEtleT1rZXk7Y2FyUGlja1N0YXRlPW51bGw7fQogIHRyeXsKICAgIGF3YWl0IGxvYWRDYXJzKCk7CiAgICBjb25zdCB1c2VkPWF3YWl0IHJwYygiZ2V0X215X3VzZWRfY2FycyIse3BfY29kZTpyb29tLmNvZGUscF90b2tlbjptZS50b2tlbixwX3NlZ21lbnQ6Y2FyU2VnbWVudCgpfSk7CiAgICBjYXJVc2VkPW5ldyBTZXQoQXJyYXkuaXNBcnJheSh1c2VkKT91c2VkOltdKTsKICAgIGNhclBpY2tTdGF0ZT1hd2FpdCBycGMoImdldF9jYXJfcGlja3MiLHtwX2NvZGU6cm9vbS5jb2RlLHBfdG9rZW46bWUudG9rZW4scF9yb3VuZF9rZXk6a2V5fSk7CiAgfWNhdGNoKGUpeyQoImNhclN0YXR1cyIpLnRleHRDb250ZW50PSLpgbjou4ros4fmlpnovInlhaXlpLHmlZfvvJoiK2UubWVzc2FnZTtyZXR1cm59CiAgcmVuZGVyQ2FyUGFuZWwoKTsKfQpmdW5jdGlvbiByZW5kZXJDYXJQYW5lbCgpewogIGNvbnN0IHN0PWNhclBpY2tTdGF0ZXx8e3JldmVhbGVkOmZhbHNlLHBpY2tlZF9wbGF5ZXJfaWRzOltdLHBpY2tzOltdLHRvdGFsX3BsYXllcnM6cGxheWVycy5sZW5ndGh9OwogIGNvbnN0IG15UGljaz0oc3QucGlja3N8fFtdKS5maW5kKHA9PnAucGxheWVyX2lkPT09bWUuaWQpOwogICQoImNhclN0YXR1cyIpLnRleHRDb250ZW50PXN0LnJldmVhbGVkPyLlhajlk6Hlt7LpgbjlrozvvIzlhazkvYjntZDmnpzvvJoiCiAgICA6YOW3sumBuCAke3N0LnBpY2tlZF9wbGF5ZXJfaWRzLmxlbmd0aH3vvI8ke3N0LnRvdGFsX3BsYXllcnN9IOS6uiR7bXlQaWNrPyLvvIzkvaDlt7LpgbjvvJoiK215UGljay5jYXJfbmFtZToi77yM6KuL6YG45LiA6Lyb6LuKIn3vvIjlhajlk6HpgbjlrozmiY3lhazkvYjvvIlgOwogIGNvbnN0IGNsYXNzZXM9WyJUIiwiQSIsIkIiLCJDIiwiRCIsIlMiLCJNMiIsIk0xIl07CiAgJCgiY2FyQ2xhc3NUYWJzIikuaW5uZXJIVE1MPWNsYXNzZXMubWFwKGM9PmA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9ImNhci10YWIke2M9PT1jYXJDbGFzc0ZpbHRlcj8iIGFjdGl2ZSI6IiJ9IiBkYXRhLWNhci1jbGFzcz0iJHtjfSI+JHtjPT09IlMiPyJTIOiBr+izvSI6Y308L2J1dHRvbj5gKS5qb2luKCIiKTsKICAkKCJjYXJDbGFzc1RhYnMiKS5xdWVyeVNlbGVjdG9yQWxsKCJbZGF0YS1jYXItY2xhc3NdIikuZm9yRWFjaChiPT5iLm9uY2xpY2s9KCk9PntjYXJDbGFzc0ZpbHRlcj1iLmRhdGFzZXQuY2FyQ2xhc3M7cmVuZGVyQ2FyUGFuZWwoKX0pOwogIGNvbnN0IGxpc3Q9KGNhckNhdGFsb2d8fFtdKS5maWx0ZXIoYz0+Yy5jYXJfY2xhc3M9PT1jYXJDbGFzc0ZpbHRlcik7CiAgJCgiY2FyTGlzdCIpLmlubmVySFRNTD1saXN0Lm1hcChjPT57CiAgICBjb25zdCB1c2VkPWNhclVzZWQuaGFzKGMuaWQpJiYoIW15UGlja3x8bXlQaWNrLmNhcl9pZCE9PWMuaWQpOwogICAgY29uc3QgbWluZT1teVBpY2smJm15UGljay5jYXJfaWQ9PT1jLmlkOwogICAgcmV0dXJuIGA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9ImNhci1pdGVtJHttaW5lPyIgc2VsZWN0ZWQiOiIifSIgZGF0YS1jYXItaWQ9IiR7ZXNjSHRtbChjLmlkKX0iICR7dXNlZHx8c3QucmV2ZWFsZWQ/ImRpc2FibGVkIjoiIn0+JHtlc2NIdG1sKGMubmFtZSl9JHt1c2VkPyLvvIjlt7LnlKjpgY7vvIkiOiIifTwvYnV0dG9uPmA7CiAgfSkuam9pbigiIil8fCc8c21hbGwgY2xhc3M9Im11dGVkIj7mraTliIbpoZ7lsJrnhKHou4rovJvvvIjnrqHnkIblk6Hlj6/lnKjmjqfliLblj7DmlrDlop7vvIk8L3NtYWxsPic7CiAgJCgiY2FyTGlzdCIpLnF1ZXJ5U2VsZWN0b3JBbGwoIltkYXRhLWNhci1pZF0iKS5mb3JFYWNoKGI9PmIub25jbGljaz1hc3luYygpPT57CiAgICB0cnl7YXdhaXQgcnBjKCJzdWJtaXRfY2FyX3BpY2siLHtwX2NvZGU6cm9vbS5jb2RlLHBfdG9rZW46bWUudG9rZW4scF9yb3VuZF9rZXk6Y2FyUm91bmRLZXkoKSxwX3NlZ21lbnQ6Y2FyU2VnbWVudCgpLHBfY2FyX2lkOmIuZGF0YXNldC5jYXJJZH0pOwogICAgICB0b2FzdCgi5bey6YG46LuK77yM562J5b6F5YWo5ZOh6YG45a6M5YWs5L2IIik7YXdhaXQgcmVmcmVzaENhclBhbmVsKCk7CiAgICB9Y2F0Y2goZSl7dG9hc3QoIumBuOi7iuWkseaVl++8miIrZS5tZXNzYWdlKX0KICB9KTsKICAkKCJjYXJSZXZlYWxlZCIpLmlubmVySFRNTD1zdC5yZXZlYWxlZD8oc3QucGlja3N8fFtdKS5tYXAocD0+ewogICAgY29uc3QgcGw9cGxheWVycy5maW5kKHg9PnguaWQ9PT1wLnBsYXllcl9pZCk7CiAgICByZXR1cm4gYDxkaXYgY2xhc3M9InNjb3JlbGluZSI+PHNwYW4+JHtlc2NIdG1sKHBsP3BsLm5hbWU6cC5wbGF5ZXJfaWQpfTwvc3Bhbj48Yj4ke2VzY0h0bWwocC5jYXJfbmFtZSl9PC9iPjwvZGl2PmA7CiAgfSkuam9pbigiIik6IiI7Cn0KCi8qIC0tLS0tLS0tLS0g566h55CG5ZOh5o6n5Yi25Y+wIC0tLS0tLS0tLS0gKi8KZnVuY3Rpb24gaXNBZG1pblVzZXIoKXtyZXR1cm4gKHdpbmRvdy5NUkF1dGg/LnVzZXI/LmVtYWlsfHwiIikudG9Mb3dlckNhc2UoKT09PUFETUlOX0VNQUlMfQphc3luYyBmdW5jdGlvbiByZWZyZXNoQWRtaW5FbnRyeSgpewogIGNvbnN0IHBhbmVsPSQoImFkbWluRW50cnlQYW5lbCIpO2lmKCFwYW5lbClyZXR1cm47CiAgaWYoIWlzQWRtaW5Vc2VyKCkpe3BhbmVsLnN0eWxlLmRpc3BsYXk9Im5vbmUiO3JldHVybn0KICB0cnl7Y29uc3Qgb2s9YXdhaXQgcnBjKCJtYXRjaHJvb21faXNfYWRtaW4iLHt9KTtwYW5lbC5zdHlsZS5kaXNwbGF5PW9rPyIiOiJub25lIjt9CiAgY2F0Y2goZSl7cGFuZWwuc3R5bGUuZGlzcGxheT0ibm9uZSJ9Cn0KZnVuY3Rpb24gYWRtaW5UYWIobmFtZSl7CiAgZG9jdW1lbnQucXVlcnlTZWxlY3RvckFsbCgiW2RhdGEtYWRtaW4tdGFiXSIpLmZvckVhY2goYj0+Yi5jbGFzc0xpc3QudG9nZ2xlKCJhY3RpdmUiLGIuZGF0YXNldC5hZG1pblRhYj09PW5hbWUpKTsKICBbIm92ZXJ2aWV3IiwibWFwcyIsImNhcnMiLCJ2ZXJzaW9ucyJdLmZvckVhY2godD0+e2NvbnN0IGVsPSQoImFkbWluVGFiLSIrdCk7aWYoZWwpZWwuc3R5bGUuZGlzcGxheT10PT09bmFtZT8iIjoibm9uZSJ9KTsKfQphc3luYyBmdW5jdGlvbiBsb2FkQWRtaW4oKXsKICB0cnl7CiAgICBjb25zdCBbb3YsbWFwcyxjYXJzLHZlcnNdPWF3YWl0IFByb21pc2UuYWxsKFsKICAgICAgcnBjKCJhZG1pbl9nZXRfb3ZlcnZpZXciLHt9KSxycGMoImFkbWluX2xpc3RfbWFwcyIse30pLHJwYygiYWRtaW5fbGlzdF9jYXJzIix7fSkscnBjKCJhZG1pbl9saXN0X3ZlcnNpb25zIix7fSldKTsKICAgIGFkbWluTWFwcz1BcnJheS5pc0FycmF5KG1hcHMpP21hcHM6W107YWRtaW5DYXJzPUFycmF5LmlzQXJyYXkoY2Fycyk/Y2FyczpbXTthZG1pblZlcnNpb25zPUFycmF5LmlzQXJyYXkodmVycyk/dmVyczpbXTsKICAgICQoImFkbWluT3ZlcnZpZXciKS5pbm5lckhUTUw9CiAgICAgIGA8ZGl2IGNsYXNzPSJzY29yZWxpbmUiPjxzcGFuPuWumOaWueWcsOWcljwvc3Bhbj48Yj4ke292Lm1hcHM/P2FkbWluTWFwcy5sZW5ndGh9IOW8tTwvYj48L2Rpdj4KICAgICAgIDxkaXYgY2xhc3M9InNjb3JlbGluZSI+PHNwYW4+5YWo5ZyW5rGgIC8g6IGv6LO95ZyW5rGgPC9zcGFuPjxiPiR7b3YucG9vbF9hbGw/PyItIn0gLyAke292LnBvb2xfbGVhZ3VlPz8iLSJ9IOW8tTwvYj48L2Rpdj4KICAgICAgIDxkaXYgY2xhc3M9InNjb3JlbGluZSI+PHNwYW4+6LuK6LybPC9zcGFuPjxiPiR7b3YuY2Fycz8/YWRtaW5DYXJzLmxlbmd0aH0g6LybPC9iPjwvZGl2PgogICAgICAgPGRpdiBjbGFzcz0ic2NvcmVsaW5lIj48c3Bhbj7mnIDmlrDnmbzluIPniYjmnKw8L3NwYW4+PGI+JHtvdi5sYXRlc3RfdmVyc2lvbj8oInYiK292LmxhdGVzdF92ZXJzaW9uKToi5bCa5pyq55m85biDIn08L2I+PC9kaXY+CiAgICAgICA8c21hbGwgY2xhc3M9Im11dGVkIj7nmbzluIPmlrDniYjmnKzlj6rlvbHpn7/kuYvlvozlu7rnq4vnmoTmlrDmiL/plpPvvJvoiIrmiL/plpPoiIfmiL/kuLvoh6roqILlnJbkuI3lj5flvbHpn7/jgII8L3NtYWxsPmA7CiAgICByZW5kZXJBZG1pbk1hcHMoKTtyZW5kZXJBZG1pbkNhcnMoKTtyZW5kZXJBZG1pblZlcnNpb25zKCk7CiAgfWNhdGNoKGUpe3RvYXN0KCLmjqfliLblj7DovInlhaXlpLHmlZfvvJoiK2UubWVzc2FnZSl9Cn0KZnVuY3Rpb24gcmVuZGVyQWRtaW5NYXBzKCl7CiAgY29uc3QgcT0oJCgiYWRtaW5NYXBTZWFyY2giKT8udmFsdWV8fCIiKS50cmltKCk7CiAgY29uc3Qgcm93cz1hZG1pbk1hcHMuZmlsdGVyKG09PiFxfHxtLm5hbWUuaW5jbHVkZXMocSkpOwogICQoImFkbWluTWFwTGlzdCIpLmlubmVySFRNTD1yb3dzLm1hcChtPT5gPGRpdiBjbGFzcz0iYWRtaW4tcm93Ij4KICAgICR7bS5jb3Zlcl91cmw/YDxpbWcgY2xhc3M9ImFkbWluLXRodW1iIiBzcmM9IiR7ZXNjSHRtbChtLmNvdmVyX3VybCl9IiBhbHQ9IiIgb25lcnJvcj0idGhpcy5yZW1vdmUoKSI+YDonPHNwYW4gY2xhc3M9ImFkbWluLXRodW1iIj48L3NwYW4+J30KICAgIDxzcGFuIGNsYXNzPSJhZG1pbi1yb3ctbWFpbiI+PGI+JHtlc2NIdG1sKG0ubmFtZSl9PC9iPjxzbWFsbD4keyLimIUiLnJlcGVhdChtLnN0YXJzKX0gJHttLmVuYWJsZWQ/IiI6IsK3IOW3suWBnOeUqCJ9PC9zbWFsbD48L3NwYW4+CiAgICA8bGFiZWw+PGlucHV0IHR5cGU9ImNoZWNrYm94IiBkYXRhLXBvb2w9ImFsbCIgZGF0YS1pZD0iJHttLmlkfSIgJHttLnBvb2xzPy5hbGw/LmVuYWJsZWQ/ImNoZWNrZWQiOiIifT4g5YWo5ZyWPC9sYWJlbD4KICAgIDxsYWJlbD48aW5wdXQgdHlwZT0iY2hlY2tib3giIGRhdGEtcG9vbD0ibGVhZ3VlIiBkYXRhLWlkPSIke20uaWR9IiAke20ucG9vbHM/LmxlYWd1ZT8uZW5hYmxlZD8iY2hlY2tlZCI6IiJ9PiDoga/os708L2xhYmVsPgogICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJzZWNvbmRhcnkgc21hbGwiIGRhdGEtZWRpdC1tYXA9IiR7bS5pZH0iPue3qOi8rzwvYnV0dG9uPgogICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJzZWNvbmRhcnkgc21hbGwiIGRhdGEtZGVsLW1hcD0iJHttLmlkfSI+5Yiq6ZmkPC9idXR0b24+PC9kaXY+YCkuam9pbigiIikKICAgIHx8JzxzbWFsbCBjbGFzcz0ibXV0ZWQiPuWwmueEoeWumOaWueWcsOWclu+8jOiri+WFiOWft+ihjCBzZWVkIFNRTCDmiJblnKjkuIvmlrnmlrDlop7jgII8L3NtYWxsPic7CiAgJCgiYWRtaW5NYXBMaXN0IikucXVlcnlTZWxlY3RvckFsbCgiW2RhdGEtcG9vbF0iKS5mb3JFYWNoKGNiPT5jYi5vbmNoYW5nZT1hc3luYygpPT57CiAgICB0cnl7YXdhaXQgcnBjKCJhZG1pbl9zZXRfcG9vbCIse3BfcG9vbDpjYi5kYXRhc2V0LnBvb2wscF9tYXBfaWQ6Y2IuZGF0YXNldC5pZCxwX2VuYWJsZWQ6Y2IuY2hlY2tlZCxwX3NvcnRfb3JkZXI6MH0pOwogICAgICB0b2FzdCgi5bey5pu05paw5rGg6Kit5a6a77yI55m85biD5b6M5paw5oi/6ZaT55Sf5pWI77yJIik7YXdhaXQgbG9hZEFkbWluKCk7CiAgICB9Y2F0Y2goZSl7dG9hc3QoZS5tZXNzYWdlKTtjYi5jaGVja2VkPSFjYi5jaGVja2VkfQogIH0pOwogICQoImFkbWluTWFwTGlzdCIpLnF1ZXJ5U2VsZWN0b3JBbGwoIltkYXRhLWVkaXQtbWFwXSIpLmZvckVhY2goYj0+Yi5vbmNsaWNrPSgpPT57CiAgICBjb25zdCBtPWFkbWluTWFwcy5maW5kKHg9PnguaWQ9PT1iLmRhdGFzZXQuZWRpdE1hcCk7aWYoIW0pcmV0dXJuOwogICAgZWRpdGluZ01hcElkPW0uaWQ7JCgiYWRtaW5NYXBOYW1lIikudmFsdWU9bS5uYW1lOyQoImFkbWluTWFwU3RhcnMiKS52YWx1ZT1TdHJpbmcobS5zdGFycyk7CiAgICAkKCJhZG1pbk1hcENvdmVyIikudmFsdWU9bS5jb3Zlcl91cmx8fCIiOyQoImFkbWluTWFwRW5hYmxlZCIpLmNoZWNrZWQ9ISFtLmVuYWJsZWQ7CiAgICAkKCJhZG1pbk1hcEZvcm1UaXRsZSIpLnRleHRDb250ZW50PSLnt6jovK/lnLDlnJbvvJoiK20ubmFtZTsKICB9KTsKICAkKCJhZG1pbk1hcExpc3QiKS5xdWVyeVNlbGVjdG9yQWxsKCJbZGF0YS1kZWwtbWFwXSIpLmZvckVhY2goYj0+Yi5vbmNsaWNrPWFzeW5jKCk9PnsKICAgIGNvbnN0IG09YWRtaW5NYXBzLmZpbmQoeD0+eC5pZD09PWIuZGF0YXNldC5kZWxNYXApOwogICAgaWYoIWNvbmZpcm0oYOeiuuWumuWIqumZpOWumOaWueWcsOWcluOAjCR7bT8ubmFtZX3jgI3vvJ/mraTli5XkvZznhKHms5Xlvqnljp/vvIjlt7Llu7rnq4vnmoTmiL/plpPkuI3lj5flvbHpn7/vvInjgIJgKSlyZXR1cm47CiAgICB0cnl7YXdhaXQgcnBjKCJhZG1pbl9kZWxldGVfbWFwIix7cF9pZDpiLmRhdGFzZXQuZGVsTWFwfSk7dG9hc3QoIuW3suWIqumZpCIpO2F3YWl0IGxvYWRBZG1pbigpfWNhdGNoKGUpe3RvYXN0KGUubWVzc2FnZSl9CiAgfSk7Cn0KZnVuY3Rpb24gcmVuZGVyQWRtaW5DYXJzKCl7CiAgJCgiYWRtaW5DYXJMaXN0IikuaW5uZXJIVE1MPWFkbWluQ2Fycy5tYXAoYz0+YDxkaXYgY2xhc3M9ImFkbWluLXJvdyI+CiAgICA8c3BhbiBjbGFzcz0iYWRtaW4tcm93LW1haW4iPjxiPiR7ZXNjSHRtbChjLm5hbWUpfTwvYj48c21hbGw+JHtlc2NIdG1sKGMuY2FyX2NsYXNzKX0ke2MuZW5hYmxlZD8iIjoiIMK3IOW3suWBnOeUqCJ9PC9zbWFsbD48L3NwYW4+CiAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9InNlY29uZGFyeSBzbWFsbCIgZGF0YS1lZGl0LWNhcj0iJHtjLmlkfSI+57eo6LyvPC9idXR0b24+CiAgICA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9InNlY29uZGFyeSBzbWFsbCIgZGF0YS1kZWwtY2FyPSIke2MuaWR9Ij7liKrpmaQ8L2J1dHRvbj48L2Rpdj5gKS5qb2luKCIiKQogICAgfHwnPHNtYWxsIGNsYXNzPSJtdXRlZCI+5bCa54Sh6LuK6Lyb77yM6KuL5Zyo5LiL5pa55paw5aKe44CCPC9zbWFsbD4nOwogICQoImFkbWluQ2FyTGlzdCIpLnF1ZXJ5U2VsZWN0b3JBbGwoIltkYXRhLWVkaXQtY2FyXSIpLmZvckVhY2goYj0+Yi5vbmNsaWNrPSgpPT57CiAgICBjb25zdCBjPWFkbWluQ2Fycy5maW5kKHg9PnguaWQ9PT1iLmRhdGFzZXQuZWRpdENhcik7aWYoIWMpcmV0dXJuOwogICAgZWRpdGluZ0NhcklkPWMuaWQ7JCgiYWRtaW5DYXJOYW1lIikudmFsdWU9Yy5uYW1lOyQoImFkbWluQ2FyQ2xhc3MiKS52YWx1ZT1jLmNhcl9jbGFzczsKICAgICQoImFkbWluQ2FyRW5hYmxlZCIpLmNoZWNrZWQ9ISFjLmVuYWJsZWQ7JCgiYWRtaW5DYXJGb3JtVGl0bGUiKS50ZXh0Q29udGVudD0i57eo6Lyv6LuK6Lyb77yaIitjLm5hbWU7CiAgfSk7CiAgJCgiYWRtaW5DYXJMaXN0IikucXVlcnlTZWxlY3RvckFsbCgiW2RhdGEtZGVsLWNhcl0iKS5mb3JFYWNoKGI9PmIub25jbGljaz1hc3luYygpPT57CiAgICBjb25zdCBjPWFkbWluQ2Fycy5maW5kKHg9PnguaWQ9PT1iLmRhdGFzZXQuZGVsQ2FyKTsKICAgIGlmKCFjb25maXJtKGDnorrlrprliKrpmaTou4rovJvjgIwke2M/Lm5hbWV944CN77yfYCkpcmV0dXJuOwogICAgdHJ5e2F3YWl0IHJwYygiYWRtaW5fZGVsZXRlX2NhciIse3BfaWQ6Yi5kYXRhc2V0LmRlbENhcn0pO3RvYXN0KCLlt7LliKrpmaQiKTthd2FpdCBsb2FkQWRtaW4oKX1jYXRjaChlKXt0b2FzdChlLm1lc3NhZ2UpfQogIH0pOwp9CmZ1bmN0aW9uIHJlbmRlckFkbWluVmVyc2lvbnMoKXsKICAkKCJhZG1pblZlcnNpb25MaXN0IikuaW5uZXJIVE1MPWFkbWluVmVyc2lvbnMubWFwKHY9PmA8ZGl2IGNsYXNzPSJhZG1pbi1yb3ciPgogICAgPHNwYW4gY2xhc3M9ImFkbWluLXJvdy1tYWluIj48Yj52JHt2LnZlcnNpb259PC9iPjxzbWFsbD4ke2VzY0h0bWwodi5wdWJsaXNoZWRfYXR8fCIiKX0gwrcgJHtlc2NIdG1sKHYubm90ZXx8IiIpfQogICAgJHt2LmRpZmY/YOaWsOWiniAkeyh2LmRpZmYuYWRkZWR8fFtdKS5sZW5ndGh977yP56e76ZmkICR7KHYuZGlmZi5yZW1vdmVkfHxbXSkubGVuZ3Rofe+8j+iuiuabtCAkeyh2LmRpZmYuY2hhbmdlZHx8W10pLmxlbmd0aH1gOiIifTwvc21hbGw+PC9zcGFuPgogICAgPGJ1dHRvbiB0eXBlPSJidXR0b24iIGNsYXNzPSJzZWNvbmRhcnkgc21hbGwiIGRhdGEtcmVzdG9yZT0iJHt2LnZlcnNpb259Ij7lm57lvqnmraTniYjmnKw8L2J1dHRvbj48L2Rpdj5gKS5qb2luKCIiKQogICAgfHwnPHNtYWxsIGNsYXNzPSJtdXRlZCI+5bCa54Sh55m85biD54mI5pys44CCPC9zbWFsbD4nOwogICQoImFkbWluVmVyc2lvbkxpc3QiKS5xdWVyeVNlbGVjdG9yQWxsKCJbZGF0YS1yZXN0b3JlXSIpLmZvckVhY2goYj0+Yi5vbmNsaWNrPWFzeW5jKCk9PnsKICAgIGlmKCFjb25maXJtKGDnorrlrprlm57lvqnliLAgdiR7Yi5kYXRhc2V0LnJlc3RvcmV977yf5bCH5Lul6Kmy54mI5pys5YWn5a6555m85biD5LiA5YCL5paw54mI5pys77yI5Y+q5b2x6Z+/5paw5oi/6ZaT77yJ44CCYCkpcmV0dXJuOwogICAgdHJ5e2NvbnN0IHI9YXdhaXQgcnBjKCJhZG1pbl9yZXN0b3JlX3ZlcnNpb24iLHtwX3ZlcnNpb246TnVtYmVyKGIuZGF0YXNldC5yZXN0b3JlKX0pOwogICAgICB0b2FzdCgi5bey5Zue5b6p5Lim55m85biDIHYiKyhyPy52ZXJzaW9uPz8iIikpO2F3YWl0IGxvYWRBZG1pbigpOwogICAgfWNhdGNoKGUpe3RvYXN0KGUubWVzc2FnZSl9CiAgfSk7Cn0KLyog5bCB6Z2i5ZyW5LiK5YKz6KOB5YiH77yaMTY6OeOAgTY0MHgzNjDjgIFKUEVHIOWjk+e4ruW+jOS7pSBkYXRhIFVSTCDlrZjlhaUgY292ZXJfdXJs77yI5YWNIFN0b3JhZ2Ug6Kit5a6a77yJICovCmZ1bmN0aW9uIGNyb3BDb3ZlckZpbGUoZmlsZSl7CiAgcmV0dXJuIG5ldyBQcm9taXNlKChyZXNvbHZlLHJlamVjdCk9PnsKICAgIGNvbnN0IGltZz1uZXcgSW1hZ2UoKTtjb25zdCB1cmw9VVJMLmNyZWF0ZU9iamVjdFVSTChmaWxlKTsKICAgIGltZy5vbmxvYWQ9KCk9PntVUkwucmV2b2tlT2JqZWN0VVJMKHVybCk7CiAgICAgIGNvbnN0IFc9NjQwLEg9MzYwLGNhbnZhcz1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCJjYW52YXMiKTtjYW52YXMud2lkdGg9VztjYW52YXMuaGVpZ2h0PUg7CiAgICAgIGNvbnN0IHNjYWxlPU1hdGgubWF4KFcvaW1nLndpZHRoLEgvaW1nLmhlaWdodCksdz1pbWcud2lkdGgqc2NhbGUsaD1pbWcuaGVpZ2h0KnNjYWxlOwogICAgICBjYW52YXMuZ2V0Q29udGV4dCgiMmQiKS5kcmF3SW1hZ2UoaW1nLChXLXcpLzIsKEgtaCkvMix3LGgpOwogICAgICByZXNvbHZlKGNhbnZhcy50b0RhdGFVUkwoImltYWdlL2pwZWciLDAuODIpKTt9OwogICAgaW1nLm9uZXJyb3I9cmVqZWN0O2ltZy5zcmM9dXJsOwogIH0pOwp9CmZ1bmN0aW9uIGJpbmRBZG1pbigpewogIGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3JBbGwoIltkYXRhLWFkbWluLXRhYl0iKS5mb3JFYWNoKGI9PmIub25jbGljaz0oKT0+YWRtaW5UYWIoYi5kYXRhc2V0LmFkbWluVGFiKSk7CiAgJCgib3BlbkFkbWluIik/LmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIixhc3luYygpPT57c2NyZWVuKCJhZG1pbiIpO2FkbWluVGFiKCJvdmVydmlldyIpO2F3YWl0IGxvYWRBZG1pbigpfSk7CiAgJCgiYWRtaW5CYWNrIik/LmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIiwoKT0+c2NyZWVuKCJzZXR0aW5ncyIpKTsKICAkKCJhZG1pbk1hcFNlYXJjaCIpPy5hZGRFdmVudExpc3RlbmVyKCJpbnB1dCIscmVuZGVyQWRtaW5NYXBzKTsKICAkKCJhZG1pbkNvdmVyRmlsZSIpPy5hZGRFdmVudExpc3RlbmVyKCJjaGFuZ2UiLGFzeW5jIGU9PnsKICAgIGNvbnN0IGY9ZS50YXJnZXQuZmlsZXM/LlswXTtpZighZilyZXR1cm47CiAgICB0cnl7JCgiYWRtaW5NYXBDb3ZlciIpLnZhbHVlPWF3YWl0IGNyb3BDb3ZlckZpbGUoZik7dG9hc3QoIuWwgemdouW3suijgeWIh+eCuiAxNjo577yINjQww5czNjDvvIkiKX0KICAgIGNhdGNoKGVycil7dG9hc3QoIuWclueJh+iugOWPluWkseaVlyIpfQogIH0pOwogICQoImFkbWluU2F2ZU1hcCIpPy5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsYXN5bmMoKT0+ewogICAgY29uc3QgbmFtZT0kKCJhZG1pbk1hcE5hbWUiKS52YWx1ZS50cmltKCk7aWYoIW5hbWUpcmV0dXJuIHRvYXN0KCLoq4vovLjlhaXlnLDlnJblkI3nqLEiKTsKICAgIHRyeXthd2FpdCBycGMoImFkbWluX3Vwc2VydF9tYXAiLHtwX2lkOmVkaXRpbmdNYXBJZCxwX25hbWU6bmFtZSxwX3N0YXJzOk51bWJlcigkKCJhZG1pbk1hcFN0YXJzIikudmFsdWUpLAogICAgICBwX2NvdmVyX3VybDokKCJhZG1pbk1hcENvdmVyIikudmFsdWUudHJpbSgpfHxudWxsLHBfZW5hYmxlZDokKCJhZG1pbk1hcEVuYWJsZWQiKS5jaGVja2VkfSk7CiAgICAgIGVkaXRpbmdNYXBJZD1udWxsOyQoImFkbWluTWFwRm9ybVRpdGxlIikudGV4dENvbnRlbnQ9IuaWsOWinuWcsOWcliI7CiAgICAgICQoImFkbWluTWFwTmFtZSIpLnZhbHVlPSIiOyQoImFkbWluTWFwQ292ZXIiKS52YWx1ZT0iIjt0b2FzdCgi5bey5YSy5a2Y77yI55m85biD5b6M5paw5oi/6ZaT55Sf5pWI77yJIik7YXdhaXQgbG9hZEFkbWluKCk7CiAgICB9Y2F0Y2goZSl7dG9hc3QoZS5tZXNzYWdlKX0KICB9KTsKICAkKCJhZG1pblNhdmVDYXIiKT8uYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLGFzeW5jKCk9PnsKICAgIGNvbnN0IG5hbWU9JCgiYWRtaW5DYXJOYW1lIikudmFsdWUudHJpbSgpO2lmKCFuYW1lKXJldHVybiB0b2FzdCgi6KuL6Ly45YWl6LuK5ZCNIik7CiAgICB0cnl7YXdhaXQgcnBjKCJhZG1pbl91cHNlcnRfY2FyIix7cF9pZDplZGl0aW5nQ2FySWQscF9uYW1lOm5hbWUscF9jYXJfY2xhc3M6JCgiYWRtaW5DYXJDbGFzcyIpLnZhbHVlLAogICAgICBwX2VuYWJsZWQ6JCgiYWRtaW5DYXJFbmFibGVkIikuY2hlY2tlZCxwX3NvcnRfb3JkZXI6MH0pOwogICAgICBlZGl0aW5nQ2FySWQ9bnVsbDskKCJhZG1pbkNhckZvcm1UaXRsZSIpLnRleHRDb250ZW50PSLmlrDlop7ou4rovJsiOyQoImFkbWluQ2FyTmFtZSIpLnZhbHVlPSIiOwogICAgICBjYXJDYXRhbG9nPW51bGw7dG9hc3QoIuW3suWEsuWtmOi7iui8myIpO2F3YWl0IGxvYWRBZG1pbigpOwogICAgfWNhdGNoKGUpe3RvYXN0KGUubWVzc2FnZSl9CiAgfSk7CiAgJCgiYWRtaW5QdWJsaXNoIik/LmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIixhc3luYygpPT57CiAgICBpZighY29uZmlybSgi56K65a6a55m85biD5paw54mI5pys77yf5paw5oi/6ZaT5bCH5L2/55So5q2k54mI5pys5Zyw5ZyW5rGg77yM6IiK5oi/6ZaT5LiN5Y+X5b2x6Z+/44CCIikpcmV0dXJuOwogICAgdHJ5e2NvbnN0IHI9YXdhaXQgcnBjKCJhZG1pbl9wdWJsaXNoX3ZlcnNpb24iLHtwX25vdGU6JCgiYWRtaW5QdWJsaXNoTm90ZSIpLnZhbHVlLnRyaW0oKXx8bnVsbH0pOwogICAgICB0b2FzdCgi5bey55m85biDIHYiKyhyPy52ZXJzaW9uPz8iIikpO2F3YWl0IGxvYWRBZG1pbigpOwogICAgfWNhdGNoKGUpe3RvYXN0KGUubWVzc2FnZSl9CiAgfSk7Cn0KCi8qIC0tLS0tLS0tLS0g5oi/6ZaT6Kit5a6a77ya6YG46LuK5qih5byP6ZaL6ZecIC0tLS0tLS0tLS0gKi8KZnVuY3Rpb24gYmluZFJvb21DYXJUb2dnbGUoKXsKICBjb25zdCB0PSQoImNhck1vZGVUb2dnbGUiKTtpZighdClyZXR1cm47CiAgdC5jaGVja2VkPSEhY2FyTW9kZUVuYWJsZWQ7CiAgdC5vbmNoYW5nZT1hc3luYygpPT57CiAgICBpZighaXNSb29tT3duZXIoKSl7dC5jaGVja2VkPSEhY2FyTW9kZUVuYWJsZWQ7cmV0dXJuIHRvYXN0KCLlj6rmnInmiL/kuLvlj6/ku6Xkv67mlLnpgbjou4rmqKHlvI8iKX0KICAgIGNhck1vZGVFbmFibGVkPXQuY2hlY2tlZDthd2FpdCBwdXNoU3RhdGUoKTt0b2FzdChjYXJNb2RlRW5hYmxlZD8i5bey6ZaL5ZWf6YG46LuK5qih5byPIjoi5bey6Zec6ZaJ6YG46LuK5qih5byPIik7CiAgfTsKfQoKLyogLS0tLS0tLS0tLSBBcHAg5pu05paw5o+Q56S6IC0tLS0tLS0tLS0gKi8KYXN5bmMgZnVuY3Rpb24gY2hlY2tVcGRhdGUoKXsKICBjb25zdCBlbD0kKCJ1cGRhdGVTdGF0dXMiKTtpZighZWwpcmV0dXJuOwogIHRyeXsKICAgIGNvbnN0IHI9YXdhaXQgZmV0Y2goImh0dHBzOi8vYXBpLmdpdGh1Yi5jb20vcmVwb3MvY2sxMTMwMDE4OS1jcnlwdG8vTWF0Y2hSb29tLVBXQS9yZWxlYXNlcy9sYXRlc3QiKTsKICAgIGlmKCFyLm9rKXRocm93IG5ldyBFcnJvcigibm8gcmVsZWFzZSIpOwogICAgY29uc3QgcmVsPWF3YWl0IHIuanNvbigpO2NvbnN0IHRhZz1TdHJpbmcocmVsLnRhZ19uYW1lfHwiIikucmVwbGFjZSgvXnYvLCIiKTsKICAgIGNvbnN0IG5ld2VyPXRhZyYmdGFnLnNwbGl0KCIuIikubWFwKE51bWJlcikuam9pbigiLiIpIT09QVBQX1ZFUlNJT04KICAgICAgJiZ0YWcubG9jYWxlQ29tcGFyZShBUFBfVkVSU0lPTix1bmRlZmluZWQse251bWVyaWM6dHJ1ZX0pPjA7CiAgICBlbC5pbm5lckhUTUw9bmV3ZXI/YOacieaWsOeJiCB2JHtlc2NIdG1sKHRhZyl977yaPGEgaHJlZj0iJHtlc2NIdG1sKHJlbC5odG1sX3VybCl9IiB0YXJnZXQ9Il9ibGFuayIgcmVsPSJub29wZW5lciI+5YmN5b6A5LiL6LyJIEFQSzwvYT5gCiAgICAgIDpg55uu5YmN54mI5pysIHYke0FQUF9WRVJTSU9Ofe+8jOW3suaYr+acgOaWsOOAgmA7CiAgfWNhdGNoKGUpe2VsLnRleHRDb250ZW50PWDnm67liY3niYjmnKwgdiR7QVBQX1ZFUlNJT05977yI5pu05paw5qqi5p+l5pqr5pmC54Sh5rOV6YCj57ea77yJYH0KfQoKZnVuY3Rpb24gb25SZW5kZXIoKXtyZW5kZXJNYXBHcmlkKCk7cmVuZGVyTGlicmFyeUdyaWQoKTtyZWZyZXNoQ2FyUGFuZWwoKTtiaW5kUm9vbUNhclRvZ2dsZSgpO30KZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiRE9NQ29udGVudExvYWRlZCIsKCk9PnsKICBiaW5kQWRtaW4oKTtyZWZyZXNoQWRtaW5FbnRyeSgpO2NoZWNrVXBkYXRlKCk7CiAgJCgibWFwU3RhckZpbHRlciIpPy5hZGRFdmVudExpc3RlbmVyKCJjaGFuZ2UiLCgpPT57Y29uc3QgZz0kKCJtYXBHcmlkIik7aWYoZylnLmRhdGFzZXQuc2lnPSIiO3JlbmRlck1hcEdyaWQoKX0pOwogIHNldEludGVydmFsKCgpPT57cmVmcmVzaEFkbWluRW50cnkoKTtpZihjYXJNb2RlRW5hYmxlZClyZWZyZXNoQ2FyUGFuZWwoKX0sNTAwMCk7Cn0pOwp3aW5kb3cuTVJDZW50cmFsPXtvblJlbmRlcixyZWZyZXNoQWRtaW5FbnRyeSxBUFBfVkVSU0lPTn07Cn0pKCk7Cg==
+/* MatchRoom 1.2.0 中央地圖管理 / 選圖網格 / 選車模式（增量模組，載入於 app.js 之後） */
+(function(){
+"use strict";
+const ADMIN_EMAIL="tingyuz074@gmail.com";
+const APP_VERSION="1.2.0";
+const $=id=>document.getElementById(id);
+const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
+let carCatalog=null,carUsed=new Set(),carPickState=null,carClassFilter="T",carPoll=null,lastCarRoundKey="";
+
+/* ---------- 選圖網格 ---------- */
+function coverOf(name){return (typeof mapCovers!=="undefined"&&mapCovers[name])||""}
+function mapCard(name,opts){
+  const stars=Number(mapStars[name])||3,cover=coverOf(name);
+  const dis=opts.disabled?" disabled":"",sel=opts.selected?" selected":"";
+  return `<button type="button" class="map-card${dis}${sel}" data-map-card="${escHtml(name)}" ${opts.disabled?"disabled":""}>
+    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}<span class="map-cover-fallback">${escHtml(name.slice(0,2))}</span>
+    <span class="map-stars">${"★".repeat(stars)}</span>${customMaps.includes(name)?'<span class="map-src">自訂</span>':""}</span>
+    <span class="map-name">${escHtml(name)}</span></button>`;
+}
+function renderMapGrid(){
+  const grid=$("mapGrid");if(!grid)return;
+  const select=$("mapSelect");
+  const show=select&&select.style.display!=="none";
+  const wrap=$("mapGridWrap");if(wrap)wrap.style.display=show?"":"none";
+  if(!show)return;
+  const minStars=Number($("mapStarFilter")?.value||1);
+  const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
+  const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=minStars);
+  const sig=JSON.stringify([names,used,select.value,select.disabled,minStars,mapCovers]);
+  if(grid.dataset.sig===sig)return;grid.dataset.sig=sig;
+  grid.innerHTML=names.map(m=>mapCard(m,{disabled:used.includes(m)||select.disabled,selected:select.value===m})).join("")
+    ||'<small class="muted">沒有符合星級的地圖</small>';
+  grid.querySelectorAll("[data-map-card]").forEach(b=>b.onclick=()=>{
+    select.value=b.dataset.mapCard;grid.dataset.sig="";renderMapGrid();
+  });
+}
+function renderLibraryGrid(){
+  const list=$("mapLibraryList");if(!list||!list.children.length)return;
+  // 在既有條列上方插入封面網格預覽（保留原條列的移除功能）
+  let prev=$("mapLibraryGrid");
+  if(!prev){prev=document.createElement("div");prev.id="mapLibraryGrid";prev.className="map-grid";list.parentNode.insertBefore(prev,list);}
+  const sig=JSON.stringify([mapPool,mapStars,mapCovers,customMaps]);
+  if(prev.dataset.sig===sig)return;prev.dataset.sig=sig;
+  prev.innerHTML=sortedMaps().map(m=>mapCard(m,{disabled:true})).join("");
+}
+
+/* ---------- 選車 ---------- */
+function carRoundKey(){return round+"|"+(currentMap||"")}
+function carSegment(){return round<=7?"main":"overtime"}
+async function loadCars(){
+  if(carCatalog)return carCatalog;
+  try{carCatalog=await rpc("get_official_cars",{})||[]}catch(e){carCatalog=[]}
+  return carCatalog;
+}
+async function refreshCarPanel(){
+  const panel=$("carPanel");if(!panel)return;
+  const racing=matchPhase==="initial_maps"||matchPhase==="score_map_active";
+  const show=!!carModeEnabled&&racing&&!!room&&!me.spectator;
+  panel.style.display=show?"":"none";
+  if(!show)return;
+  const key=carRoundKey();
+  if(key!==lastCarRoundKey){lastCarRoundKey=key;carPickState=null;}
+  try{
+    await loadCars();
+    const used=await rpc("get_my_used_cars",{p_code:room.code,p_token:me.token,p_segment:carSegment()});
+    carUsed=new Set(Array.isArray(used)?used:[]);
+    carPickState=await rpc("get_car_picks",{p_code:room.code,p_token:me.token,p_round_key:key});
+  }catch(e){$("carStatus").textContent="選車資料載入失敗："+e.message;return}
+  renderCarPanel();
+}
+function renderCarPanel(){
+  const st=carPickState||{revealed:false,picked_player_ids:[],picks:[],total_players:players.length};
+  const myPick=(st.picks||[]).find(p=>p.player_id===me.id);
+  $("carStatus").textContent=st.revealed?"全員已選完，公佈結果："
+    :`已選 ${st.picked_player_ids.length}／${st.total_players} 人${myPick?"，你已選："+myPick.car_name:"，請選一輛車"}（全員選完才公佈）`;
+  const classes=["T","A","B","C","D","S","M2","M1"];
+  $("carClassTabs").innerHTML=classes.map(c=>`<button type="button" class="car-tab${c===carClassFilter?" active":""}" data-car-class="${c}">${c==="S"?"S 聯賽":c}</button>`).join("");
+  $("carClassTabs").querySelectorAll("[data-car-class]").forEach(b=>b.onclick=()=>{carClassFilter=b.dataset.carClass;renderCarPanel()});
+  const list=(carCatalog||[]).filter(c=>c.car_class===carClassFilter);
+  $("carList").innerHTML=list.map(c=>{
+    const used=carUsed.has(c.id)&&(!myPick||myPick.car_id!==c.id);
+    const mine=myPick&&myPick.car_id===c.id;
+    return `<button type="button" class="car-item${mine?" selected":""}" data-car-id="${escHtml(c.id)}" ${used||st.revealed?"disabled":""}>${escHtml(c.name)}${used?"（已用過）":""}</button>`;
+  }).join("")||'<small class="muted">此分類尚無車輛（管理員可在控制台新增）</small>';
+  $("carList").querySelectorAll("[data-car-id]").forEach(b=>b.onclick=async()=>{
+    try{await rpc("submit_car_pick",{p_code:room.code,p_token:me.token,p_round_key:carRoundKey(),p_segment:carSegment(),p_car_id:b.dataset.carId});
+      toast("已選車，等待全員選完公佈");await refreshCarPanel();
+    }catch(e){toast("選車失敗："+e.message)}
+  });
+  $("carRevealed").innerHTML=st.revealed?(st.picks||[]).map(p=>{
+    const pl=players.find(x=>x.id===p.player_id);
+    return `<div class="scoreline"><span>${escHtml(pl?pl.name:p.player_id)}</span><b>${escHtml(p.car_name)}</b></div>`;
+  }).join(""):"";
+}
+
+/* ---------- 管理員控制台 ---------- */
+function isAdminUser(){return (window.MRAuth?.user?.email||"").toLowerCase()===ADMIN_EMAIL}
+async function refreshAdminEntry(){
+  const panel=$("adminEntryPanel");if(!panel)return;
+  if(!isAdminUser()){panel.style.display="none";return}
+  try{const ok=await rpc("matchroom_is_admin",{});panel.style.display=ok?"":"none";}
+  catch(e){panel.style.display="none"}
+}
+function adminTab(name){
+  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===name));
+  ["overview","maps","cars","versions"].forEach(t=>{const el=$("adminTab-"+t);if(el)el.style.display=t===name?"":"none"});
+}
+async function loadAdmin(){
+  try{
+    const [ov,maps,cars,vers]=await Promise.all([
+      rpc("admin_get_overview",{}),rpc("admin_list_maps",{}),rpc("admin_list_cars",{}),rpc("admin_list_versions",{})]);
+    adminMaps=Array.isArray(maps)?maps:[];adminCars=Array.isArray(cars)?cars:[];adminVersions=Array.isArray(vers)?vers:[];
+    $("adminOverview").innerHTML=
+      `<div class="scoreline"><span>官方地圖</span><b>${ov.maps??adminMaps.length} 張</b></div>
+       <div class="scoreline"><span>全圖池 / 聯賽圖池</span><b>${ov.pool_all??"-"} / ${ov.pool_league??"-"} 張</b></div>
+       <div class="scoreline"><span>車輛</span><b>${ov.cars??adminCars.length} 輛</b></div>
+       <div class="scoreline"><span>最新發布版本</span><b>${ov.latest_version?("v"+ov.latest_version):"尚未發布"}</b></div>
+       <small class="muted">發布新版本只影響之後建立的新房間；舊房間與房主自訂圖不受影響。</small>`;
+    renderAdminMaps();renderAdminCars();renderAdminVersions();
+  }catch(e){toast("控制台載入失敗："+e.message)}
+}
+function renderAdminMaps(){
+  const q=($("adminMapSearch")?.value||"").trim();
+  const rows=adminMaps.filter(m=>!q||m.name.includes(q));
+  $("adminMapList").innerHTML=rows.map(m=>`<div class="admin-row">
+    ${m.cover_url?`<img class="admin-thumb" src="${escHtml(m.cover_url)}" alt="" onerror="this.remove()">`:'<span class="admin-thumb"></span>'}
+    <span class="admin-row-main"><b>${escHtml(m.name)}</b><small>${"★".repeat(m.stars)} ${m.enabled?"":"· 已停用"}</small></span>
+    <label><input type="checkbox" data-pool="all" data-id="${m.id}" ${m.pools?.all?.enabled?"checked":""}> 全圖</label>
+    <label><input type="checkbox" data-pool="league" data-id="${m.id}" ${m.pools?.league?.enabled?"checked":""}> 聯賽</label>
+    <button type="button" class="secondary small" data-edit-map="${m.id}">編輯</button>
+    <button type="button" class="secondary small" data-del-map="${m.id}">刪除</button></div>`).join("")
+    ||'<small class="muted">尚無官方地圖，請先執行 seed SQL 或在下方新增。</small>';
+  $("adminMapList").querySelectorAll("[data-pool]").forEach(cb=>cb.onchange=async()=>{
+    try{await rpc("admin_set_pool",{p_pool:cb.dataset.pool,p_map_id:cb.dataset.id,p_enabled:cb.checked,p_sort_order:0});
+      toast("已更新池設定（發布後新房間生效）");await loadAdmin();
+    }catch(e){toast(e.message);cb.checked=!cb.checked}
+  });
+  $("adminMapList").querySelectorAll("[data-edit-map]").forEach(b=>b.onclick=()=>{
+    const m=adminMaps.find(x=>x.id===b.dataset.editMap);if(!m)return;
+    editingMapId=m.id;$("adminMapName").value=m.name;$("adminMapStars").value=String(m.stars);
+    $("adminMapCover").value=m.cover_url||"";$("adminMapEnabled").checked=!!m.enabled;
+    $("adminMapFormTitle").textContent="編輯地圖："+m.name;
+  });
+  $("adminMapList").querySelectorAll("[data-del-map]").forEach(b=>b.onclick=async()=>{
+    const m=adminMaps.find(x=>x.id===b.dataset.delMap);
+    if(!confirm(`確定刪除官方地圖「${m?.name}」？此動作無法復原（已建立的房間不受影響）。`))return;
+    try{await rpc("admin_delete_map",{p_id:b.dataset.delMap});toast("已刪除");await loadAdmin()}catch(e){toast(e.message)}
+  });
+}
+function renderAdminCars(){
+  $("adminCarList").innerHTML=adminCars.map(c=>`<div class="admin-row">
+    <span class="admin-row-main"><b>${escHtml(c.name)}</b><small>${escHtml(c.car_class)}${c.enabled?"":" · 已停用"}</small></span>
+    <button type="button" class="secondary small" data-edit-car="${c.id}">編輯</button>
+    <button type="button" class="secondary small" data-del-car="${c.id}">刪除</button></div>`).join("")
+    ||'<small class="muted">尚無車輛，請在下方新增。</small>';
+  $("adminCarList").querySelectorAll("[data-edit-car]").forEach(b=>b.onclick=()=>{
+    const c=adminCars.find(x=>x.id===b.dataset.editCar);if(!c)return;
+    editingCarId=c.id;$("adminCarName").value=c.name;$("adminCarClass").value=c.car_class;
+    $("adminCarEnabled").checked=!!c.enabled;$("adminCarFormTitle").textContent="編輯車輛："+c.name;
+  });
+  $("adminCarList").querySelectorAll("[data-del-car]").forEach(b=>b.onclick=async()=>{
+    const c=adminCars.find(x=>x.id===b.dataset.delCar);
+    if(!confirm(`確定刪除車輛「${c?.name}」？`))return;
+    try{await rpc("admin_delete_car",{p_id:b.dataset.delCar});toast("已刪除");await loadAdmin()}catch(e){toast(e.message)}
+  });
+}
+function renderAdminVersions(){
+  $("adminVersionList").innerHTML=adminVersions.map(v=>`<div class="admin-row">
+    <span class="admin-row-main"><b>v${v.version}</b><small>${escHtml(v.published_at||"")} · ${escHtml(v.note||"")}
+    ${v.diff?`新增 ${(v.diff.added||[]).length}／移除 ${(v.diff.removed||[]).length}／變更 ${(v.diff.changed||[]).length}`:""}</small></span>
+    <button type="button" class="secondary small" data-restore="${v.version}">回復此版本</button></div>`).join("")
+    ||'<small class="muted">尚無發布版本。</small>';
+  $("adminVersionList").querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{
+    if(!confirm(`確定回復到 v${b.dataset.restore}？將以該版本內容發布一個新版本（只影響新房間）。`))return;
+    try{const r=await rpc("admin_restore_version",{p_version:Number(b.dataset.restore)});
+      toast("已回復並發布 v"+(r?.version??""));await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+}
+/* 封面圖上傳裁切：16:9、640x360、JPEG 壓縮後以 data URL 存入 cover_url（免 Storage 設定） */
+function cropCoverFile(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();const url=URL.createObjectURL(file);
+    img.onload=()=>{URL.revokeObjectURL(url);
+      const W=640,H=360,canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+      const scale=Math.max(W/img.width,H/img.height),w=img.width*scale,h=img.height*scale;
+      canvas.getContext("2d").drawImage(img,(W-w)/2,(H-h)/2,w,h);
+      resolve(canvas.toDataURL("image/jpeg",0.82));};
+    img.onerror=reject;img.src=url;
+  });
+}
+function bindAdmin(){
+  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
+  $("openAdmin")?.addEventListener("click",async()=>{screen("admin");adminTab("overview");await loadAdmin()});
+  $("adminBack")?.addEventListener("click",()=>screen("settings"));
+  $("adminMapSearch")?.addEventListener("input",renderAdminMaps);
+  $("adminCoverFile")?.addEventListener("change",async e=>{
+    const f=e.target.files?.[0];if(!f)return;
+    try{$("adminMapCover").value=await cropCoverFile(f);toast("封面已裁切為 16:9（640×360）")}
+    catch(err){toast("圖片讀取失敗")}
+  });
+  $("adminSaveMap")?.addEventListener("click",async()=>{
+    const name=$("adminMapName").value.trim();if(!name)return toast("請輸入地圖名稱");
+    try{await rpc("admin_upsert_map",{p_id:editingMapId,p_name:name,p_stars:Number($("adminMapStars").value),
+      p_cover_url:$("adminMapCover").value.trim()||null,p_enabled:$("adminMapEnabled").checked});
+      editingMapId=null;$("adminMapFormTitle").textContent="新增地圖";
+      $("adminMapName").value="";$("adminMapCover").value="";toast("已儲存（發布後新房間生效）");await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+  $("adminSaveCar")?.addEventListener("click",async()=>{
+    const name=$("adminCarName").value.trim();if(!name)return toast("請輸入車名");
+    try{await rpc("admin_upsert_car",{p_id:editingCarId,p_name:name,p_car_class:$("adminCarClass").value,
+      p_enabled:$("adminCarEnabled").checked,p_sort_order:0});
+      editingCarId=null;$("adminCarFormTitle").textContent="新增車輛";$("adminCarName").value="";
+      carCatalog=null;toast("已儲存車輛");await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+  $("adminPublish")?.addEventListener("click",async()=>{
+    if(!confirm("確定發布新版本？新房間將使用此版本地圖池，舊房間不受影響。"))return;
+    try{const r=await rpc("admin_publish_version",{p_note:$("adminPublishNote").value.trim()||null});
+      toast("已發布 v"+(r?.version??""));await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+}
+
+/* ---------- 房間設定：選車模式開關 ---------- */
+function bindRoomCarToggle(){
+  const t=$("carModeToggle");if(!t)return;
+  t.checked=!!carModeEnabled;
+  t.onchange=async()=>{
+    if(!isRoomOwner()){t.checked=!!carModeEnabled;return toast("只有房主可以修改選車模式")}
+    carModeEnabled=t.checked;await pushState();toast(carModeEnabled?"已開啟選車模式":"已關閉選車模式");
+  };
+}
+
+/* ---------- App 更新提示 ---------- */
+async function checkUpdate(){
+  const el=$("updateStatus");if(!el)return;
+  try{
+    const r=await fetch("https://api.github.com/repos/ck11300189-crypto/MatchRoom-PWA/releases/latest");
+    if(!r.ok)throw new Error("no release");
+    const rel=await r.json();const tag=String(rel.tag_name||"").replace(/^v/,"");
+    const newer=tag&&tag.split(".").map(Number).join(".")!==APP_VERSION
+      &&tag.localeCompare(APP_VERSION,undefined,{numeric:true})>0;
+    el.innerHTML=newer?`有新版 v${escHtml(tag)}：<a href="${escHtml(rel.html_url)}" target="_blank" rel="noopener">前往下載 APK</a>`
+      :`目前版本 v${APP_VERSION}，已是最新。`;
+  }catch(e){el.textContent=`目前版本 v${APP_VERSION}（更新檢查暫時無法連線）`}
+}
+
+function onRender(){renderMapGrid();renderLibraryGrid();refreshCarPanel();bindRoomCarToggle();}
+document.addEventListener("DOMContentLoaded",()=>{
+  bindAdmin();refreshAdminEntry();checkUpdate();
+  $("mapStarFilter")?.addEventListener("change",()=>{const g=$("mapGrid");if(g)g.dataset.sig="";renderMapGrid()});
+  setInterval(()=>{refreshAdminEntry();if(carModeEnabled)refreshCarPanel()},5000);
+});
+window.MRCentral={onRender,refreshAdminEntry,APP_VERSION};
+})();
