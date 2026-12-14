@@ -14,7 +14,7 @@ function mapCard(name,opts){
   const stars=Number(mapStars[name])||3,cover=coverOf(name);
   const dis=opts.disabled?" disabled":"",sel=opts.selected?" selected":"";
   return `<button type="button" class="map-card${dis}${sel}" data-map-card="${escHtml(name)}" ${opts.disabled?"disabled":""}>
-    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}<span class="map-cover-fallback">${escHtml(name.slice(0,2))}</span>
+    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
     <span class="map-stars">${"★".repeat(stars)}</span>${customMaps.includes(name)?'<span class="map-src">自訂</span>':""}</span>
     <span class="map-name">${escHtml(name)}</span></button>`;
 }
@@ -262,7 +262,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   b.onclick=async()=>{
     if(!confirm("把聯賽圖池一鍵換成原本的 41 張聯賽圖？全圖池不受影響，發布後新房間生效。"))return;
     try{
-      const want=new Set(typeof officialMapNames!=="undefined"?officialMapNames:[]);
+      const want=new Set(["山海畫境", "極速空港", "美洲大峽谷", "蘇格蘭場", "秋名山", "莫高窟", "亞特蘭蒂斯", "反向亞特蘭蒂斯", "老街工地", "赤城紅葉", "雪境裂淵", "火星基地", "西部礦山", "西湖", "長城", "1號公路", "TROY－零號試驗場", "千戶苗寨", "疾風機場", "決戰！雪山之巔", "夢回古蜀", "極速航天城", "神都千古恆照", "流觴曲水", "端午競渡", "泰坦之巔", "雲湧天門", "心淵", "11城", "北海漁場", "TROY－熔煉車間", "一路向黔", "阿爾法總部", "決戰！海濱之眼", "天宮尋夢", "特洛伊環城", "龍晶湖", "絕色江西", "霧山五行", "浪漫海濱", "踏雪尋春"]);
       const maps=await rpc("admin_list_maps",{});for(const m of maps){
         const should=want.has(m.name),cur=!!m.pools?.league?.enabled;
         if(should!==cur)await rpc("admin_set_pool",{p_pool:"league",p_map_id:m.id,p_enabled:should,p_sort_order:0});
