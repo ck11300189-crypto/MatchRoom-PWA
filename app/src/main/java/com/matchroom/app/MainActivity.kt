@@ -1,1 +1,120 @@
-cGFja2FnZSBjb20ubWF0Y2hyb29tLmFwcAoKaW1wb3J0IGFuZHJvaWQuTWFuaWZlc3QKaW1wb3J0IGFuZHJvaWQuYXBwLkFjdGl2aXR5CmltcG9ydCBhbmRyb2lkLmFwcC5Ob3RpZmljYXRpb25DaGFubmVsCmltcG9ydCBhbmRyb2lkLmFwcC5Ob3RpZmljYXRpb25NYW5hZ2VyCmltcG9ydCBhbmRyb2lkLmFwcC5Ob3RpZmljYXRpb24KaW1wb3J0IGFuZHJvaWQub3MuQnVpbGQKaW1wb3J0IGFuZHJvaWQub3MuQnVuZGxlCmltcG9ydCBhbmRyb2lkLndlYmtpdC5KYXZhc2NyaXB0SW50ZXJmYWNlCmltcG9ydCBhbmRyb2lkLndlYmtpdC5XZWJDaHJvbWVDbGllbnQKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXcKaW1wb3J0IGFuZHJvaWQud2Via2l0LldlYlZpZXdDbGllbnQKaW1wb3J0IGFuZHJvaWQudmlldy5WaWV3CmltcG9ydCBhbmRyb2lkLmdyYXBoaWNzLkNvbG9yCmltcG9ydCBhbmRyb2lkLmNvbnRlbnQucG0uUGFja2FnZU1hbmFnZXIKaW1wb3J0IGFuZHJvaWQuY29udGVudC5JbnRlbnQKaW1wb3J0IGFuZHJvaWQubmV0LlVyaQppbXBvcnQgb3JnLmpzb24uSlNPTk9iamVjdAoKY2xhc3MgTWFpbkFjdGl2aXR5IDogQWN0aXZpdHkoKSB7CiAgICBwcml2YXRlIHZhbCBjaGFubmVsSWQgPSAibWF0Y2hyb29tX21hcF91cGRhdGVzIgogICAgcHJpdmF0ZSB2YXIgd2ViVmlldzogV2ViVmlldz8gPSBudWxsCiAgICBwcml2YXRlIHZhciBwZW5kaW5nQXV0aFVyaTogU3RyaW5nPyA9IG51bGwKCiAgICBAU3VwcHJlc3MoIlNldEphdmFTY3JpcHRFbmFibGVkIikKICAgIG92ZXJyaWRlIGZ1biBvbkNyZWF0ZShzYXZlZEluc3RhbmNlU3RhdGU6IEJ1bmRsZT8pIHsKICAgICAgICBzdXBlci5vbkNyZWF0ZShzYXZlZEluc3RhbmNlU3RhdGUpCiAgICAgICAgd2luZG93LnN0YXR1c0JhckNvbG9yID0gQ29sb3IucmdiKDEyLCAxNywgMjkpCiAgICAgICAgd2luZG93Lm5hdmlnYXRpb25CYXJDb2xvciA9IENvbG9yLnJnYigxMiwgMTcsIDI5KQogICAgICAgIGNyZWF0ZU5vdGlmaWNhdGlvbkNoYW5uZWwoKQogICAgICAgIGlmIChCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gMzMgJiYgY2hlY2tTZWxmUGVybWlzc2lvbihNYW5pZmVzdC5wZXJtaXNzaW9uLlBPU1RfTk9USUZJQ0FUSU9OUykgIT0gUGFja2FnZU1hbmFnZXIuUEVSTUlTU0lPTl9HUkFOVEVEKSB7CiAgICAgICAgICAgIHJlcXVlc3RQZXJtaXNzaW9ucyhhcnJheU9mKE1hbmlmZXN0LnBlcm1pc3Npb24uUE9TVF9OT1RJRklDQVRJT05TKSwgMTAwMSkKICAgICAgICB9CiAgICAgICAgcGVuZGluZ0F1dGhVcmkgPSBpbnRlbnQ/LmRhdGFTdHJpbmcKICAgICAgICB2YWwgd2ViID0gV2ViVmlldyh0aGlzKQogICAgICAgIHdlYlZpZXcgPSB3ZWIKICAgICAgICB3ZWIuc2V0QmFja2dyb3VuZENvbG9yKENvbG9yLnJnYigxMiwgMTcsIDI5KSkKICAgICAgICB3ZWIuc2V0dGluZ3MuamF2YVNjcmlwdEVuYWJsZWQgPSB0cnVlCiAgICAgICAgd2ViLnNldHRpbmdzLmRvbVN0b3JhZ2VFbmFibGVkID0gdHJ1ZQogICAgICAgIHdlYi5zZXR0aW5ncy5hbGxvd0ZpbGVBY2Nlc3MgPSB0cnVlCiAgICAgICAgd2ViLnNldHRpbmdzLmFsbG93Q29udGVudEFjY2VzcyA9IHRydWUKICAgICAgICB3ZWIud2ViVmlld0NsaWVudCA9IG9iamVjdCA6IFdlYlZpZXdDbGllbnQoKSB7CiAgICAgICAgICAgIG92ZXJyaWRlIGZ1biBvblBhZ2VGaW5pc2hlZCh2aWV3OiBXZWJWaWV3PywgdXJsOiBTdHJpbmc/KSB7CiAgICAgICAgICAgICAgICBzdXBlci5vblBhZ2VGaW5pc2hlZCh2aWV3LCB1cmwpCiAgICAgICAgICAgICAgICBkaXNwYXRjaFBlbmRpbmdBdXRoKCkKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICB3ZWIud2ViQ2hyb21lQ2xpZW50ID0gV2ViQ2hyb21lQ2xpZW50KCkKICAgICAgICB3ZWIuYWRkSmF2YXNjcmlwdEludGVyZmFjZShNYXBOb3RpZmljYXRpb25CcmlkZ2UoKSwgIkFuZHJvaWROb3RpZmljYXRpb25zIikKICAgICAgICB3ZWIuYWRkSmF2YXNjcmlwdEludGVyZmFjZShBbmRyb2lkQXV0aEJyaWRnZSgpLCAiQW5kcm9pZEF1dGgiKQogICAgICAgIHdlYi5sb2FkVXJsKCJmaWxlOi8vL2FuZHJvaWRfYXNzZXQvaW5kZXguaHRtbCIpCiAgICAgICAgc2V0Q29udGVudFZpZXcod2ViKQogICAgfQoKICAgIG92ZXJyaWRlIGZ1biBvbk5ld0ludGVudChpbnRlbnQ6IEludGVudCkgewogICAgICAgIHN1cGVyLm9uTmV3SW50ZW50KGludGVudCkKICAgICAgICBzZXRJbnRlbnQoaW50ZW50KQogICAgICAgIHBlbmRpbmdBdXRoVXJpID0gaW50ZW50Py5kYXRhU3RyaW5nCiAgICAgICAgZGlzcGF0Y2hQZW5kaW5nQXV0aCgpCiAgICB9CgogICAgcHJpdmF0ZSBmdW4gZGlzcGF0Y2hQZW5kaW5nQXV0aCgpIHsKICAgICAgICB2YWwgdXJpID0gcGVuZGluZ0F1dGhVcmkgPzogcmV0dXJuCiAgICAgICAgdmFsIHdlYiA9IHdlYlZpZXcgPzogcmV0dXJuCiAgICAgICAgcGVuZGluZ0F1dGhVcmkgPSBudWxsCiAgICAgICAgd2ViLnBvc3QgewogICAgICAgICAgICB3ZWIuZXZhbHVhdGVKYXZhc2NyaXB0KCJ3aW5kb3cuTVJBdXRoICYmIHdpbmRvdy5NUkF1dGguaGFuZGxlQ2FsbGJhY2soJHtKU09OT2JqZWN0LnF1b3RlKHVyaSl9KSIsIG51bGwpCiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgZnVuIGNyZWF0ZU5vdGlmaWNhdGlvbkNoYW5uZWwoKSB7CiAgICAgICAgaWYgKEJ1aWxkLlZFUlNJT04uU0RLX0lOVCA+PSAyNikgewogICAgICAgICAgICB2YWwgY2hhbm5lbCA9IE5vdGlmaWNhdGlvbkNoYW5uZWwoY2hhbm5lbElkLCAiTWF0Y2hSb29tIOmBuOWclumAmuefpSIsIE5vdGlmaWNhdGlvbk1hbmFnZXIuSU1QT1JUQU5DRV9ISUdIKQogICAgICAgICAgICBjaGFubmVsLmRlc2NyaXB0aW9uID0gIuaIv+mWk+mBuOWcluWujOaIkOaZgumAmuefpSIKICAgICAgICAgICAgZ2V0U3lzdGVtU2VydmljZShOb3RpZmljYXRpb25NYW5hZ2VyOjpjbGFzcy5qYXZhKS5jcmVhdGVOb3RpZmljYXRpb25DaGFubmVsKGNoYW5uZWwpCiAgICAgICAgfQogICAgfQoKICAgIGlubmVyIGNsYXNzIEFuZHJvaWRBdXRoQnJpZGdlIHsKICAgICAgICBASmF2YXNjcmlwdEludGVyZmFjZQogICAgICAgIGZ1biBvcGVuVXJsKHVybDogU3RyaW5nKSB7CiAgICAgICAgICAgIHJ1bk9uVWlUaHJlYWQgewogICAgICAgICAgICAgICAgdHJ5IHsgc3RhcnRBY3Rpdml0eShJbnRlbnQoSW50ZW50LkFDVElPTl9WSUVXLCBVcmkucGFyc2UodXJsKSkpIH0KICAgICAgICAgICAgICAgIGNhdGNoIChfOiBFeGNlcHRpb24pIHsgfQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIEBKYXZhc2NyaXB0SW50ZXJmYWNlCiAgICAgICAgZnVuIGNvbnN1bWVQZW5kaW5nQ2FsbGJhY2soKTogU3RyaW5nID0gIiIKICAgIH0KCiAgICBpbm5lciBjbGFzcyBNYXBOb3RpZmljYXRpb25CcmlkZ2UgewogICAgICAgIEBKYXZhc2NyaXB0SW50ZXJmYWNlCiAgICAgICAgZnVuIG5vdGlmeU1hcFNlbGVjdGVkKG1hcDogU3RyaW5nLCBwaGFzZTogU3RyaW5nKSB7CiAgICAgICAgICAgIHJ1bk9uVWlUaHJlYWQgewogICAgICAgICAgICAgICAgdmFsIG1hbmFnZXIgPSBnZXRTeXN0ZW1TZXJ2aWNlKE5vdGlmaWNhdGlvbk1hbmFnZXI6OmNsYXNzLmphdmEpCiAgICAgICAgICAgICAgICB2YWwgbm90aWZpY2F0aW9uID0gaWYgKEJ1aWxkLlZFUlNJT04uU0RLX0lOVCA+PSAyNikgewogICAgICAgICAgICAgICAgICAgIE5vdGlmaWNhdGlvbi5CdWlsZGVyKHRoaXNATWFpbkFjdGl2aXR5LCBjaGFubmVsSWQpCiAgICAgICAgICAgICAgICAgICAgICAgIC5zZXRTbWFsbEljb24oYW5kcm9pZC5SLmRyYXdhYmxlLmljX2RpYWxvZ19pbmZvKQogICAgICAgICAgICAgICAgICAgICAgICAuc2V0Q29udGVudFRpdGxlKCJNYXRjaFJvb20g6YG45ZyW6YCa55+lIikKICAgICAgICAgICAgICAgICAgICAgICAgLnNldENvbnRlbnRUZXh0KCLlt7LpgbjlrprlnLDlnJbvvJokbWFwIikKICAgICAgICAgICAgICAgICAgICAgICAgLnNldEF1dG9DYW5jZWwodHJ1ZSkuYnVpbGQoKQogICAgICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICAgICBOb3RpZmljYXRpb24uQnVpbGRlcih0aGlzQE1haW5BY3Rpdml0eSkKICAgICAgICAgICAgICAgICAgICAgICAgLnNldFNtYWxsSWNvbihhbmRyb2lkLlIuZHJhd2FibGUuaWNfZGlhbG9nX2luZm8pCiAgICAgICAgICAgICAgICAgICAgICAgIC5zZXRDb250ZW50VGl0bGUoIk1hdGNoUm9vbSDpgbjlnJbpgJrnn6UiKQogICAgICAgICAgICAgICAgICAgICAgICAuc2V0Q29udGVudFRleHQoIuW3sumBuOWumuWcsOWclu+8miRtYXAiKQogICAgICAgICAgICAgICAgICAgICAgICAuc2V0QXV0b0NhbmNlbCh0cnVlKS5idWlsZCgpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBtYW5hZ2VyLm5vdGlmeSgobWFwLmhhc2hDb2RlKCkgeG9yIHBoYXNlLmhhc2hDb2RlKCkpLCBub3RpZmljYXRpb24pCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIG9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgdmFsIHdlYiA9ICh3aW5kb3cuZGVjb3JWaWV3LmZpbmRWaWV3QnlJZDxWaWV3PihhbmRyb2lkLlIuaWQuY29udGVudCkgYXM/IGFuZHJvaWQudmlldy5WaWV3R3JvdXApCiAgICAgICAgdmFsIHcgPSB3ZWI/LmdldENoaWxkQXQoMCkgYXM/IFdlYlZpZXcKICAgICAgICBpZiAodz8uY2FuR29CYWNrKCkgPT0gdHJ1ZSkgdy5nb0JhY2soKSBlbHNlIHN1cGVyLm9uQmFja1ByZXNzZWQoKQogICAgfQp9Cg==
+package com.matchroom.app
+
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Notification
+import android.os.Build
+import android.os.Bundle
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.view.View
+import android.graphics.Color
+import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import org.json.JSONObject
+
+class MainActivity : Activity() {
+    private val channelId = "matchroom_map_updates"
+    private var webView: WebView? = null
+    private var pendingAuthUri: String? = null
+
+    @Suppress("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(12, 17, 29)
+        window.navigationBarColor = Color.rgb(12, 17, 29)
+        createNotificationChannel()
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
+        pendingAuthUri = intent?.dataString
+        val web = WebView(this)
+        webView = web
+        web.setBackgroundColor(Color.rgb(12, 17, 29))
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.allowFileAccess = true
+        web.settings.allowContentAccess = true
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                dispatchPendingAuth()
+            }
+        }
+        web.webChromeClient = WebChromeClient()
+        web.addJavascriptInterface(MapNotificationBridge(), "AndroidNotifications")
+        web.addJavascriptInterface(AndroidAuthBridge(), "AndroidAuth")
+        web.loadUrl("file:///android_asset/index.html")
+        setContentView(web)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingAuthUri = intent?.dataString
+        dispatchPendingAuth()
+    }
+
+    private fun dispatchPendingAuth() {
+        val uri = pendingAuthUri ?: return
+        val web = webView ?: return
+        pendingAuthUri = null
+        web.post {
+            web.evaluateJavascript("window.MRAuth && window.MRAuth.handleCallback(${JSONObject.quote(uri)})", null)
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(channelId, "MatchRoom 選圖通知", NotificationManager.IMPORTANCE_HIGH)
+            channel.description = "房間選圖完成時通知"
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    inner class AndroidAuthBridge {
+        @JavascriptInterface
+        fun openUrl(url: String) {
+            runOnUiThread {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                catch (_: Exception) { }
+            }
+        }
+        @JavascriptInterface
+        fun consumePendingCallback(): String = ""
+    }
+
+    inner class MapNotificationBridge {
+        @JavascriptInterface
+        fun notifyMapSelected(map: String, phase: String) {
+            runOnUiThread {
+                val manager = getSystemService(NotificationManager::class.java)
+                val notification = if (Build.VERSION.SDK_INT >= 26) {
+                    Notification.Builder(this@MainActivity, channelId)
+                        .setSmallIcon(android.R.drawable.ic_dialog_info)
+                        .setContentTitle("MatchRoom 選圖通知")
+                        .setContentText("已選定地圖：$map")
+                        .setAutoCancel(true).build()
+                } else {
+                    Notification.Builder(this@MainActivity)
+                        .setSmallIcon(android.R.drawable.ic_dialog_info)
+                        .setContentTitle("MatchRoom 選圖通知")
+                        .setContentText("已選定地圖：$map")
+                        .setAutoCancel(true).build()
+                }
+                manager.notify((map.hashCode() xor phase.hashCode()), notification)
+            }
+        }
+    }
+
+    override fun onBackPressed() {
+        val web = (window.decorView.findViewById<View>(android.R.id.content) as? android.view.ViewGroup)
+        val w = web?.getChildAt(0) as? WebView
+        if (w?.canGoBack() == true) w.goBack() else super.onBackPressed()
+    }
+}
