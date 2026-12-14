@@ -1,1 +1,248 @@
-IyEvYmluL3NoCgojCiMgQ29weXJpZ2h0IMKpIDIwMTUgdGhlIG9yaWdpbmFsIGF1dGhvcnMuCiMKIyBMaWNlbnNlZCB1bmRlciB0aGUgQXBhY2hlIExpY2Vuc2UsIFZlcnNpb24gMi4wICh0aGUgIkxpY2Vuc2UiKTsKIyB5b3UgbWF5IG5vdCB1c2UgdGhpcyBmaWxlIGV4Y2VwdCBpbiBjb21wbGlhbmNlIHdpdGggdGhlIExpY2Vuc2UuCiMgWW91IG1heSBvYnRhaW4gYSBjb3B5IG9mIHRoZSBMaWNlbnNlIGF0CiMKIyAgICAgIGh0dHBzOi8vd3d3LmFwYWNoZS5vcmcvbGljZW5zZXMvTElDRU5TRS0yLjAKIwojIFVubGVzcyByZXF1aXJlZCBieSBhcHBsaWNhYmxlIGxhdyBvciBhZ3JlZWQgdG8gaW4gd3JpdGluZywgc29mdHdhcmUKIyBkaXN0cmlidXRlZCB1bmRlciB0aGUgTGljZW5zZSBpcyBkaXN0cmlidXRlZCBvbiBhbiAiQVMgSVMiIEJBU0lTLAojIFdJVEhPVVQgV0FSUkFOVElFUyBPUiBDT05ESVRJT05TIE9GIEFOWSBLSU5ELCBlaXRoZXIgZXhwcmVzcyBvciBpbXBsaWVkLgojIFNlZSB0aGUgTGljZW5zZSBmb3IgdGhlIHNwZWNpZmljIGxhbmd1YWdlIGdvdmVybmluZyBwZXJtaXNzaW9ucyBhbmQKIyBsaW1pdGF0aW9ucyB1bmRlciB0aGUgTGljZW5zZS4KIwojIFNQRFgtTGljZW5zZS1JZGVudGlmaWVyOiBBcGFjaGUtMi4wCiMKCiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwojCiMgICBncmFkbGV3IHN0YXJ0IHVwIHNjcmlwdCBmb3IgUE9TSVggZ2VuZXJhdGVkIGJ5IEdyYWRsZS4KIwojICAgSW1wb3J0YW50IGZvciBydW5uaW5nOgojCiMgICAoMSkgWW91IG5lZWQgYSBQT1NJWC1jb21wbGlhbnQgc2hlbGwgdG8gcnVuIHRoaXMgc2NyaXB0LiBJZiB5b3VyIC9iaW4vc2ggaXMKIyAgICAgICBub25jb21wbGlhbnQsIGJ1dCB5b3UgaGF2ZSBzb21lIG90aGVyIGNvbXBsaWFudCBzaGVsbCBzdWNoIGFzIGtzaCBvcgojICAgICAgIGJhc2gsIHRoZW4gdG8gcnVuIHRoaXMgc2NyaXB0LCB0eXBlIHRoYXQgc2hlbGwgbmFtZSBiZWZvcmUgdGhlIHdob2xlCiMgICAgICAgY29tbWFuZCBsaW5lLCBsaWtlOgojCiMgICAgICAgICAgIGtzaCBncmFkbGV3CiMKIyAgICAgICBCdXN5Ym94IGFuZCBzaW1pbGFyIHJlZHVjZWQgc2hlbGxzIHdpbGwgTk9UIHdvcmssIGJlY2F1c2UgdGhpcyBzY3JpcHQKIyAgICAgICByZXF1aXJlcyBhbGwgb2YgdGhlc2UgUE9TSVggc2hlbGwgZmVhdHVyZXM6CiMgICAgICAgICAqIGZ1bmN0aW9uczsKIyAgICAgICAgICogZXhwYW5zaW9ucyDCqyR2YXLCuywgwqske3Zhcn3Cuywgwqske3ZhcjotZGVmYXVsdH3Cuywgwqske3ZhcitTRVR9wrssCiMgICAgICAgICAgIMKrJHt2YXIjcHJlZml4fcK7LCDCqyR7dmFyJXN1ZmZpeH3CuywgYW5kIMKrJCggY21kICnCuzsKIyAgICAgICAgICogY29tcG91bmQgY29tbWFuZHMgaGF2aW5nIGEgdGVzdGFibGUgZXhpdCBzdGF0dXMsIGVzcGVjaWFsbHkgwqtjYXNlwrs7CiMgICAgICAgICAqIHZhcmlvdXMgYnVpbHQtaW4gY29tbWFuZHMgaW5jbHVkaW5nIMKrY29tbWFuZMK7LCDCq3NldMK7LCBhbmQgwqt1bGltaXTCuy4KIwojICAgSW1wb3J0YW50IGZvciBwYXRjaGluZzoKIwojICAgKDIpIFRoaXMgc2NyaXB0IHRhcmdldHMgYW55IFBPU0lYIHNoZWxsLCBzbyBpdCBhdm9pZHMgZXh0ZW5zaW9ucyBwcm92aWRlZAojICAgICAgIGJ5IEJhc2gsIEtzaCwgZXRjOyBpbiBwYXJ0aWN1bGFyIGFycmF5cyBhcmUgYXZvaWRlZC4KIwojICAgICAgIFRoZSAidHJhZGl0aW9uYWwiIHByYWN0aWNlIG9mIHBhY2tpbmcgbXVsdGlwbGUgcGFyYW1ldGVycyBpbnRvIGEKIyAgICAgICBzcGFjZS1zZXBhcmF0ZWQgc3RyaW5nIGlzIGEgd2VsbCBkb2N1bWVudGVkIHNvdXJjZSBvZiBidWdzIGFuZCBzZWN1cml0eQojICAgICAgIHByb2JsZW1zLCBzbyB0aGlzIGlzIChtb3N0bHkpIGF2b2lkZWQsIGJ5IHByb2dyZXNzaXZlbHkgYWNjdW11bGF0aW5nCiMgICAgICAgb3B0aW9ucyBpbiAiJEAiLCBhbmQgZXZlbnR1YWxseSBwYXNzaW5nIHRoYXQgdG8gSmF2YS4KIwojICAgICAgIFdoZXJlIHRoZSBpbmhlcml0ZWQgZW52aXJvbm1lbnQgdmFyaWFibGVzIChERUZBVUxUX0pWTV9PUFRTLCBKQVZBX09QVFMsCiMgICAgICAgYW5kIEdSQURMRV9PUFRTKSByZWx5IG9uIHdvcmQtc3BsaXR0aW5nLCB0aGlzIGlzIHBlcmZvcm1lZCBleHBsaWNpdGx5OwojICAgICAgIHNlZSB0aGUgaW4tbGluZSBjb21tZW50cyBmb3IgZGV0YWlscy4KIwojICAgICAgIFRoZXJlIGFyZSB0d2Vha3MgZm9yIHNwZWNpZmljIG9wZXJhdGluZyBzeXN0ZW1zIHN1Y2ggYXMgQUlYLCBDeWdXaW4sCiMgICAgICAgRGFyd2luLCBNaW5HVywgYW5kIE5vblN0b3AuCiMKIyAgICgzKSBUaGlzIHNjcmlwdCBpcyBnZW5lcmF0ZWQgZnJvbSB0aGUgR3Jvb3Z5IHRlbXBsYXRlCiMgICAgICAgaHR0cHM6Ly9naXRodWIuY29tL2dyYWRsZS9ncmFkbGUvYmxvYi8zZDkxY2UzYjhjYWFmNzdhZDA5ZjM4MWY0MzYxNWI3MTViNTNmNzJjL3BsYXRmb3Jtcy9qdm0vcGx1Z2lucy1hcHBsaWNhdGlvbi9zcmMvbWFpbi9yZXNvdXJjZXMvb3JnL2dyYWRsZS9hcGkvaW50ZXJuYWwvcGx1Z2lucy91bml4U3RhcnRTY3JpcHQudHh0CiMgICAgICAgd2l0aGluIHRoZSBHcmFkbGUgcHJvamVjdC4KIwojICAgICAgIFlvdSBjYW4gZmluZCBHcmFkbGUgYXQgaHR0cHM6Ly9naXRodWIuY29tL2dyYWRsZS9ncmFkbGUvLgojCiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwoKIyBBdHRlbXB0IHRvIHNldCBBUFBfSE9NRQoKIyBSZXNvbHZlIGxpbmtzOiAkMCBtYXkgYmUgYSBsaW5rCmFwcF9wYXRoPSQwCgojIE5lZWQgdGhpcyBmb3IgZGFpc3ktY2hhaW5lZCBzeW1saW5rcy4Kd2hpbGUKICAgIEFQUF9IT01FPSR7YXBwX3BhdGglIiR7YXBwX3BhdGgjIyovfSJ9ICAjIGxlYXZlcyBhIHRyYWlsaW5nIC87IGVtcHR5IGlmIG5vIGxlYWRpbmcgcGF0aAogICAgWyAtaCAiJGFwcF9wYXRoIiBdCmRvCiAgICBscz0kKCBscyAtbGQgIiRhcHBfcGF0aCIgKQogICAgbGluaz0ke2xzIyonIC0+ICd9CiAgICBjYXNlICRsaW5rIGluICAgICAgICAgICAgICMoCiAgICAgIC8qKSAgIGFwcF9wYXRoPSRsaW5rIDs7ICMoCiAgICAgICopICAgIGFwcF9wYXRoPSRBUFBfSE9NRSRsaW5rIDs7CiAgICBlc2FjCmRvbmUKCiMgVGhpcyBpcyBub3JtYWxseSB1bnVzZWQKIyBzaGVsbGNoZWNrIGRpc2FibGU9U0MyMDM0CkFQUF9CQVNFX05BTUU9JHswIyMqL30KIyBEaXNjYXJkIGNkIHN0YW5kYXJkIG91dHB1dCBpbiBjYXNlICRDRFBBVEggaXMgc2V0IChodHRwczovL2dpdGh1Yi5jb20vZ3JhZGxlL2dyYWRsZS9pc3N1ZXMvMjUwMzYpCkFQUF9IT01FPSQoIGNkIC1QICIke0FQUF9IT01FOi0uL30iID4gL2Rldi9udWxsICYmIHByaW50ZiAnJXNcbicgIiRQV0QiICkgfHwgZXhpdAoKIyBVc2UgdGhlIG1heGltdW0gYXZhaWxhYmxlLCBvciBzZXQgTUFYX0ZEICE9IC0xIHRvIHVzZSB0aGF0IHZhbHVlLgpNQVhfRkQ9bWF4aW11bQoKd2FybiAoKSB7CiAgICBlY2hvICIkKiIKfSA+JjIKCmRpZSAoKSB7CiAgICBlY2hvCiAgICBlY2hvICIkKiIKICAgIGVjaG8KICAgIGV4aXQgMQp9ID4mMgoKIyBPUyBzcGVjaWZpYyBzdXBwb3J0IChtdXN0IGJlICd0cnVlJyBvciAnZmFsc2UnKS4KY3lnd2luPWZhbHNlCm1zeXM9ZmFsc2UKZGFyd2luPWZhbHNlCm5vbnN0b3A9ZmFsc2UKY2FzZSAiJCggdW5hbWUgKSIgaW4gICAgICAgICAgICAgICAgIygKICBDWUdXSU4qICkgICAgICAgICBjeWd3aW49dHJ1ZSAgOzsgIygKICBEYXJ3aW4qICkgICAgICAgICBkYXJ3aW49dHJ1ZSAgOzsgIygKICBNU1lTKiB8IE1JTkdXKiApICBtc3lzPXRydWUgICAgOzsgIygKICBOT05TVE9QKiApICAgICAgICBub25zdG9wPXRydWUgOzsKZXNhYwoKCgojIERldGVybWluZSB0aGUgSmF2YSBjb21tYW5kIHRvIHVzZSB0byBzdGFydCB0aGUgSlZNLgppZiBbIC1uICIkSkFWQV9IT01FIiBdIDsgdGhlbgogICAgaWYgWyAteCAiJEpBVkFfSE9NRS9qcmUvc2gvamF2YSIgXSA7IHRoZW4KICAgICAgICAjIElCTSdzIEpESyBvbiBBSVggdXNlcyBzdHJhbmdlIGxvY2F0aW9ucyBmb3IgdGhlIGV4ZWN1dGFibGVzCiAgICAgICAgSkFWQUNNRD0kSkFWQV9IT01FL2pyZS9zaC9qYXZhCiAgICBlbHNlCiAgICAgICAgSkFWQUNNRD0kSkFWQV9IT01FL2Jpbi9qYXZhCiAgICBmaQogICAgaWYgWyAhIC14ICIkSkFWQUNNRCIgXSA7IHRoZW4KICAgICAgICBkaWUgIkVSUk9SOiBKQVZBX0hPTUUgaXMgc2V0IHRvIGFuIGludmFsaWQgZGlyZWN0b3J5OiAkSkFWQV9IT01FCgpQbGVhc2Ugc2V0IHRoZSBKQVZBX0hPTUUgdmFyaWFibGUgaW4geW91ciBlbnZpcm9ubWVudCB0byBtYXRjaCB0aGUKbG9jYXRpb24gb2YgeW91ciBKYXZhIGluc3RhbGxhdGlvbi4iCiAgICBmaQplbHNlCiAgICBKQVZBQ01EPWphdmEKICAgIGlmICEgY29tbWFuZCAtdiBqYXZhID4vZGV2L251bGwgMj4mMQogICAgdGhlbgogICAgICAgIGRpZSAiRVJST1I6IEpBVkFfSE9NRSBpcyBub3Qgc2V0IGFuZCBubyAnamF2YScgY29tbWFuZCBjb3VsZCBiZSBmb3VuZCBpbiB5b3VyIFBBVEguCgpQbGVhc2Ugc2V0IHRoZSBKQVZBX0hPTUUgdmFyaWFibGUgaW4geW91ciBlbnZpcm9ubWVudCB0byBtYXRjaCB0aGUKbG9jYXRpb24gb2YgeW91ciBKYXZhIGluc3RhbGxhdGlvbi4iCiAgICBmaQpmaQoKIyBJbmNyZWFzZSB0aGUgbWF4aW11bSBmaWxlIGRlc2NyaXB0b3JzIGlmIHdlIGNhbi4KaWYgISAiJGN5Z3dpbiIgJiYgISAiJGRhcndpbiIgJiYgISAiJG5vbnN0b3AiIDsgdGhlbgogICAgY2FzZSAkTUFYX0ZEIGluICMoCiAgICAgIG1heCopCiAgICAgICAgIyBJbiBQT1NJWCBzaCwgdWxpbWl0IC1IIGlzIHVuZGVmaW5lZC4gVGhhdCdzIHdoeSB0aGUgcmVzdWx0IGlzIGNoZWNrZWQgdG8gc2VlIGlmIGl0IHdvcmtlZC4KICAgICAgICAjIHNoZWxsY2hlY2sgZGlzYWJsZT1TQzIwMzksU0MzMDQ1CiAgICAgICAgTUFYX0ZEPSQoIHVsaW1pdCAtSCAtbiApIHx8CiAgICAgICAgICAgIHdhcm4gIkNvdWxkIG5vdCBxdWVyeSBtYXhpbXVtIGZpbGUgZGVzY3JpcHRvciBsaW1pdCIKICAgIGVzYWMKICAgIGNhc2UgJE1BWF9GRCBpbiAgIygKICAgICAgJycgfCBzb2Z0KSA6OzsgIygKICAgICAgKikKICAgICAgICAjIEluIFBPU0lYIHNoLCB1bGltaXQgLW4gaXMgdW5kZWZpbmVkLiBUaGF0J3Mgd2h5IHRoZSByZXN1bHQgaXMgY2hlY2tlZCB0byBzZWUgaWYgaXQgd29ya2VkLgogICAgICAgICMgc2hlbGxjaGVjayBkaXNhYmxlPVNDMjAzOSxTQzMwNDUKICAgICAgICB1bGltaXQgLW4gIiRNQVhfRkQiIHx8CiAgICAgICAgICAgIHdhcm4gIkNvdWxkIG5vdCBzZXQgbWF4aW11bSBmaWxlIGRlc2NyaXB0b3IgbGltaXQgdG8gJE1BWF9GRCIKICAgIGVzYWMKZmkKCiMgQ29sbGVjdCBhbGwgYXJndW1lbnRzIGZvciB0aGUgamF2YSBjb21tYW5kLCBzdGFja2luZyBpbiByZXZlcnNlIG9yZGVyOgojICAgKiBhcmdzIGZyb20gdGhlIGNvbW1hbmQgbGluZQojICAgKiB0aGUgbWFpbiBjbGFzcyBuYW1lCiMgICAqIC1jbGFzc3BhdGgKIyAgICogLUQuLi5hcHBuYW1lIHNldHRpbmdzCiMgICAqIC0tbW9kdWxlLXBhdGggKG9ubHkgaWYgbmVlZGVkKQojICAgKiBERUZBVUxUX0pWTV9PUFRTLCBKQVZBX09QVFMsIGFuZCBHUkFETEVfT1BUUyBlbnZpcm9ubWVudCB2YXJpYWJsZXMuCgojIEZvciBDeWd3aW4gb3IgTVNZUywgc3dpdGNoIHBhdGhzIHRvIFdpbmRvd3MgZm9ybWF0IGJlZm9yZSBydW5uaW5nIGphdmEKaWYgIiRjeWd3aW4iIHx8ICIkbXN5cyIgOyB0aGVuCiAgICBBUFBfSE9NRT0kKCBjeWdwYXRoIC0tcGF0aCAtLW1peGVkICIkQVBQX0hPTUUiICkKCiAgICBKQVZBQ01EPSQoIGN5Z3BhdGggLS11bml4ICIkSkFWQUNNRCIgKQoKICAgICMgTm93IGNvbnZlcnQgdGhlIGFyZ3VtZW50cyAtIGtsdWRnZSB0byBsaW1pdCBvdXJzZWx2ZXMgdG8gL2Jpbi9zaAogICAgZm9yIGFyZyBkbwogICAgICAgIGlmCiAgICAgICAgICAgIGNhc2UgJGFyZyBpbiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIygKICAgICAgICAgICAgICAtKikgICBmYWxzZSA7OyAgICAgICAgICAgICAgICAgICAgICAgICAgICAjIGRvbid0IG1lc3Mgd2l0aCBvcHRpb25zICMoCiAgICAgICAgICAgICAgLz8qKSAgdD0ke2FyZyMvfSB0PS8ke3QlJS8qfSAgICAgICAgICAgICAgIyBsb29rcyBsaWtlIGEgUE9TSVggZmlsZXBhdGgKICAgICAgICAgICAgICAgICAgICBbIC1lICIkdCIgXSA7OyAgICAgICAgICAgICAgICAgICAgICAjKAogICAgICAgICAgICAgICopICAgIGZhbHNlIDs7CiAgICAgICAgICAgIGVzYWMKICAgICAgICB0aGVuCiAgICAgICAgICAgIGFyZz0kKCBjeWdwYXRoIC0tcGF0aCAtLWlnbm9yZSAtLW1peGVkICIkYXJnIiApCiAgICAgICAgZmkKICAgICAgICAjIFJvbGwgdGhlIGFyZ3MgbGlzdCBhcm91bmQgZXhhY3RseSBhcyBtYW55IHRpbWVzIGFzIHRoZSBudW1iZXIgb2YKICAgICAgICAjIGFyZ3MsIHNvIGVhY2ggYXJnIHdpbmRzIHVwIGJhY2sgaW4gdGhlIHBvc2l0aW9uIHdoZXJlIGl0IHN0YXJ0ZWQsIGJ1dAogICAgICAgICMgcG9zc2libHkgbW9kaWZpZWQuCiAgICAgICAgIwogICAgICAgICMgTkI6IGEgYGZvcmAgbG9vcCBjYXB0dXJlcyBpdHMgaXRlcmF0aW9uIGxpc3QgYmVmb3JlIGl0IGJlZ2lucywgc28KICAgICAgICAjIGNoYW5naW5nIHRoZSBwb3NpdGlvbmFsIHBhcmFtZXRlcnMgaGVyZSBhZmZlY3RzIG5laXRoZXIgdGhlIG51bWJlciBvZgogICAgICAgICMgaXRlcmF0aW9ucywgbm9yIHRoZSB2YWx1ZXMgcHJlc2VudGVkIGluIGBhcmdgLgogICAgICAgIHNoaWZ0ICAgICAgICAgICAgICAgICAgICMgcmVtb3ZlIG9sZCBhcmcKICAgICAgICBzZXQgLS0gIiRAIiAiJGFyZyIgICAgICAjIHB1c2ggcmVwbGFjZW1lbnQgYXJnCiAgICBkb25lCmZpCgoKIyBBZGQgZGVmYXVsdCBKVk0gb3B0aW9ucyBoZXJlLiBZb3UgY2FuIGFsc28gdXNlIEpBVkFfT1BUUyBhbmQgR1JBRExFX09QVFMgdG8gcGFzcyBKVk0gb3B0aW9ucyB0byB0aGlzIHNjcmlwdC4KREVGQVVMVF9KVk1fT1BUUz0nIi1YbXg2NG0iICItWG1zNjRtIicKCiMgQ29sbGVjdCBhbGwgYXJndW1lbnRzIGZvciB0aGUgamF2YSBjb21tYW5kOgojICAgKiBERUZBVUxUX0pWTV9PUFRTLCBKQVZBX09QVFMsIGFuZCBvcHRzRW52aXJvbm1lbnRWYXIgYXJlIG5vdCBhbGxvd2VkIHRvIGNvbnRhaW4gc2hlbGwgZnJhZ21lbnRzLAojICAgICBhbmQgYW55IGVtYmVkZGVkIHNoZWxsbmVzcyB3aWxsIGJlIGVzY2FwZWQuCiMgICAqIEZvciBleGFtcGxlOiBBIHVzZXIgY2Fubm90IGV4cGVjdCAke0hvc3RuYW1lfSB0byBiZSBleHBhbmRlZCwgYXMgaXQgaXMgYW4gZW52aXJvbm1lbnQgdmFyaWFibGUgYW5kIHdpbGwgYmUKIyAgICAgdHJlYXRlZCBhcyAnJHtIb3N0bmFtZX0nIGl0c2VsZiBvbiB0aGUgY29tbWFuZCBsaW5lLgoKc2V0IC0tIFwKICAgICAgICAiLURvcmcuZ3JhZGxlLmFwcG5hbWU9JEFQUF9CQVNFX05BTUUiIFwKICAgICAgICAtamFyICIkQVBQX0hPTUUvZ3JhZGxlL3dyYXBwZXIvZ3JhZGxlLXdyYXBwZXIuamFyIiBcCiAgICAgICAgIiRAIgoKIyBTdG9wIHdoZW4gInhhcmdzIiBpcyBub3QgYXZhaWxhYmxlLgppZiAhIGNvbW1hbmQgLXYgeGFyZ3MgPi9kZXYvbnVsbCAyPiYxCnRoZW4KICAgIGRpZSAieGFyZ3MgaXMgbm90IGF2YWlsYWJsZSIKZmkKCiMgVXNlICJ4YXJncyIgdG8gcGFyc2UgcXVvdGVkIGFyZ3MuCiMKIyBXaXRoIC1uMSBpdCBvdXRwdXRzIG9uZSBhcmcgcGVyIGxpbmUsIHdpdGggdGhlIHF1b3RlcyBhbmQgYmFja3NsYXNoZXMgcmVtb3ZlZC4KIwojIEluIEJhc2ggd2UgY291bGQgc2ltcGx5IGdvOgojCiMgICByZWFkYXJyYXkgQVJHUyA8IDwoIHhhcmdzIC1uMSA8PDwiJHZhciIgKSAmJgojICAgc2V0IC0tICIke0FSR1NbQF19IiAiJEAiCiMKIyBidXQgUE9TSVggc2hlbGwgaGFzIG5laXRoZXIgYXJyYXlzIG5vciBjb21tYW5kIHN1YnN0aXR1dGlvbiwgc28gaW5zdGVhZCB3ZQojIHBvc3QtcHJvY2VzcyBlYWNoIGFyZyAoYXMgYSBsaW5lIG9mIGlucHV0IHRvIHNlZCkgdG8gYmFja3NsYXNoLWVzY2FwZSBhbnkKIyBjaGFyYWN0ZXIgdGhhdCBtaWdodCBiZSBhIHNoZWxsIG1ldGFjaGFyYWN0ZXIsIHRoZW4gdXNlIGV2YWwgdG8gcmV2ZXJzZQojIHRoYXQgcHJvY2VzcyAod2hpbGUgbWFpbnRhaW5pbmcgdGhlIHNlcGFyYXRpb24gYmV0d2VlbiBhcmd1bWVudHMpLCBhbmQgd3JhcAojIHRoZSB3aG9sZSB0aGluZyB1cCBhcyBhIHNpbmdsZSAic2V0IiBzdGF0ZW1lbnQuCiMKIyBUaGlzIHdpbGwgb2YgY291cnNlIGJyZWFrIGlmIGFueSBvZiB0aGVzZSB2YXJpYWJsZXMgY29udGFpbnMgYSBuZXdsaW5lIG9yCiMgYW4gdW5tYXRjaGVkIHF1b3RlLgojCgpldmFsICJzZXQgLS0gJCgKICAgICAgICBwcmludGYgJyVzXG4nICIkREVGQVVMVF9KVk1fT1BUUyAkSkFWQV9PUFRTICRHUkFETEVfT1BUUyIgfAogICAgICAgIHhhcmdzIC1uMSB8CiAgICAgICAgc2VkICcgc35bXi1bOmFsbnVtOl0rLC4vOj1AX11+XFwmfmc7ICcgfAogICAgICAgIHRyICdcbicgJyAnCiAgICApIiAnIiRAIicKCmV4ZWMgIiRKQVZBQ01EIiAiJEAiCg==
+#!/bin/sh
+
+#
+# Copyright © 2015 the original authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+##############################################################################
+#
+#   gradlew start up script for POSIX generated by Gradle.
+#
+#   Important for running:
+#
+#   (1) You need a POSIX-compliant shell to run this script. If your /bin/sh is
+#       noncompliant, but you have some other compliant shell such as ksh or
+#       bash, then to run this script, type that shell name before the whole
+#       command line, like:
+#
+#           ksh gradlew
+#
+#       Busybox and similar reduced shells will NOT work, because this script
+#       requires all of these POSIX shell features:
+#         * functions;
+#         * expansions «$var», «${var}», «${var:-default}», «${var+SET}»,
+#           «${var#prefix}», «${var%suffix}», and «$( cmd )»;
+#         * compound commands having a testable exit status, especially «case»;
+#         * various built-in commands including «command», «set», and «ulimit».
+#
+#   Important for patching:
+#
+#   (2) This script targets any POSIX shell, so it avoids extensions provided
+#       by Bash, Ksh, etc; in particular arrays are avoided.
+#
+#       The "traditional" practice of packing multiple parameters into a
+#       space-separated string is a well documented source of bugs and security
+#       problems, so this is (mostly) avoided, by progressively accumulating
+#       options in "$@", and eventually passing that to Java.
+#
+#       Where the inherited environment variables (DEFAULT_JVM_OPTS, JAVA_OPTS,
+#       and GRADLE_OPTS) rely on word-splitting, this is performed explicitly;
+#       see the in-line comments for details.
+#
+#       There are tweaks for specific operating systems such as AIX, CygWin,
+#       Darwin, MinGW, and NonStop.
+#
+#   (3) This script is generated from the Groovy template
+#       https://github.com/gradle/gradle/blob/3d91ce3b8caaf77ad09f381f43615b715b53f72c/platforms/jvm/plugins-application/src/main/resources/org/gradle/api/internal/plugins/unixStartScript.txt
+#       within the Gradle project.
+#
+#       You can find Gradle at https://github.com/gradle/gradle/.
+#
+##############################################################################
+
+# Attempt to set APP_HOME
+
+# Resolve links: $0 may be a link
+app_path=$0
+
+# Need this for daisy-chained symlinks.
+while
+    APP_HOME=${app_path%"${app_path##*/}"}  # leaves a trailing /; empty if no leading path
+    [ -h "$app_path" ]
+do
+    ls=$( ls -ld "$app_path" )
+    link=${ls#*' -> '}
+    case $link in             #(
+      /*)   app_path=$link ;; #(
+      *)    app_path=$APP_HOME$link ;;
+    esac
+done
+
+# This is normally unused
+# shellcheck disable=SC2034
+APP_BASE_NAME=${0##*/}
+# Discard cd standard output in case $CDPATH is set (https://github.com/gradle/gradle/issues/25036)
+APP_HOME=$( cd -P "${APP_HOME:-./}" > /dev/null && printf '%s\n' "$PWD" ) || exit
+
+# Use the maximum available, or set MAX_FD != -1 to use that value.
+MAX_FD=maximum
+
+warn () {
+    echo "$*"
+} >&2
+
+die () {
+    echo
+    echo "$*"
+    echo
+    exit 1
+} >&2
+
+# OS specific support (must be 'true' or 'false').
+cygwin=false
+msys=false
+darwin=false
+nonstop=false
+case "$( uname )" in                #(
+  CYGWIN* )         cygwin=true  ;; #(
+  Darwin* )         darwin=true  ;; #(
+  MSYS* | MINGW* )  msys=true    ;; #(
+  NONSTOP* )        nonstop=true ;;
+esac
+
+
+
+# Determine the Java command to use to start the JVM.
+if [ -n "$JAVA_HOME" ] ; then
+    if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
+        # IBM's JDK on AIX uses strange locations for the executables
+        JAVACMD=$JAVA_HOME/jre/sh/java
+    else
+        JAVACMD=$JAVA_HOME/bin/java
+    fi
+    if [ ! -x "$JAVACMD" ] ; then
+        die "ERROR: JAVA_HOME is set to an invalid directory: $JAVA_HOME
+
+Please set the JAVA_HOME variable in your environment to match the
+location of your Java installation."
+    fi
+else
+    JAVACMD=java
+    if ! command -v java >/dev/null 2>&1
+    then
+        die "ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
+
+Please set the JAVA_HOME variable in your environment to match the
+location of your Java installation."
+    fi
+fi
+
+# Increase the maximum file descriptors if we can.
+if ! "$cygwin" && ! "$darwin" && ! "$nonstop" ; then
+    case $MAX_FD in #(
+      max*)
+        # In POSIX sh, ulimit -H is undefined. That's why the result is checked to see if it worked.
+        # shellcheck disable=SC2039,SC3045
+        MAX_FD=$( ulimit -H -n ) ||
+            warn "Could not query maximum file descriptor limit"
+    esac
+    case $MAX_FD in  #(
+      '' | soft) :;; #(
+      *)
+        # In POSIX sh, ulimit -n is undefined. That's why the result is checked to see if it worked.
+        # shellcheck disable=SC2039,SC3045
+        ulimit -n "$MAX_FD" ||
+            warn "Could not set maximum file descriptor limit to $MAX_FD"
+    esac
+fi
+
+# Collect all arguments for the java command, stacking in reverse order:
+#   * args from the command line
+#   * the main class name
+#   * -classpath
+#   * -D...appname settings
+#   * --module-path (only if needed)
+#   * DEFAULT_JVM_OPTS, JAVA_OPTS, and GRADLE_OPTS environment variables.
+
+# For Cygwin or MSYS, switch paths to Windows format before running java
+if "$cygwin" || "$msys" ; then
+    APP_HOME=$( cygpath --path --mixed "$APP_HOME" )
+
+    JAVACMD=$( cygpath --unix "$JAVACMD" )
+
+    # Now convert the arguments - kludge to limit ourselves to /bin/sh
+    for arg do
+        if
+            case $arg in                                #(
+              -*)   false ;;                            # don't mess with options #(
+              /?*)  t=${arg#/} t=/${t%%/*}              # looks like a POSIX filepath
+                    [ -e "$t" ] ;;                      #(
+              *)    false ;;
+            esac
+        then
+            arg=$( cygpath --path --ignore --mixed "$arg" )
+        fi
+        # Roll the args list around exactly as many times as the number of
+        # args, so each arg winds up back in the position where it started, but
+        # possibly modified.
+        #
+        # NB: a `for` loop captures its iteration list before it begins, so
+        # changing the positional parameters here affects neither the number of
+        # iterations, nor the values presented in `arg`.
+        shift                   # remove old arg
+        set -- "$@" "$arg"      # push replacement arg
+    done
+fi
+
+
+# Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
+DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
+
+# Collect all arguments for the java command:
+#   * DEFAULT_JVM_OPTS, JAVA_OPTS, and optsEnvironmentVar are not allowed to contain shell fragments,
+#     and any embedded shellness will be escaped.
+#   * For example: A user cannot expect ${Hostname} to be expanded, as it is an environment variable and will be
+#     treated as '${Hostname}' itself on the command line.
+
+set -- \
+        "-Dorg.gradle.appname=$APP_BASE_NAME" \
+        -jar "$APP_HOME/gradle/wrapper/gradle-wrapper.jar" \
+        "$@"
+
+# Stop when "xargs" is not available.
+if ! command -v xargs >/dev/null 2>&1
+then
+    die "xargs is not available"
+fi
+
+# Use "xargs" to parse quoted args.
+#
+# With -n1 it outputs one arg per line, with the quotes and backslashes removed.
+#
+# In Bash we could simply go:
+#
+#   readarray ARGS < <( xargs -n1 <<<"$var" ) &&
+#   set -- "${ARGS[@]}" "$@"
+#
+# but POSIX shell has neither arrays nor command substitution, so instead we
+# post-process each arg (as a line of input to sed) to backslash-escape any
+# character that might be a shell metacharacter, then use eval to reverse
+# that process (while maintaining the separation between arguments), and wrap
+# the whole thing up as a single "set" statement.
+#
+# This will of course break if any of these variables contains a newline or
+# an unmatched quote.
+#
+
+eval "set -- $(
+        printf '%s\n' "$DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS" |
+        xargs -n1 |
+        sed ' s~[^-[:alnum:]+,./:=@_]~\\&~g; ' |
+        tr '\n' ' '
+    )" '"$@"'
+
+exec "$JAVACMD" "$@"
