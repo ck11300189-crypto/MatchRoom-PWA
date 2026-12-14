@@ -252,7 +252,7 @@ function onRender(){renderMapGrid();renderLibraryGrid();refreshCarPanel();bindRo
 document.addEventListener("DOMContentLoaded",()=>{
   bindAdmin();refreshAdminEntry();checkUpdate();
   $("mapStarFilter")?.addEventListener("change",()=>{const g=$("mapGrid");if(g)g.dataset.sig="";renderMapGrid()});
-  setInterval(()=>{refreshAdminEntry();if(carModeEnabled)refreshCarPanel()},5000);
+  setInterval(()=>{refreshAdminEntry();renderMapGrid();if(carModeEnabled)refreshCarPanel()},2000);
 });
 window.MRCentral={onRender,refreshAdminEntry,APP_VERSION};
 })();
