@@ -1,1 +1,67 @@
-IyEvdXNyL2Jpbi9lbnYgYmFzaAojIOaKiiB3ZWIvIOWJjeerr+WQjOatpeWIsCBBbmRyb2lkIFdlYlZpZXcg55qEIGFzc2V0cyDnm67pjITjgIIKIyB3ZWIvIOaYr+WUr+S4gOS+hua6kO+8m+S4jeimgeebtOaOpeaUuSBhcHAvc3JjL21haW4vYXNzZXRzLyDoo6HnmoTlia/mnKzvvIwKIyDkuIvmrKHln7fooYzmnKzohbPmnKzmnIPooqvopobok4vjgILlj6/ph43opIfln7fooYzvvIhpZGVtcG90ZW5077yJ44CCCnNldCAtZXVvIHBpcGVmYWlsCgpTQ1JJUFRfRElSPSIkKGNkICIkKGRpcm5hbWUgIiR7QkFTSF9TT1VSQ0VbMF19IikiICYmIHB3ZCkiClJPT1RfRElSPSIkKGNkICIkU0NSSVBUX0RJUi8uLiIgJiYgcHdkKSIKU1JDX0RJUj0iJFJPT1RfRElSL3dlYiIKRFNUX0RJUj0iJFJPT1RfRElSL2FwcC9zcmMvbWFpbi9hc3NldHMiCgpGSUxFUz0oCiAgaW5kZXguaHRtbAogIGFwcC5qcwogIGF1dGguanMKICBzdHlsZS5jc3MKICBtYW5pZmVzdC53ZWJtYW5pZmVzdAogIHN3LmpzCikKCiMg5Lit5aSu5Zyw5ZyW77yP6YG46LuK562J5aKe6YeP5qih57WE77yI5a2Y5Zyo5omN5ZCM5q2l77yM5LiN5a2Y5Zyo5LiN5aCx6Yyv77yJ44CCCk9QVElPTkFMX0ZJTEVTPSgKICBjZW50cmFsLmpzCikKCiMg5YWI56K66KqN5L6G5rqQ6b2K5YWo77yM57y65qqU5bCx5YGc5LiL5L6G77yM5LiN6KaB5ZCM5q2l5Yiw5LiA5Y2K44CCCm1pc3Npbmc9MApmb3IgZiBpbiAiJHtGSUxFU1tAXX0iOyBkbwogIGlmIFtbICEgLWYgIiRTUkNfRElSLyRmIiBdXTsgdGhlbgogICAgZWNobyAi6Yyv6Kqk77ya5om+5LiN5Yiw5L6G5rqQ5qqU5qGIIHdlYi8kZiIgPiYyCiAgICBtaXNzaW5nPTEKICBmaQpkb25lCmlmIFtbICEgLWQgIiRTUkNfRElSL2ljb25zIiBdXTsgdGhlbgogIGVjaG8gIumMr+iqpO+8muaJvuS4jeWIsOS+hua6kOebrumMhCB3ZWIvaWNvbnMvIiA+JjIKICBtaXNzaW5nPTEKZmkKaWYgW1sgIiRtaXNzaW5nIiAtbmUgMCBdXTsgdGhlbgogIGV4aXQgMQpmaQoKbWtkaXIgLXAgIiREU1RfRElSL2ljb25zIgoKZWNobyAi5ZCM5q2lIHdlYi8gLT4gYXBwL3NyYy9tYWluL2Fzc2V0cy8iCmZvciBmIGluICIke0ZJTEVTW0BdfSI7IGRvCiAgY3AgLWYgIiRTUkNfRElSLyRmIiAiJERTVF9ESVIvJGYiCiAgZWNobyAiICB3ZWIvJGYgLT4gYXBwL3NyYy9tYWluL2Fzc2V0cy8kZiIKZG9uZQpmb3IgZiBpbiAiJHtPUFRJT05BTF9GSUxFU1tAXX0iOyBkbwogIGlmIFtbIC1mICIkU1JDX0RJUi8kZiIgXV07IHRoZW4KICAgIGNwIC1mICIkU1JDX0RJUi8kZiIgIiREU1RfRElSLyRmIgogICAgZWNobyAiICB3ZWIvJGYgLT4gYXBwL3NyYy9tYWluL2Fzc2V0cy8kZiIKICBlbHNlCiAgICBlY2hvICIgIO+8iOeVpemBjiB3ZWIvJGbvvJrmqpTmoYjkuI3lrZjlnKjvvIkiCiAgZmkKZG9uZQoKIyDlnJbnpLrvvJrpgJDmqpTopIfoo73kuKbliJflh7rvvIjkuI3liKogYXNzZXRzL2ljb25zIOijoeeahOWFtuS7luaqlOahiO+8ieOAggpzaG9wdCAtcyBudWxsZ2xvYgpmb3IgaWNvbiBpbiAiJFNSQ19ESVIiL2ljb25zLyo7IGRvCiAgW1sgLWYgIiRpY29uIiBdXSB8fCBjb250aW51ZQogIG5hbWU9IiQoYmFzZW5hbWUgIiRpY29uIikiCiAgY3AgLWYgIiRpY29uIiAiJERTVF9ESVIvaWNvbnMvJG5hbWUiCiAgZWNobyAiICB3ZWIvaWNvbnMvJG5hbWUgLT4gYXBwL3NyYy9tYWluL2Fzc2V0cy9pY29ucy8kbmFtZSIKZG9uZQoKZWNobyAi5ZCM5q2l5a6M5oiQ44CCIgo=
+#!/usr/bin/env bash
+# 把 web/ 前端同步到 Android WebView 的 assets 目錄。
+# web/ 是唯一來源；不要直接改 app/src/main/assets/ 裡的副本，
+# 下次執行本腳本會被覆蓋。可重複執行（idempotent）。
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+SRC_DIR="$ROOT_DIR/web"
+DST_DIR="$ROOT_DIR/app/src/main/assets"
+
+FILES=(
+  index.html
+  app.js
+  auth.js
+  style.css
+  manifest.webmanifest
+  sw.js
+)
+
+# 中央地圖／選車等增量模組（存在才同步，不存在不報錯）。
+OPTIONAL_FILES=(
+  central.js
+)
+
+# 先確認來源齊全，缺檔就停下來，不要同步到一半。
+missing=0
+for f in "${FILES[@]}"; do
+  if [[ ! -f "$SRC_DIR/$f" ]]; then
+    echo "錯誤：找不到來源檔案 web/$f" >&2
+    missing=1
+  fi
+done
+if [[ ! -d "$SRC_DIR/icons" ]]; then
+  echo "錯誤：找不到來源目錄 web/icons/" >&2
+  missing=1
+fi
+if [[ "$missing" -ne 0 ]]; then
+  exit 1
+fi
+
+mkdir -p "$DST_DIR/icons"
+
+echo "同步 web/ -> app/src/main/assets/"
+for f in "${FILES[@]}"; do
+  cp -f "$SRC_DIR/$f" "$DST_DIR/$f"
+  echo "  web/$f -> app/src/main/assets/$f"
+done
+for f in "${OPTIONAL_FILES[@]}"; do
+  if [[ -f "$SRC_DIR/$f" ]]; then
+    cp -f "$SRC_DIR/$f" "$DST_DIR/$f"
+    echo "  web/$f -> app/src/main/assets/$f"
+  else
+    echo "  （略過 web/$f：檔案不存在）"
+  fi
+done
+
+# 圖示：逐檔複製並列出（不刪 assets/icons 裡的其他檔案）。
+shopt -s nullglob
+for icon in "$SRC_DIR"/icons/*; do
+  [[ -f "$icon" ]] || continue
+  name="$(basename "$icon")"
+  cp -f "$icon" "$DST_DIR/icons/$name"
+  echo "  web/icons/$name -> app/src/main/assets/icons/$name"
+done
+
+echo "同步完成。"
