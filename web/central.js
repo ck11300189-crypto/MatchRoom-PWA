@@ -263,11 +263,11 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!confirm("把聯賽圖池一鍵換成原本的 41 張聯賽圖？全圖池不受影響，發布後新房間生效。"))return;
     try{
       const want=new Set(typeof officialMapNames!=="undefined"?officialMapNames:[]);
-      for(const m of adminMaps){
+      const maps=await rpc("admin_list_maps",{});for(const m of maps){
         const should=want.has(m.name),cur=!!m.pools?.league?.enabled;
         if(should!==cur)await rpc("admin_set_pool",{p_pool:"league",p_map_id:m.id,p_enabled:should,p_sort_order:0});
       }
-      toast("已套用原本聯賽圖，按發布新版本後生效");await loadAdmin();
+      toast("已套用原本聯賽圖，按發布新版本後生效");location.reload();
     }catch(e){toast("套用失敗："+e.message)}
   };
 });
