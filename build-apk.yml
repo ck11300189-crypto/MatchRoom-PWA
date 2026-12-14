@@ -1,0 +1,138 @@
+name: Build APK
+
+# push 到 main、推 v* tag、或手動觸發時編譯 APK。
+# tag v* 時另外建立 GitHub Release 並附上 APK，供 App 更新提示下載。
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+# 建立 Release 需要寫入權限；其餘維持唯讀。
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # repo 不含二進位檔（gradle-wrapper.jar、PNG 圖示），在 CI 產生。
+      - name: Generate wrapper jar and icons
+        run: |
+          set -euo pipefail
+          if [[ ! -f gradle/wrapper/gradle-wrapper.jar ]]; then
+            curl -fsSL -o gradle/wrapper/gradle-wrapper.jar \
+              https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar
+          fi
+          if [[ ! -f web/icons/icon-512.png ]]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
+            for spec in "icon-192.png 192" "icon-512.png 512" "icon-maskable-512.png 512" "apple-touch-icon.png 180"; do
+              set -- $spec
+              rsvg-convert -w "$2" -h "$2" web/icons/icon.svg -o "web/icons/$1"
+            done
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      # web/ 是前端唯一來源，先同步到 Android assets 再編譯。
+      - name: Sync web assets
+        run: bash scripts/sync-web-to-assets.sh
+
+      # 有 release 簽名 secrets 就編 release 並簽名；
+      # 沒有就編 debug 簽名版並在 log 提示（不可上架、更新需同簽名）。
+      # secrets 設定方式見 docs/APK與PWA說明.md，不要把金鑰寫進 repo。
+      - name: Build APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          mkdir -p dist
+
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            VERSION_LABEL="${GITHUB_REF_NAME}"
+          else
+            VERSION_LABEL="main-${GITHUB_SHA::7}"
+          fi
+          APK_OUT="dist/MatchRoom-${VERSION_LABEL}.apk"
+
+          if [[ -n "${KEYSTORE_BASE64:-}" ]]; then
+            : "${KEYSTORE_PASSWORD:?已設定 KEYSTORE_BASE64，但缺少 KEYSTORE_PASSWORD secret}"
+            : "${KEY_ALIAS:?已設定 KEYSTORE_BASE64，但缺少 KEY_ALIAS secret}"
+            : "${KEY_PASSWORD:?已設定 KEYSTORE_BASE64，但缺少 KEY_PASSWORD secret}"
+
+            echo "偵測到 release 簽名 secrets，編譯 release 版並簽名。"
+            KEYSTORE_PATH="$RUNNER_TEMP/matchroom-release.jks"
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+
+            ./gradlew assembleRelease
+
+            UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+            if [[ ! -f "$UNSIGNED_APK" ]]; then
+              UNSIGNED_APK="app/build/outputs/apk/release/app-release.apk"
+            fi
+
+            BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$UNSIGNED_APK" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$KEYSTORE_PATH" \
+              --ks-pass "env:KEYSTORE_PASSWORD" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "env:KEY_PASSWORD" \
+              --out "$APK_OUT" \
+              "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$APK_OUT"
+            rm -f "$KEYSTORE_PATH" "$RUNNER_TEMP/aligned.apk"
+          else
+            echo "::notice::未設定 KEYSTORE_BASE64 等 release 簽名 secrets，本次使用 debug 簽名編譯。debug 版僅供測試，正式發布請先設定簽名 secrets（見 docs/APK與PWA說明.md）。"
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$APK_OUT"
+          fi
+
+          ls -lh dist/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MatchRoom-APK
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release (tag only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.apk \
+              --title "MatchRoom $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
