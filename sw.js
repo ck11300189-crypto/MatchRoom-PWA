@@ -1,1 +1,121 @@
-LyogTWF0Y2hSb29tIFNlcnZpY2UgV29ya2VyCiAqCiAqIOaUueeJiOaZguWPquimgeaKiiBDQUNIRV9WRVJTSU9OIOW+gOS4iuWKoO+8iOS+i+WmgiAndjIn77yJ77yMCiAqIGFjdGl2YXRlIOmajuauteWwseacg+a4heaOieiIiueJiCBjYWNoZe+8jOiuk+aWsOeJiCBhcHAgc2hlbGwg55Sf5pWI44CCCiAqCiAqIOetlueVpe+8mgogKiAtIEFQSSAvIFJQQ++8iHN1cGFiYXNlLmNv44CBL3Jlc3Qv44CBL2F1dGgv77yJ77ya5a6M5YWo5LiN5b+r5Y+W77yM5LiA5b6L6LWw57ay6Lev44CCCiAqIC0g5bCO6Iiq77yISFRNTO+8ie+8mm5ldHdvcmstZmlyc3TvvIzpm6Lnt5rmmYLpgIDlm57lv6vlj5bnmoQgaW5kZXguaHRtbOOAggogKiAtIOWQjOa6kOmdnOaFi+aqlO+8mnN0YWxlLXdoaWxlLXJldmFsaWRhdGXvvIjlhYjntablv6vlj5bvvIzog4zmma/mm7TmlrDvvInjgIIKICovCid1c2Ugc3RyaWN0JzsKCmNvbnN0IENBQ0hFX1ZFUlNJT04gPSAndjEnOwpjb25zdCBDQUNIRV9OQU1FID0gJ21hdGNocm9vbS0nICsgQ0FDSEVfVkVSU0lPTjsKCmNvbnN0IEFQUF9TSEVMTCA9IFsKICAnLi8nLAogICcuL2luZGV4Lmh0bWwnLAogICcuL2FwcC5qcycsCiAgJy4vYXV0aC5qcycsCiAgJy4vY2VudHJhbC5qcycsCiAgJy4vc3R5bGUuY3NzJywKICAnLi9tYW5pZmVzdC53ZWJtYW5pZmVzdCcsCiAgJy4vaWNvbnMvaWNvbi0xOTIucG5nJywKICAnLi9pY29ucy9pY29uLTUxMi5wbmcnLAogICcuL2ljb25zL2ljb24tbWFza2FibGUtNTEyLnBuZycsCiAgJy4vaWNvbnMvYXBwbGUtdG91Y2gtaWNvbi5wbmcnLApdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJywgKGV2ZW50KSA9PiB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzCiAgICAgIC5vcGVuKENBQ0hFX05BTUUpCiAgICAgIC8vIOmAkOaqlOW/q+WPlu+8muWWruS4gOaqlOahiOWkseaVl++8iOS+i+WmguWcluekuue8uuWkse+8ieS4jeimgeiuk+aVtOWAi+WuieijneWkseaVl+OAggogICAgICAudGhlbigoY2FjaGUpID0+CiAgICAgICAgUHJvbWlzZS5hbGxTZXR0bGVkKEFQUF9TSEVMTC5tYXAoKHVybCkgPT4gY2FjaGUuYWRkKHVybCkpKQogICAgICApCiAgICAgIC50aGVuKCgpID0+IHNlbGYuc2tpcFdhaXRpbmcoKSkKICApOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcignYWN0aXZhdGUnLCAoZXZlbnQpID0+IHsKICBldmVudC53YWl0VW50aWwoCiAgICBjYWNoZXMKICAgICAgLmtleXMoKQogICAgICAudGhlbigoa2V5cykgPT4KICAgICAgICBQcm9taXNlLmFsbCgKICAgICAgICAgIGtleXMKICAgICAgICAgICAgLmZpbHRlcigoa2V5KSA9PiBrZXkuc3RhcnRzV2l0aCgnbWF0Y2hyb29tLScpICYmIGtleSAhPT0gQ0FDSEVfTkFNRSkKICAgICAgICAgICAgLm1hcCgoa2V5KSA9PiBjYWNoZXMuZGVsZXRlKGtleSkpCiAgICAgICAgKQogICAgICApCiAgICAgIC50aGVuKCgpID0+IHNlbGYuY2xpZW50cy5jbGFpbSgpKQogICk7Cn0pOwoKZnVuY3Rpb24gaXNBcGlSZXF1ZXN0KHVybCkgewogIHJldHVybiAoCiAgICB1cmwuaG9zdG5hbWUgPT09ICdzdXBhYmFzZS5jbycgfHwKICAgIHVybC5ob3N0bmFtZS5lbmRzV2l0aCgnLnN1cGFiYXNlLmNvJykgfHwKICAgIHVybC5wYXRobmFtZS5pbmNsdWRlcygnL3Jlc3QvJykgfHwKICAgIHVybC5wYXRobmFtZS5pbmNsdWRlcygnL2F1dGgvJykKICApOwp9CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJywgKGV2ZW50KSA9PiB7CiAgY29uc3QgeyByZXF1ZXN0IH0gPSBldmVudDsKCiAgLy8g5Y+q6JmV55CGIEdFVO+8m1BPU1Qg562J5LiA5b6L5Lqk57Wm54CP6Ka95Zmo55u05o6l6YCB5Ye644CCCiAgaWYgKHJlcXVlc3QubWV0aG9kICE9PSAnR0VUJykgcmV0dXJuOwoKICBsZXQgdXJsOwogIHRyeSB7CiAgICB1cmwgPSBuZXcgVVJMKHJlcXVlc3QudXJsKTsKICB9IGNhdGNoIChfKSB7CiAgICByZXR1cm47CiAgfQoKICAvLyDpnZ4gaHR0cChzKe+8iOS+i+WmgiBjaHJvbWUtZXh0ZW5zaW9uOu+8ieS4jeaUlOaIquOAggogIGlmICh1cmwucHJvdG9jb2wgIT09ICdodHRwOicgJiYgdXJsLnByb3RvY29sICE9PSAnaHR0cHM6JykgcmV0dXJuOwoKICAvLyBBUEkgLyBSUEMg5LiN5b+r5Y+W77ya5oi/6ZaT54uA5oWL44CB55m75YWl6YO95b+F6aCI5piv5pyA5paw6LOH5paZ44CCCiAgaWYgKGlzQXBpUmVxdWVzdCh1cmwpKSByZXR1cm47CgogIC8vIOi3qOa6kOiri+axgu+8iOS+i+WmguWklumDqOWwgemdouWclu+8ieS4jeaUlOaIqu+8jOmBv+WFjeW/q+WPluWIsOS4jemAj+aYjuWbnuaHieOAggogIGlmICh1cmwub3JpZ2luICE9PSBzZWxmLmxvY2F0aW9uLm9yaWdpbikgcmV0dXJuOwoKICAvLyDlsI7oiKrvvJpuZXR3b3JrLWZpcnN077yM6Zui57ea5pmC55So5b+r5Y+W55qEIGluZGV4Lmh0bWwg55W2IGFwcCBzaGVsbOOAggogIGlmIChyZXF1ZXN0Lm1vZGUgPT09ICduYXZpZ2F0ZScpIHsKICAgIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgICBmZXRjaChyZXF1ZXN0KQogICAgICAgIC50aGVuKChyZXNwb25zZSkgPT4gewogICAgICAgICAgY29uc3QgY29weSA9IHJlc3BvbnNlLmNsb25lKCk7CiAgICAgICAgICBjYWNoZXMub3BlbihDQUNIRV9OQU1FKS50aGVuKChjYWNoZSkgPT4gY2FjaGUucHV0KCcuL2luZGV4Lmh0bWwnLCBjb3B5KSk7CiAgICAgICAgICByZXR1cm4gcmVzcG9uc2U7CiAgICAgICAgfSkKICAgICAgICAuY2F0Y2goKCkgPT4KICAgICAgICAgIGNhY2hlcwogICAgICAgICAgICAubWF0Y2goJy4vaW5kZXguaHRtbCcsIHsgaWdub3JlU2VhcmNoOiB0cnVlIH0pCiAgICAgICAgICAgIC50aGVuKChjYWNoZWQpID0+IGNhY2hlZCB8fCBjYWNoZXMubWF0Y2goJy4vJywgeyBpZ25vcmVTZWFyY2g6IHRydWUgfSkpCiAgICAgICAgKQogICAgKTsKICAgIHJldHVybjsKICB9CgogIC8vIOmdnOaFi+aqlO+8mnN0YWxlLXdoaWxlLXJldmFsaWRhdGXjgIIKICBldmVudC5yZXNwb25kV2l0aCgKICAgIGNhY2hlcy5vcGVuKENBQ0hFX05BTUUpLnRoZW4oYXN5bmMgKGNhY2hlKSA9PiB7CiAgICAgIGNvbnN0IGNhY2hlZCA9IGF3YWl0IGNhY2hlLm1hdGNoKHJlcXVlc3QsIHsgaWdub3JlU2VhcmNoOiB0cnVlIH0pOwogICAgICBjb25zdCBuZXR3b3JrID0gZmV0Y2gocmVxdWVzdCkKICAgICAgICAudGhlbigocmVzcG9uc2UpID0+IHsKICAgICAgICAgIGlmIChyZXNwb25zZSAmJiByZXNwb25zZS5vaykgewogICAgICAgICAgICBjYWNoZS5wdXQocmVxdWVzdCwgcmVzcG9uc2UuY2xvbmUoKSk7CiAgICAgICAgICB9CiAgICAgICAgICByZXR1cm4gcmVzcG9uc2U7CiAgICAgICAgfSkKICAgICAgICAuY2F0Y2goKCkgPT4gY2FjaGVkKTsKICAgICAgcmV0dXJuIGNhY2hlZCB8fCBuZXR3b3JrOwogICAgfSkKICApOwp9KTsK
+/* MatchRoom Service Worker
+ *
+ * 改版時只要把 CACHE_VERSION 往上加（例如 'v2'），
+ * activate 階段就會清掉舊版 cache，讓新版 app shell 生效。
+ *
+ * 策略：
+ * - API / RPC（supabase.co、/rest/、/auth/）：完全不快取，一律走網路。
+ * - 導航（HTML）：network-first，離線時退回快取的 index.html。
+ * - 同源靜態檔：stale-while-revalidate（先給快取，背景更新）。
+ */
+'use strict';
+
+const CACHE_VERSION = 'v1';
+const CACHE_NAME = 'matchroom-' + CACHE_VERSION;
+
+const APP_SHELL = [
+  './',
+  './index.html',
+  './app.js',
+  './auth.js',
+  './central.js',
+  './style.css',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      // 逐檔快取：單一檔案失敗（例如圖示缺失）不要讓整個安裝失敗。
+      .then((cache) =>
+        Promise.allSettled(APP_SHELL.map((url) => cache.add(url)))
+      )
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith('matchroom-') && key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+function isApiRequest(url) {
+  return (
+    url.hostname === 'supabase.co' ||
+    url.hostname.endsWith('.supabase.co') ||
+    url.pathname.includes('/rest/') ||
+    url.pathname.includes('/auth/')
+  );
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+
+  // 只處理 GET；POST 等一律交給瀏覽器直接送出。
+  if (request.method !== 'GET') return;
+
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch (_) {
+    return;
+  }
+
+  // 非 http(s)（例如 chrome-extension:）不攔截。
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  // API / RPC 不快取：房間狀態、登入都必須是最新資料。
+  if (isApiRequest(url)) return;
+
+  // 跨源請求（例如外部封面圖）不攔截，避免快取到不透明回應。
+  if (url.origin !== self.location.origin) return;
+
+  // 導航：network-first，離線時用快取的 index.html 當 app shell。
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match('./index.html', { ignoreSearch: true })
+            .then((cached) => cached || caches.match('./', { ignoreSearch: true }))
+        )
+    );
+    return;
+  }
+
+  // 靜態檔：stale-while-revalidate。
+  event.respondWith(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(request, { ignoreSearch: true });
+      const network = fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            cache.put(request, response.clone());
+          }
+          return response;
+        })
+        .catch(() => cached);
+      return cached || network;
+    })
+  );
+});
