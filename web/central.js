@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.2.7";
+const APP_VERSION="1.2.8";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -27,9 +27,11 @@ function renderMapGrid(){
   const minStars=Number($("mapStarFilter")?.value||1);
   const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
   const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=minStars);
-  const sig=JSON.stringify([names,used,select.value,select.disabled,minStars,mapCovers]);
+  const ban=window.currentBanStep||null;
+  const banOk=m=>!ban||ban.relaxed||(ban.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5);
+  const sig=JSON.stringify([names,used,select.value,select.disabled,minStars,mapCovers,ban]);
   if(grid.dataset.sig===sig)return;grid.dataset.sig=sig;
-  grid.innerHTML=names.map(m=>mapCard(m,{disabled:used.includes(m)||select.disabled,selected:select.value===m})).join("")
+  grid.innerHTML=names.map(m=>mapCard(m,{disabled:used.includes(m)||select.disabled||!banOk(m),selected:select.value===m})).join("")
     ||'<small class="muted">沒有符合星級的地圖</small>';
   grid.querySelectorAll("[data-map-card]").forEach(b=>b.onclick=()=>{
     select.value=b.dataset.mapCard;grid.dataset.sig="";renderMapGrid();

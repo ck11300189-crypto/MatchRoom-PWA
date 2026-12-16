@@ -5,7 +5,7 @@ let me={name:"玩家",team:null,id:null,spectator:false},room=null,round=1,playe
 let overtimeThreshold=6;
 let roomState=null, pollHandle=null, syncing=false, refreshing=false, lastRemoteAt=0;
 let lastPlayersSignature="", lastMapSignature="", lastChatSignature="", lastResultsSignature="";
-let mapCovers={},customMaps=[],officialPool="all",officialVersion=null,carModeEnabled=false;
+let mapCovers={},customMaps=[],officialPool="all",officialVersion=null,carModeEnabled=false,timeTrialEnabled=false,timeTrial=null;
 let matchPhase="waiting", initialMapIndex=0, currentMap=null, scoreMapPicks=[], tiePickTeam=null, resultMapKey=null;
 const officialMapPreset = [
   {stars:7,names:["山海畫境","極速空港"]},
@@ -18,14 +18,31 @@ const officialMaps=officialMapPreset.flatMap(g=>g.names.map(name=>({name,stars:g
 const officialMapNames=officialMaps.map(x=>x.name);
 let mapPool=[...officialMapNames], mapStars=Object.fromEntries(officialMaps.map(x=>[x.name,x.stars]));
 const demoMapPreset=Array.from({length:10},(_,i)=>`地圖 ${i+1}`);
-const mapDraftOrder=[
-  {team:"A",action:"pick",label:"A 隊選圖"},
-  {team:"B",action:"pick",label:"B 隊選圖"},
-  {team:"B",action:"ban",label:"B 隊 Ban 圖"},
-  {team:"A",action:"ban",label:"A 隊 Ban 圖"},
-  {team:"B",action:"ban",label:"B 隊 Ban 圖"},
-  {team:"A",action:"ban",label:"A 隊 Ban 圖"}
-];
+/* 1.2.8 開場 draft 順序動態產生：
+   一般房間 ABBABA；計時挑戰房間由勝隊先選，順序 ABABAB（勝隊=A 流程）。
+   每隊第一次 Ban 限五星以上、第二次 Ban 限五星以下（不含五星）。 */
+function banStep(team,range){return {team,action:"ban",banRange:range,label:`${team} 隊 Ban 圖（${range==="high"?"五星以上":"五星以下"}）`}}
+function draftOrder(){
+  if(timeTrialEnabled&&timeTrial&&timeTrial.winnerTeam){
+    const w=timeTrial.winnerTeam,l=w==="A"?"B":"A";
+    return [{team:w,action:"pick",label:`${w} 隊選圖`},{team:l,action:"pick",label:`${l} 隊選圖`},
+      banStep(w,"high"),banStep(l,"high"),banStep(w,"low"),banStep(l,"low")];
+  }
+  return [{team:"A",action:"pick",label:"A 隊選圖"},{team:"B",action:"pick",label:"B 隊選圖"},
+    banStep("B","high"),banStep("A","high"),banStep("B","low"),banStep("A","low")];
+}
+function banRangeOk(step,map,used){
+  if(!step||step.action!=="ban")return true;
+  const inRange=m=>step.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5;
+  if(inRange(map))return true;
+  /* 該星級區間已無未用圖時放寬，避免卡死流程 */
+  return !mapPool.some(m=>!used.includes(m)&&inRange(m));
+}
+function banRangeRelaxed(step,used){
+  if(!step||step.action!=="ban")return false;
+  const inRange=m=>step.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5;
+  return !mapPool.some(m=>!used.includes(m)&&inRange(m));
+}
 let lastMapPromptKey="";
 function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2100)}
 function screen(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active")}
@@ -35,12 +52,12 @@ function newToken(){const a=new Uint8Array(32);crypto.getRandomValues(a);return 
 function apiBase(){return ($("supabaseUrl").value.trim()||localStorage.getItem("mr_url")||DEFAULT_URL).replace(/\/+$/," ").trim().replace(/\/rest\/v1$/i,"")}
 function apiKey(){return $("supabaseKey").value.trim()||localStorage.getItem("mr_key")||DEFAULT_KEY}
 async function rpc(name,args){await (window.MRAuth?.ready||Promise.resolve());const base=apiBase(),key=apiKey();if(!base||!key)throw Error("請先設定 Supabase URL 和 Publishable key");const bearer=(await window.MRAuth?.getAccessToken?.())||window.MRAuth?.accessToken||key;const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":key,"Authorization":"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify(args)});let body;const _t=await r.text();try{body=_t?JSON.parse(_t):null}catch{body={message:_t}}if(!r.ok)throw Error(body.message||body.error_description||"Supabase 連線失敗（HTTP "+r.status+")");return body}
-function snapshot(){return {players,spectators,scores,round,chat,bestFinish,mapPicks,scoreMapPicks,tiePickTeam,mapPool,mapStars,raceTimes,overtimeThreshold,mapCovers,customMaps,officialPool,officialVersion,carModeEnabled,status:roomState?.status||"waiting",matchPhase,initialMapIndex,currentMap,updatedAt:Date.now()}}
+function snapshot(){return {players,spectators,scores,round,chat,bestFinish,mapPicks,scoreMapPicks,tiePickTeam,mapPool,mapStars,raceTimes,overtimeThreshold,mapCovers,customMaps,officialPool,officialVersion,carModeEnabled,timeTrialEnabled,timeTrial,status:roomState?.status||"waiting",matchPhase,initialMapIndex,currentMap,updatedAt:Date.now()}}
 function applyState(s){
   if(!s)return;
   const oldPlayers=JSON.stringify(players),oldMaps=JSON.stringify([mapPool,mapStars]),oldChat=JSON.stringify(chat);
   const oldCurrentMap=currentMap;
-  const oldUi=JSON.stringify([matchPhase,round,currentMap,initialMapIndex,mapPicks,scoreMapPicks,scores,bestFinish,tiePickTeam,raceTimes,s.status]);
+  const oldUi=JSON.stringify([matchPhase,round,currentMap,initialMapIndex,mapPicks,scoreMapPicks,scores,bestFinish,tiePickTeam,raceTimes,timeTrialEnabled,timeTrial,s.status]);
   roomState=s;lastRemoteAt=Number(s.updatedAt||lastRemoteAt);
   players=Array.isArray(s.players)?s.players:[];spectators=Array.isArray(s.spectators)?s.spectators:[];scores=s.scores||{};round=Number(s.round||1);
   overtimeThreshold=Number(s.overtimeThreshold??6);
@@ -50,7 +67,7 @@ function applyState(s){
   initialMapIndex=Number(s.initialMapIndex||0);currentMap=s.currentMap||null;
   mapPool=Array.isArray(s.mapPool)&&s.mapPool.length?s.mapPool:mapPool;
   mapStars=s.mapStars&&typeof s.mapStars==="object"?s.mapStars:Object.fromEntries(mapPool.map(m=>[m,3]));
-  mapCovers=s.mapCovers&&typeof s.mapCovers==="object"?s.mapCovers:{};customMaps=Array.isArray(s.customMaps)?s.customMaps:[];officialPool=s.officialPool||"all";officialVersion=s.officialVersion??null;carModeEnabled=!!s.carModeEnabled;
+  mapCovers=s.mapCovers&&typeof s.mapCovers==="object"?s.mapCovers:{};customMaps=Array.isArray(s.customMaps)?s.customMaps:[];officialPool=s.officialPool||"all";officialVersion=s.officialVersion??null;carModeEnabled=!!s.carModeEnabled;timeTrialEnabled=!!s.timeTrialEnabled;timeTrial=s.timeTrial&&typeof s.timeTrial==="object"?s.timeTrial:null;
   const meNow=players.find(p=>p.id===me.id);
   const meSpectator=spectators.find(p=>p.id===me.id);
   if(meNow){me.spectator=false;me.team=meNow.team;me.owner=!!meNow.owner;me.captain=!!meNow.captain;}
@@ -64,7 +81,7 @@ function applyState(s){
   const playersChanged=oldPlayers!==JSON.stringify(players);
   const mapsChanged=oldMaps!==JSON.stringify([mapPool,mapStars]);
   const chatChanged=oldChat!==JSON.stringify(chat);
-  const uiChanged=oldUi!==JSON.stringify([matchPhase,round,currentMap,initialMapIndex,mapPicks,scoreMapPicks,scores,bestFinish,tiePickTeam,raceTimes,s.status]);
+  const uiChanged=oldUi!==JSON.stringify([matchPhase,round,currentMap,initialMapIndex,mapPicks,scoreMapPicks,scores,bestFinish,tiePickTeam,raceTimes,timeTrialEnabled,timeTrial,s.status]);
   if(playersChanged||!lastPlayersSignature){renderRoom();lastPlayersSignature=JSON.stringify(players);}
   renderScores();
   if(mapsChanged||!lastMapSignature){renderMapLibrary();lastMapSignature=JSON.stringify([mapPool,mapStars]);}
@@ -76,7 +93,7 @@ function applyState(s){
       $("mapPickHint").textContent=`最終比分 A ${teamTotal("A")}：B ${teamTotal("B")}。${winner?winner+" 隊獲勝。":"總分與最快衝線紀錄相同。"}`;
     }
     const resultSig=JSON.stringify([currentMap,round,players.map(p=>[p.id,p.name,p.team]),raceTimes]);
-    if(resultSig!==lastResultsSignature){if(s.status==="active"&&["initial_maps","score_map_active"].includes(matchPhase))buildResults(true);lastResultsSignature=resultSig;}
+    if(resultSig!==lastResultsSignature){if(s.status==="active"&&["initial_maps","score_map_active"].includes(matchPhase))buildResults(true);if(s.status==="active"&&matchPhase==="time_trial")renderTimeTrial();lastResultsSignature=resultSig;}
     if(uiChanged||mapsChanged)renderMapPicker();
     if(s.status==="finished"){
       const winner=s.winner||null;
@@ -114,7 +131,7 @@ function saveRoomSession(){if(!room||!me.id||!me.token)return;localStorage.setIt
 function clearLocalRoom(clearSession=true){stopPolling();if(clearSession&&room){localStorage.removeItem("mr_session_"+room.code);localStorage.removeItem("mr_room_code");}room=null;roomState=null;players=[];scores={};chat=[];raceTimes={};lastPlayersSignature="";lastMapSignature="";lastChatSignature="";lastResultsSignature="";screen("home");}
 async function resumeLastRoom(){await (window.MRAuth?.ready||Promise.resolve());const c=localStorage.getItem("mr_room_code");if(!c)return;try{const raw=localStorage.getItem("mr_session_"+c);if(!raw)return;const sess=JSON.parse(raw);const identity=(window.MRAuth?.signedIn||window.MRAuth?.guest)?window.MRAuth.identity(sess.name||"玩家"):{id:sess.id};if(identity?.mode==="account"&&identity.id!==sess.id){console.info("登入身分與上次房間不同，保留房間資料但不自動恢復");return;}const resumeId=identity?.mode==="guest"&&(sess.mode==="guest"||!sess.mode)?sess.id:(identity?.id||sess.id);me={id:resumeId,token:sess.token,name:sess.name||"玩家",team:null,owner:false,captain:false};room={code:c};const s=await rpc("get_match_room",{p_code:c,p_token:me.token});applyState(s);screen(s.status==="active"||s.status==="finished"?"match":"room");startPolling();toast("已恢復上次房間連線");}catch(e){console.warn("恢復房間失敗：",e.message);}}
 
-async function create(){try{await (window.MRAuth?.ready||Promise.resolve());me.name=$("nickname").value.trim()||"玩家";const identity=window.MRAuth?.identity(me.name);if(!identity)throw Error("請先登入或選擇遊客模式");me.id=identity.id;me.token=newToken();me.owner=true;if(identity.mode==="guest")localStorage.setItem("mr_player_id",me.id);localStorage.setItem("mr_player_token",me.token);const c=code();room={code:c,owner:true};players=[{id:me.id,name:me.name,team:null,owner:true,captain:false}];round=1;scores={};spectators=[];chat=[];overtimeThreshold=6;bestFinish={A:null,B:null};raceTimes={};mapPicks=[];scoreMapPicks=[];tiePickTeam=null;matchPhase="waiting";initialMapIndex=0;currentMap=null;resultMapKey=null;mapPool=[...officialMapNames];mapStars=Object.fromEntries(officialMaps.map(x=>[x.name,x.stars]));mapCovers={};customMaps=[];officialPool=document.getElementById("createPool")?.value||"all";officialVersion=null;carModeEnabled=!!document.getElementById("createCarMode")?.checked;roomState={...snapshot(),status:"waiting"};try{await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState,p_pool:officialPool})}catch(e){if(!/p_pool|function|schema cache/i.test(e.message))throw e;await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState})}await refreshRoom().catch(()=>{});saveRoomSession();lastPlayersSignature="";lastMapSignature="";renderRoom();renderMapLibrary();$("roomStatus").textContent="等待玩家加入";screen("room");startPolling();toast("雲端房間已建立！代碼："+c)}catch(e){room=null;toast("建立失敗："+e.message)}}
+async function create(){try{await (window.MRAuth?.ready||Promise.resolve());me.name=$("nickname").value.trim()||"玩家";const identity=window.MRAuth?.identity(me.name);if(!identity)throw Error("請先登入或選擇遊客模式");me.id=identity.id;me.token=newToken();me.owner=true;if(identity.mode==="guest")localStorage.setItem("mr_player_id",me.id);localStorage.setItem("mr_player_token",me.token);const c=code();room={code:c,owner:true};players=[{id:me.id,name:me.name,team:null,owner:true,captain:false}];round=1;scores={};spectators=[];chat=[];overtimeThreshold=6;bestFinish={A:null,B:null};raceTimes={};mapPicks=[];scoreMapPicks=[];tiePickTeam=null;matchPhase="waiting";initialMapIndex=0;currentMap=null;resultMapKey=null;mapPool=[...officialMapNames];mapStars=Object.fromEntries(officialMaps.map(x=>[x.name,x.stars]));mapCovers={};customMaps=[];officialPool=document.getElementById("createPool")?.value||"all";officialVersion=null;carModeEnabled=!!document.getElementById("createCarMode")?.checked;timeTrialEnabled=!!document.getElementById("createTimeTrial")?.checked;timeTrial=null;roomState={...snapshot(),status:"waiting"};try{await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState,p_pool:officialPool})}catch(e){if(!/p_pool|function|schema cache/i.test(e.message))throw e;await rpc("create_match_room",{p_code:c,p_token:me.token,p_player_id:me.id,p_state:roomState})}await refreshRoom().catch(()=>{});saveRoomSession();lastPlayersSignature="";lastMapSignature="";renderRoom();renderMapLibrary();$("roomStatus").textContent="等待玩家加入";screen("room");startPolling();toast("雲端房間已建立！代碼："+c)}catch(e){room=null;toast("建立失敗："+e.message)}}
 async function join(){try{
   await (window.MRAuth?.ready||Promise.resolve());
   const c=$("roomCodeInput").value.trim().toUpperCase();if(c.length!==6)return toast("請輸入 6 位房間代碼");
@@ -143,8 +160,11 @@ async function start(){
   if(!players.some(p=>p.team==="A")||!players.some(p=>p.team==="B"))return toast("A、B 隊都需要至少一位玩家");
   if(players.some(p=>!p.team))return toast("請先把所有玩家分配到 A 或 B 隊");
   if(!players.some(p=>p.team==="A"&&p.captain)||!players.some(p=>p.team==="B"&&p.captain))return toast("請先由房主各指定一位 A、B 隊隊長");
-  roomState.status="active";matchPhase="draft";mapPicks=[];scoreMapPicks=[];tiePickTeam=null;raceTimes={};initialMapIndex=0;currentMap=null;resultMapKey=null;
+  roomState.status="active";mapPicks=[];scoreMapPicks=[];tiePickTeam=null;raceTimes={};initialMapIndex=0;currentMap=null;resultMapKey=null;
+  if(timeTrialEnabled){matchPhase="time_trial";timeTrial={map:null,runners:{A:null,B:null},rounds:[],winnerTeam:null};}
+  else{matchPhase="draft";timeTrial=null;}
   renderMapPicker();buildResults();renderScores();screen("match");await pushState();
+  if(matchPhase==="time_trial")toast("計時挑戰賽：請雙方隊長各選一位跑者");
 }
 function starLabel(n){return "★".repeat(Math.max(1,Math.min(7,Number(n)||3)));}
 function sortedMaps(names=mapPool){return [...names].sort((a,b)=>(Number(mapStars[b])||3)-(Number(mapStars[a])||3)||mapPool.indexOf(a)-mapPool.indexOf(b));}
@@ -152,7 +172,7 @@ function sortedMaps(names=mapPool){return [...names].sort((a,b)=>(Number(mapStar
 function renderRoomSettings(){
   const owner=isRoomOwner(); const mp=$("roomMapPanel"); if(mp)mp.style.display=owner?"":"none"; const rp=$("roomRulesPanel"); if(rp)rp.style.display=room?"":"none";
   const threshold=$("overtimeThreshold"); if(threshold) threshold.value=String(overtimeThreshold||6);
-  const hint=$("roomSettingsHint"); if(hint) hint.textContent=owner?"只有房主可以修改本房間設定。修改後會同步給所有成員。":"只有房主可以修改本房間設定。";
+  const tt=$("timeTrialToggle");if(tt){tt.checked=!!timeTrialEnabled;tt.disabled=!owner||roomState?.status==="active";}const hint=$("roomSettingsHint"); if(hint) hint.textContent=owner?"只有房主可以修改本房間設定。修改後會同步給所有成員。":"只有房主可以修改本房間設定。";
 }
 async function saveRoomSettings(){
   if(!isRoomOwner())return toast("只有房主可以修改房間設定");
@@ -202,18 +222,22 @@ function trailingTeam(){
   const fa=bestFinish.A,fb=bestFinish.B;if(fa===null&&fb===null)return tiePickTeam;if(fa===null)return "A";if(fb===null)return "B";if(fa!==fb)return fa>fb?"A":"B";return tiePickTeam;
 }
 function renderMapPicker(){
-  renderMapLibrary();const step=mapPicks.length,next=mapDraftOrder[step];
+  renderMapLibrary();const order=draftOrder();const step=mapPicks.length,next=order[step];
   const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
   const select=$("mapSelect"),previous=select.value;
-  select.innerHTML=[7,6,5,4,3,2,1].map(stars=>{const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)===stars&&!used.includes(m));return names.length?`<optgroup label="${stars} 星賽道 ${starLabel(stars)}">${names.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("")}</optgroup>`:""}).join("");
+  const banStepNow=matchPhase==="draft"&&next&&next.action==="ban"?next:null;
+  window.currentBanStep=banStepNow?{banRange:banStepNow.banRange,relaxed:banRangeRelaxed(banStepNow,used)}:null;
+  select.innerHTML=[7,6,5,4,3,2,1].map(stars=>{const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)===stars&&!used.includes(m)&&banRangeOk(banStepNow,m,used));return names.length?`<optgroup label="${stars} 星賽道 ${starLabel(stars)}">${names.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("")}</optgroup>`:""}).join("");
   if([...select.options].some(o=>o.value===previous))select.value=previous;
   const mine=players.find(p=>p.id===me.id);let turn=null,canChoose=false,showSelect=false;
   if(matchPhase==="draft"){turn=next;canChoose=!!turn&&!!mine&&mine.team===turn.team&&!!mine.captain;showSelect=!!turn;}
   else if(matchPhase==="score_pick"){const t=trailingTeam();turn=t?{team:t,action:"pick",label:`${t} 隊（目前落後方）選圖`}:null;canChoose=!!t&&!!mine&&mine.team===t&&!!mine.captain;showSelect=!!t;}
   let title="",hint="",action="";
-  if(matchPhase==="draft"){
+  if(matchPhase==="time_trial"){
+    title="計時挑戰賽";hint="雙方各派一人跑同一張隨機圖，兩輪取最快成績決定先選圖隊伍；成績不計入總分。";action="計時挑戰進行中";
+  }else if(matchPhase==="draft"){
     title=next?next.label:"開場選圖／Ban 已完成";
-    hint=next?"開場階段：A 選王圖 → B 選王圖 → B Ban → A Ban → B Ban → A Ban。六步完成後，先跑完兩張王圖。":"六步驟完成。接下來依序跑完 A、B 兩隊選出的兩張王圖；兩張都跑完前，不會啟動落後方選圖。";
+    hint=next?`開場階段：${order.map(x=>x.label).join(" → ")}。每隊 Ban 圖一張五星以上、一張五星以下。六步完成後，先跑完兩張王圖。${banStepNow&&banRangeRelaxed(banStepNow,used)?"（本步星級區間已無可用圖，放寬為任意圖）":""}`:"六步驟完成。接下來依序跑完兩隊選出的兩張王圖；兩張都跑完前，不會啟動落後方選圖。";
     action=next?(next.action==="pick"?"選擇王圖":"Ban 禁選地圖"):"開場流程完成";
   }else if(matchPhase==="initial_maps"){
     title=`開場王圖 ${initialMapIndex+1}／2`;hint=`目前地圖：${currentMap||"待同步"}。先完成這兩張王圖的比賽，之後才開始由落後方選圖。`;action="開場王圖進行中";
@@ -229,17 +253,19 @@ function renderMapPicker(){
   select.style.display=showSelect?"":"none";$("mapSelectLabel").style.display=showSelect?"":"none";$("confirmMapPick").style.display=showSelect?"":"none";
   select.disabled=!canChoose||select.options.length===0;$("confirmMapPick").disabled=!canChoose||select.options.length===0;
   $("confirmMapPick").textContent=matchPhase==="score_pick"?"確認落後方選圖":(next?.action==="pick"?"確認選王圖":"確認 Ban 圖");
-  const status=$("mapDraftStatus");status.innerHTML=mapDraftOrder.map((item,i)=>{const x=mapPicks[i];return `<div class="draftstep ${x?"done":""} ${matchPhase==="draft"&&i===step?"current":""}"><span>${i+1}. ${item.label}</span><b>${x?`${esc(x.map)}${x.action==="ban"?" · BAN":""}`:(matchPhase==="draft"&&i===step?"等待操作":"尚未輪到")}</b></div>`}).join("");
+  const status=$("mapDraftStatus");status.innerHTML=order.map((item,i)=>{const x=mapPicks[i];return `<div class="draftstep ${x?"done":""} ${matchPhase==="draft"&&i===step?"current":""}"><span>${i+1}. ${item.label}</span><b>${x?`${esc(x.map)}${x.action==="ban"?" · BAN":""}`:(matchPhase==="draft"&&i===step?"等待操作":"尚未輪到")}</b></div>`}).join("");
   if(matchPhase!=="draft")status.innerHTML+=`<div class="draftstep done"><span>開場王圖 1</span><b>${esc(mapPicks[0]?.map||"未選")}</b></div><div class="draftstep done"><span>開場王圖 2</span><b>${esc(mapPicks[1]?.map||"未選")}</b></div>`;
   scoreMapPicks.forEach((x,i)=>{status.innerHTML+=`<div class="draftstep done"><span>落後方選圖 ${i+1}（${x.team} 隊）</span><b>${esc(x.map)}</b></div>`;});
   const tieControls=$("tieBreakControls");if(tieControls)tieControls.style.display=matchPhase==="score_pick"&&!turn&&isRoomOwner()?"":"none";
   const prompt=$("captainPrompt");if(canChoose){prompt.className="captain-prompt active";prompt.textContent=`隊長提醒：${title}，請從下拉選單操作。提示不會鎖定聊天室或切換畫面。`;}
+  else if(matchPhase==="time_trial"){prompt.className="captain-prompt active";prompt.textContent="計時挑戰賽進行中：隊長選跑者、跑者本人填成績。";}
   else if(matchPhase==="draft"&&next){prompt.className="captain-prompt";prompt.textContent=`目前等待 ${next.label}；聊天室可照常使用。`;}
   else if(matchPhase==="score_pick"){prompt.className="captain-prompt";prompt.textContent=turn?`目前由 ${turn.team} 隊隊長選圖；聊天室可照常使用。`:"總分與最快紀錄皆相同，等待房主指定選圖隊伍；聊天室可照常使用。";}
   else{prompt.className="captain-prompt";prompt.textContent="目前階段不需要隊長操作地圖；聊天室可照常使用。";}
   window.currentMapDraftStep=step;window.currentMapDraftTurn=turn;
   const racing=matchPhase==="initial_maps"||matchPhase==="score_map_active";
-  $("resultInputs").style.display=racing?"":"none";$("submitResults").style.display=racing&&!me.spectator?"":"none";$("submitResults").disabled=!parseTime(document.querySelector("[data-my-time]")?.value||"");$("submitResults").textContent=raceTimes[me.id]!==undefined?"更新我的成績":"提交我的成績";
+  $("resultInputs").style.display=racing?"":"none";$("submitResults").style.display=racing&&!me.spectator?"":"none";$("submitResults").disabled=!myResultReady();$("submitResults").textContent=raceTimes[me.id]!==undefined?"更新我的成績":"提交我的成績";
+  renderTimeTrial();
   if(racing)$("matchRound").textContent=round<=7?`第 ${round} 回合 · ${currentMap||"地圖待定"}`:`加時第 ${round-7} 回合 · ${currentMap||"地圖待定"}`;
 }
 function buildResults(preserve=true){ if(window.MRCentral)window.MRCentral.onRender();
@@ -250,23 +276,106 @@ function buildResults(preserve=true){ if(window.MRCentral)window.MRCentral.onRen
   const rows=players.map(p=>{
     const submitted=raceTimes[p.id];
     const isMine=p.id===me.id;
-    const status=submitted!==undefined?`已提交：${formatTime(submitted)}`:"尚未提交";
-    return `<div class="resultrow"><label>${esc(p.name)} (${p.team||"未分隊"})<small class="muted">${status}</small>${isMine?`<input data-my-time type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="分:秒:毫秒，例如 01:23:456" value="${submitted!==undefined?formatTime(submitted):esc(previous)}">`:""}</label></div>`;
+    const status=submitted===undefined?"尚未提交":(Number(submitted)<0?"已提交：未完成":`已提交：${formatTime(submitted)}`);
+    return `<div class="resultrow"><label>${esc(p.name)} (${p.team||"未分隊"})<small class="muted">${status}</small>${isMine?`<input data-my-time type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="分:秒:百分秒，例如 01:23:45" value="${submitted!==undefined&&Number(submitted)>=0?formatTime(submitted):esc(previous)}"><label class="checkrow dnfrow"><input type="checkbox" data-my-dnf ${Number(submitted)<0?"checked":""}> 未完成（本回合 0 分）</label>`:""}</label></div>`;
   }).join("");
   $("resultInputs").innerHTML=rows;
   const count=Object.keys(raceTimes).length;$("roundState").textContent=`已提交 ${count}/${players.length} 人`;
-  const input=document.querySelector('[data-my-time]');
-  if(input)input.addEventListener("input",()=>{ $("submitResults").disabled=!parseTime(input.value); });
-  $("submitResults").disabled=!input||!parseTime(input.value);
+  const input=document.querySelector('[data-my-time]'),dnf=document.querySelector('[data-my-dnf]');
+  const syncDnf=()=>{if(input&&dnf)input.disabled=dnf.checked;$("submitResults").disabled=!myResultReady();};
+  if(input)input.addEventListener("input",syncDnf);
+  if(dnf)dnf.addEventListener("change",syncDnf);
+  syncDnf();
   $("submitResults").textContent=raceTimes[me.id]!==undefined?"更新我的成績":"提交我的成績";
 }
-function parseTime(s){let normalized=String(s||"").trim().replace(/[：；;]/g,":");let m=normalized.match(/^(\d{1,2}):([0-5]?\d):(\d{1,3})$/);if(!m)return null;return (+m[1])*60000+(+m[2])*1000+(+(m[3].padStart(3,"0")))}
-function formatTime(ms){ms=Number(ms)||0;const min=Math.floor(ms/60000),sec=Math.floor(ms%60000/1000),milli=ms%1000;return `${String(min).padStart(2,"0")}:${String(sec).padStart(2,"0")}:${String(milli).padStart(3,"0")}`}
+/* 1.2.8 成績格式：分:秒:百分秒（01:00:00），相容舊三位毫秒 */
+function parseTime(s){let normalized=String(s||"").trim().replace(/[：；;.]/g,":");let m=normalized.match(/^(\d{1,2}):([0-5]?\d):(\d{1,3})$/);if(!m)return null;const frac=m[3].length===3?+m[3]:(+m[3].padEnd(2,"0"))*10;return (+m[1])*60000+(+m[2])*1000+frac}
+function formatTime(ms){ms=Math.max(0,Number(ms)||0);const min=Math.floor(ms/60000),sec=Math.floor(ms%60000/1000),centi=Math.floor(ms%1000/10);return `${String(min).padStart(2,"0")}:${String(sec).padStart(2,"0")}:${String(centi).padStart(2,"0")}`}
+function myResultReady(){const dnf=document.querySelector("[data-my-dnf]");if(dnf&&dnf.checked)return true;return !!parseTime(document.querySelector("[data-my-time]")?.value||"")}
+
+/* ---------- 1.2.8 計時挑戰賽 ---------- */
+function ttBest(team){const vals=(timeTrial?.rounds||[]).map(r=>r[team]).filter(v=>v!==null&&v!==undefined);return vals.length?Math.min(...vals):null}
+function ttDecide(){
+  const done=(timeTrial.rounds||[]).filter(r=>r.A!==null&&r.A!==undefined&&r.B!==null&&r.B!==undefined);
+  if(done.length<2)return null;
+  const ba=Math.min(...done.map(r=>r.A)),bb=Math.min(...done.map(r=>r.B));
+  if(ba===bb)return "tie";
+  return ba<bb?"A":"B";
+}
+function ttName(id){return players.find(p=>p.id===id)?.name||"—"}
+let lastTtSig="";
+function renderTimeTrial(){
+  const panel=$("timeTrialPanel");if(!panel)return;
+  const show=matchPhase==="time_trial"&&timeTrial;
+  panel.style.display=show?"":"none";
+  if(!show){lastTtSig="";return}
+  const tt=timeTrial,mine=players.find(p=>p.id===me.id);
+  const sig=JSON.stringify([tt,players.map(p=>[p.id,p.name,p.team,p.captain]),me.id,me.spectator]);
+  if(sig===lastTtSig)return;
+  const prevInput=panel.querySelector("[data-tt-time]")?.value||"";
+  lastTtSig=sig;
+  const curRound=(tt.rounds||[]).length;
+  const cur=tt.rounds[curRound-1];
+  const roundDone=cur&&cur.A!==null&&cur.A!==undefined&&cur.B!==null&&cur.B!==undefined;
+  let html=`<h3>⏱ 計時挑戰賽</h3>`;
+  html+=tt.map?`<p class="muted">隨機圖：<b class="tt-map">${esc(tt.map)}</b>（${starLabel(mapStars[tt.map])}）· 兩位跑者跑同一張圖，成績不計分</p>`
+    :`<p class="muted">雙方隊長各選一位跑者（選定後不能換），兩隊都選好後隨機抽圖。</p>`;
+  for(const team of ["A","B"]){
+    const rid=tt.runners?.[team];
+    html+=`<div class="scoreline"><span>${team} 隊跑者</span><b>${rid?esc(ttName(rid)):"尚未選定"}</b></div>`;
+    if(!rid&&mine&&mine.team===team&&mine.captain&&!me.spectator){
+      const opts=players.filter(p=>p.team===team).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.id===me.id?"（自己）":""}</option>`).join("");
+      html+=`<div class="joinrow"><select data-tt-runner="${team}">${opts}</select><button class="secondary" data-tt-pick="${team}">確認跑者</button></div>`;
+    }
+  }
+  if(tt.map){
+    (tt.rounds||[]).forEach((r,i)=>{
+      html+=`<div class="scoreline"><span>第 ${i+1} 輪</span><b>A ${r.A!==null&&r.A!==undefined?formatTime(r.A):"待填"} · B ${r.B!==null&&r.B!==undefined?formatTime(r.B):"待填"}</b></div>`;
+    });
+    const ba=ttBest("A"),bb=ttBest("B");
+    if(ba!==null&&bb!==null)html+=`<p class="muted">目前最快：A ${formatTime(ba)} · B ${formatTime(bb)}${ba===bb?"（同秒）":`，${ba<bb?"A":"B"} 隊領先`}</p>`;
+    const myTeam=mine&&tt.runners&&tt.runners[mine.team]===me.id?mine.team:null;
+    if(myTeam&&cur&&!roundDone&&(cur[myTeam]===null||cur[myTeam]===undefined)){
+      html+=`<label>第 ${curRound} 輪我的成績（分:秒:百分秒）</label><div class="joinrow"><input data-tt-time type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="例如 01:23:45" value="${esc(prevInput)}"><button class="secondary" data-tt-submit>提交</button></div>`;
+    }else if(myTeam&&cur&&!roundDone){
+      html+=`<p class="muted">本輪成績已提交，等待對方跑者。</p>`;
+    }
+  }
+  panel.innerHTML=html;
+  panel.querySelectorAll("[data-tt-pick]").forEach(b=>b.onclick=async()=>{
+    const team=b.dataset.ttPick,sel=panel.querySelector(`[data-tt-runner="${team}"]`);
+    if(!sel||!sel.value)return toast("請選擇跑者");
+    if(timeTrial.runners[team])return toast("跑者已鎖定，不能更換");
+    timeTrial.runners[team]=sel.value;
+    if(timeTrial.runners.A&&timeTrial.runners.B&&!timeTrial.map){
+      timeTrial.map=mapPool[Math.floor(Math.random()*mapPool.length)];
+      timeTrial.rounds=[{A:null,B:null}];
+      toast(`隨機圖：${timeTrial.map}，開始第 1 輪`);
+    }
+    lastTtSig="";renderTimeTrial();await pushState();
+  });
+  const submitBtn=panel.querySelector("[data-tt-submit]");
+  if(submitBtn)submitBtn.onclick=async()=>{
+    const ms=parseTime(panel.querySelector("[data-tt-time]")?.value||"");
+    if(ms===null)return toast("請輸入有效時間，格式：分:秒:百分秒，例如 01:23:45");
+    const team=mine.team,round=timeTrial.rounds[timeTrial.rounds.length-1];
+    if(!round||round[team]!==null&&round[team]!==undefined)return toast("本輪已提交");
+    round[team]=ms;
+    if(round.A!==null&&round.A!==undefined&&round.B!==null&&round.B!==undefined){
+      const decision=ttDecide();
+      if(decision==="tie"){timeTrial.rounds.push({A:null,B:null});toast("兩隊最快成績完全同秒，再加一輪！");}
+      else if(decision){timeTrial.winnerTeam=decision;matchPhase="draft";toast(`${decision} 隊計時挑戰獲勝，先選圖！`);}
+      else{timeTrial.rounds.push({A:null,B:null});toast("第 1 輪完成，開始第 2 輪");}
+    }else toast("成績已提交，等待對方跑者");
+    lastTtSig="";renderTimeTrial();renderMapPicker();await pushState();
+  };
+}
 async function submit(){
   if(!room)return toast("尚未加入房間");
   if(!["initial_maps","score_map_active"].includes(matchPhase))return toast("目前不是可提交成績的比賽階段");
-  const input=document.querySelector('[data-my-time]'),timeMs=parseTime(input?.value||"");
-  if(timeMs===null)return toast("請輸入有效時間，格式：分:秒:毫秒");
+  const dnf=document.querySelector('[data-my-dnf]');
+  const input=document.querySelector('[data-my-time]'),timeMs=dnf&&dnf.checked?-1:parseTime(input?.value||"");
+  if(timeMs===null)return toast("請輸入有效時間，格式：分:秒:百分秒，例如 01:23:45，或勾選未完成");
   $("submitResults").disabled=true;
   try{
     const s=await rpc("submit_match_result",{p_code:room.code,p_token:me.token,p_time_ms:timeMs});
@@ -308,9 +417,11 @@ function renderScores(){$("scoreA").textContent=teamTotal("A");$("scoreB").textC
 $("createRoom").onclick=create;$("joinRoom").onclick=join;$("joinA").onclick=()=>team("A");$("joinB").onclick=()=>team("B");$("startMatch").onclick=start;$("submitResults").onclick=submit;$("confirmMapPick").onclick=async()=>{
   const mine=players.find(p=>p.id===me.id),chosen=$("mapSelect").value;if(!mine||!chosen)return toast("請選擇有效地圖");
   if(matchPhase==="draft"){
-    const step=mapPicks.length,next=mapDraftOrder[step];if(!next||step>=mapDraftOrder.length)return toast("開場選圖／Ban 流程已完成");
+    const order=draftOrder(),step=mapPicks.length,next=order[step];if(!next||step>=order.length)return toast("開場選圖／Ban 流程已完成");
     if(mine.team!==next.team||!mine.captain)return toast("目前不是你隊伍的操作回合");
-    if(!mapPool.includes(chosen)||[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)].includes(chosen))return toast("請選擇尚未使用的有效地圖");
+    const usedMaps=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
+    if(!mapPool.includes(chosen)||usedMaps.includes(chosen))return toast("請選擇尚未使用的有效地圖");
+    if(!banRangeOk(next,chosen,usedMaps))return toast(next.banRange==="high"?"這一步 Ban 圖必須選五星以上的圖":"這一步 Ban 圖必須選五星以下的圖（不含五星）");
     mapPicks.push({round:step+1,team:next.team,action:next.action,map:chosen,playerId:me.id,at:Date.now(),stage:"opening"});
     if(mapPicks.length===6){matchPhase="initial_maps";initialMapIndex=0;currentMap=mapPicks[0].map;buildResults(false);}
     renderMapPicker();renderChat();
@@ -338,6 +449,20 @@ $("saveConfig").onclick=()=>{const u=$("supabaseUrl").value.trim().replace(/\/re
 $("supabaseUrl").value=localStorage.getItem("mr_url")||DEFAULT_URL;$("supabaseKey").value=localStorage.getItem("mr_key")||DEFAULT_KEY;
 $("redeemAdmin").onclick=redeemAdmin;
 $("saveRoomSettings")?.addEventListener("click",saveRoomSettings);
+$("timeTrialToggle")?.addEventListener("change",async e=>{
+  if(!isRoomOwner()){e.target.checked=!!timeTrialEnabled;return toast("只有房主可以修改計時挑戰賽")}
+  if(roomState?.status==="active"){e.target.checked=!!timeTrialEnabled;return toast("比賽開始後不能修改計時挑戰賽")}
+  timeTrialEnabled=e.target.checked;await pushState();toast(timeTrialEnabled?"已開啟計時挑戰賽":"已關閉計時挑戰賽");
+});
+/* 液態玻璃開關：localStorage 記憶，預設開啟 */
+(function(){
+  const apply=on=>{document.body.classList.toggle("no-glass",!on);const t=$("glassToggle");if(t)t.checked=on;};
+  apply(localStorage.getItem("mr_glass")!=="off");
+  $("glassToggle")?.addEventListener("change",e=>{
+    localStorage.setItem("mr_glass",e.target.checked?"on":"off");apply(e.target.checked);
+    toast(e.target.checked?"已開啟液態玻璃效果":"已關閉液態玻璃效果");
+  });
+})();
 $("addMapName").onclick=addMapName;
 $("loadMapPreset").onclick=loadMapPreset;
 async function redeemAdmin(){

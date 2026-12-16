@@ -41,3 +41,79 @@
 .admin-row-main{flex:1;min-width:140px;display:flex;flex-direction:column}
 .admin-row label{display:flex;align-items:center;gap:4px;font-size:14px}
 .admin-row label input{width:auto}
+
+/* ===== 1.2.8 液態玻璃 Liquid Glass ===== */
+:root{--glass:rgba(24,34,54,.55);--glass-strong:rgba(30,42,66,.72);--glass-line:rgba(255,255,255,.16);--glass-hi:rgba(255,255,255,.28)}
+body{background:
+ radial-gradient(600px 420px at 12% -6%,rgba(91,140,255,.42),transparent 62%),
+ radial-gradient(560px 420px at 96% 8%,rgba(56,198,217,.30),transparent 62%),
+ radial-gradient(700px 520px at 50% 112%,rgba(150,90,255,.28),transparent 65%),
+ linear-gradient(165deg,#0a1020,#0c1426 55%,#0a0f1e);
+ background-attachment:fixed;min-height:100vh}
+header{background:rgba(12,17,29,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--glass-line)}
+.mark{box-shadow:inset 0 1px 0 var(--glass-hi),0 6px 18px rgba(80,140,255,.45)}
+.panel,.scoreboard,.notice,.team{
+ background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(255,255,255,.06)),var(--glass);
+ -webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%);
+ border:1px solid var(--glass-line);border-radius:22px;
+ box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 rgba(255,255,255,.05),0 18px 40px rgba(0,0,0,.38)}
+.scoreboard{background:linear-gradient(120deg,rgba(91,140,255,.30),rgba(150,90,255,.22)),var(--glass-strong)}
+.scoreboard strong{text-shadow:0 2px 14px rgba(120,170,255,.55)}
+input,select,textarea{background:rgba(10,16,28,.55);border:1px solid rgba(255,255,255,.18);border-radius:14px;
+ -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{border-color:rgba(130,180,255,.85);box-shadow:0 0 0 3px rgba(91,140,255,.28)}
+button{border-radius:14px;transition:transform .14s ease,box-shadow .18s ease,background .18s ease,opacity .15s}
+button:active{transform:scale(.965)}
+.primary{background:linear-gradient(120deg,rgba(110,160,255,.95),rgba(70,130,240,.88));border:1px solid rgba(255,255,255,.35);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 26px rgba(70,125,245,.42)}
+.secondary,.teamadd,.chat-tabs button{background:rgba(255,255,255,.10);border:1px solid var(--glass-line);color:#e8f0fd;
+ -webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+button:disabled{opacity:.45;transform:none}
+.pill{background:rgba(120,170,255,.20);border:1px solid rgba(150,195,255,.35);color:#cfe2ff}
+.draftstep,.map-library-item{background:rgba(255,255,255,.06);border:1px solid var(--glass-line);border-radius:14px}
+.draftstep.done{background:rgba(60,200,150,.14);border-color:rgba(90,220,170,.4)}
+.draftstep.current{background:rgba(91,140,255,.22);border-color:rgba(140,185,255,.65);box-shadow:0 0 0 3px rgba(91,140,255,.18)}
+.captain-prompt{background:rgba(255,255,255,.07);border:1px solid var(--glass-line);border-radius:14px}
+.captain-prompt.active{background:rgba(91,140,255,.20);border-color:rgba(140,185,255,.6)}
+.chatmessages{background:rgba(8,13,24,.5);border:1px solid rgba(255,255,255,.10);border-radius:14px}
+.toast{background:rgba(238,244,255,.88);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+ box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.map-card{border-radius:16px;transition:transform .16s ease}
+.map-card:not(:disabled):active{transform:scale(.97)}
+.map-cover{border-radius:14px;border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.35)}
+.map-card.selected{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.35)}
+.car-tabs button{background:rgba(255,255,255,.10);border:1px solid var(--glass-line);color:#e8f0fd}
+.car-tabs button.active{background:linear-gradient(120deg,#ffd75e,#f5b942);color:#241a02;border-color:rgba(255,255,255,.5)}
+.car-item{background:rgba(255,255,255,.08);border:1px solid var(--glass-line);color:#eef4ff;border-radius:14px}
+.car-item.selected{outline:2px solid #f5c542;background:rgba(245,197,66,.16)}
+.admin-row{border-bottom:1px solid rgba(255,255,255,.10)}
+#timeTrialPanel{margin:12px 0;padding:14px;border-radius:18px;background:linear-gradient(140deg,rgba(56,198,217,.18),rgba(91,140,255,.12)),var(--glass);
+ border:1px solid rgba(120,210,235,.4);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.tt-map{color:#9fe6f5}
+.dnfrow{margin-top:8px;color:#ffb3ba}
+@keyframes glassIn{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+.screen.active .panel,.screen.active .scoreboard,.screen.active .hero{animation:glassIn .45s cubic-bezier(.22,.9,.3,1) both}
+.screen.active .panel:nth-of-type(2){animation-delay:.05s}
+.screen.active .panel:nth-of-type(3){animation-delay:.1s}
+.live i{box-shadow:0 0 10px #69dfb0}
+/* 關閉液態玻璃：實色面板、無模糊無動畫 */
+body.no-glass{background:var(--bg)}
+body.no-glass header{background:#0c111d;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.no-glass .panel,body.no-glass .scoreboard,body.no-glass .notice,body.no-glass .team{background:linear-gradient(145deg,#182337,#131c2a);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 12px 30px #0002}
+body.no-glass input,body.no-glass select,body.no-glass textarea{background:#0d1522;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.no-glass .secondary,body.no-glass .teamadd,body.no-glass .chat-tabs button,body.no-glass .car-tabs button{background:#26364d;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.no-glass .car-item{background:#1b2740}
+body.no-glass .draftstep,body.no-glass .map-library-item{background:#101a29}
+body.no-glass .draftstep.done{background:#12271f}
+body.no-glass .draftstep.current{background:#192a45}
+body.no-glass .captain-prompt{background:#182337}
+body.no-glass .chatmessages{background:#0d1522}
+body.no-glass #timeTrialPanel{background:#14202f}
+body.no-glass .toast{background:#eaf1ff;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.no-glass .screen.active .panel,body.no-glass .screen.active .scoreboard,body.no-glass .screen.active .hero{animation:none}
+@media(prefers-reduced-motion:reduce){
+ .screen.active .panel,.screen.active .scoreboard,.screen.active .hero{animation:none}
+ button,.map-card{transition:none}
+ button:active,.map-card:not(:disabled):active{transform:none}
+}
