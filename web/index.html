@@ -114,8 +114,29 @@
      Android WebView 以 file:// 載入 assets 時自動跳過。 -->
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  // 新版 SW 接管（controllerchange）時自動 reload 一次拿到新版檔案；
+  // 用旗標防止無限 reload。首次安裝沒有舊 controller，不 reload。
+  var mrSwHadController = !!navigator.serviceWorker.controller;
+  var mrSwReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!mrSwHadController || mrSwReloading) return;
+    mrSwReloading = true;
+    location.reload();
+  });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function (err) {
+    navigator.serviceWorker.register('sw.js').then(function (registration) {
+      // 主動檢查新版，不等瀏覽器自己的更新排程。
+      registration.update().catch(function () {});
+      // 每小時檢查一次；回到前景也檢查一次。
+      setInterval(function () {
+        registration.update().catch(function () {});
+      }, 60 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          registration.update().catch(function () {});
+        }
+      });
+    }).catch(function (err) {
       console.warn('Service Worker 註冊失敗：', err);
     });
   });

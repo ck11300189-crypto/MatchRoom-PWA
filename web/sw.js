@@ -1,16 +1,21 @@
 /* MatchRoom Service Worker
  *
- * 改版時只要把 CACHE_VERSION 往上加（例如 'v2'），
- * activate 階段就會清掉舊版 cache，讓新版 app shell 生效。
+ * ⚠️ 改版必做：每次發布新版，必須同步把 CACHE_VERSION 改成新版號
+ *    （與 app/build.gradle versionName、central.js APP_VERSION 一致）。
+ *    忘了改的話，舊 cache 不會被清，使用者網頁版會一直停在舊版。
+ *    activate 階段會清掉舊版 cache，讓新版 app shell 生效。
  *
  * 策略：
  * - API / RPC（supabase.co、/rest/、/auth/）：完全不快取，一律走網路。
- * - 導航（HTML）：network-first，離線時退回快取的 index.html。
- * - 同源靜態檔：stale-while-revalidate（先給快取，背景更新）。
+ * - App shell（index.html、app.js、auth.js、central.js、style.css）
+ *   與導航：network-first——有網路一定拿最新版並更新快取，
+ *   離線才退回快取。避免 stale-while-revalidate 先給舊版、
+ *   使用者老是收不到更新。
+ * - 圖示 / manifest：stale-while-revalidate（不常變，先給快取背景更新）。
  */
 'use strict';
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = '1.3.0';
 const CACHE_NAME = 'matchroom-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -25,6 +30,15 @@ const APP_SHELL = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
+];
+
+// 這些檔案一有新版就要立刻生效，走 network-first。
+const NETWORK_FIRST_FILES = [
+  'index.html',
+  'app.js',
+  'auth.js',
+  'central.js',
+  'style.css',
 ];
 
 self.addEventListener('install', (event) => {
@@ -63,6 +77,34 @@ function isApiRequest(url) {
   );
 }
 
+function isNetworkFirst(url) {
+  const file = url.pathname.split('/').pop();
+  return NETWORK_FIRST_FILES.includes(file);
+}
+
+// network-first：先抓網路最新版並更新快取，失敗（離線）才退回快取。
+function networkFirst(event, cacheKey) {
+  const { request } = event;
+  return fetch(request)
+    .then((response) => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        caches
+          .open(CACHE_NAME)
+          .then((cache) => cache.put(cacheKey || request, copy));
+      }
+      return response;
+    })
+    .catch(() =>
+      caches
+        .match(cacheKey || request, { ignoreSearch: true })
+        .then(
+          (cached) =>
+            cached || caches.match('./index.html', { ignoreSearch: true })
+        )
+    );
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
@@ -87,23 +129,17 @@ self.addEventListener('fetch', (event) => {
 
   // 導航：network-first，離線時用快取的 index.html 當 app shell。
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match('./index.html', { ignoreSearch: true })
-            .then((cached) => cached || caches.match('./', { ignoreSearch: true }))
-        )
-    );
+    event.respondWith(networkFirst(event, './index.html'));
     return;
   }
 
-  // 靜態檔：stale-while-revalidate。
+  // App shell 核心檔案：network-first，有網路一定拿最新版。
+  if (isNetworkFirst(url)) {
+    event.respondWith(networkFirst(event));
+    return;
+  }
+
+  // 圖示 / manifest 等不常變的靜態檔：stale-while-revalidate。
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const cached = await cache.match(request, { ignoreSearch: true });
