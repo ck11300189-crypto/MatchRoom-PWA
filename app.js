@@ -91,6 +91,8 @@ function applyState(s){
   if(playersChanged||!lastPlayersSignature){renderRoom();lastPlayersSignature=JSON.stringify(players);}
   renderScores();
   if(mapsChanged||!lastMapSignature){renderMapLibrary();lastMapSignature=JSON.stringify([mapPool,mapStars]);}
+  if(chatChanged||!lastChatSignature){renderChat();lastChatSignature=JSON.stringify(chat);}
+  if(window.MRFeatures)MRFeatures.onState(s);
   if(s.status==="active"||s.status==="finished"){
     $("roomStatus").textContent=s.status==="active"?"比賽進行中":"比賽已結束";
     if(s.status==="finished"){
@@ -101,7 +103,6 @@ function applyState(s){
     const resultSig=JSON.stringify([currentMap,round,players.map(p=>[p.id,p.name,p.team]),raceTimes]);
     if(resultSig!==lastResultsSignature){if(s.status==="active"&&["initial_maps","score_map_active","three_map_active"].includes(matchPhase))buildResults(true);if(s.status==="active"&&matchPhase==="time_trial")renderTimeTrial();lastResultsSignature=resultSig;}
     if(uiChanged||mapsChanged)renderMapPicker();
-    if(window.MRFeatures)MRFeatures.onState(s);
     if(s.status==="finished"){
       const winner=s.winner||null;
       $("roundState").textContent=winner?`${winner} 隊獲勝`:"平手";
@@ -111,8 +112,10 @@ function applyState(s){
   }
 }
 async function pushState(){if(!room||!me.token||syncing)return;syncing=true;try{const s=snapshot();await rpc("update_match_room",{p_code:room.code,p_token:me.token,p_state:s});roomState=s;lastRemoteAt=Number(s.updatedAt||Date.now())}catch(e){toast("同步失敗："+e.message)}finally{syncing=false}}
-async function refreshRoom(){if(!room||!me.token||syncing||refreshing)return;refreshing=true;try{const s=await rpc("get_match_room",{p_code:room.code,p_token:me.token});if(s&&(!s.updatedAt||Number(s.updatedAt)>=lastRemoteAt)){applyState(s)}}catch(e){if(/無法存取此房間|你已不在此房間/.test(e.message)){clearLocalRoom(true);toast("你的房間連線已失效，請重新加入或確認是否被房主移出");}else{console.warn("房間同步暫時失敗，保留目前畫面：",e.message);const n=$("roomStatus");if(n)n.dataset.connection="暫時離線";}}finally{refreshing=false}}
-function startPolling(){stopPolling();refreshRoom();pollHandle=setInterval(refreshRoom,3000)}
+async function refreshRoom(){if(!room||!me.token||syncing||refreshing)return;refreshing=true;try{const s=await rpc("get_match_room",{p_code:room.code,p_token:me.token});if(s)applyState(s)}catch(e){if(/無法存取此房間|你已不在此房間/.test(e.message)){clearLocalRoom(true);toast("你的房間連線已失效，請重新加入或確認是否被房主移出");}else{console.warn("房間同步暫時失敗，保留目前畫面：",e.message);const n=$("roomStatus");if(n)n.dataset.connection="暫時離線";}}finally{refreshing=false}}
+function startPolling(){stopPolling();refreshRoom();pollHandle=setInterval(refreshRoom,1500)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshRoom()});
+window.addEventListener("focus",()=>refreshRoom());
 function stopPolling(){if(pollHandle){clearInterval(pollHandle);pollHandle=null}}
 function isRoomOwner(){return !!players.find(p=>p.id===me.id)?.owner;}
 function renderRoom(){
@@ -529,7 +532,7 @@ function renderChat(){
   const el=$("chatMessages");el.scrollTop=el.scrollHeight;
 }
 if($("chatScopeBtn"))$("chatScopeBtn").onclick=()=>{chatScope=chatScope==="all"?"team":"all";$("chatScopeBtn").textContent=chatScope==="all"?"全":"隊";toast(chatScope==="all"?"發送給所有人":"只發送給自己隊伍")};
-$("sendChat").onclick=async()=>{if(me.spectator||!me.team)return toast("觀眾不能發送聊天訊息");let v=$("chatInput").value.trim();if(!v)return;chat.push({scope:chatScope,team:me.team,name:me.name,text:v,at:Date.now(),playerId:me.id});$("chatInput").value="";renderChat();await pushState()};
+$("sendChat").onclick=async()=>{if(me.spectator||!me.team)return toast("觀眾不能發送聊天訊息");let v=$("chatInput").value.trim();if(!v)return;chat.push({scope:chatScope,team:me.team,name:me.name,text:v,at:Date.now(),playerId:me.id});$("chatInput").value="";renderChat();await pushState();refreshRoom()};
 $("chatInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")$("sendChat").click()});
 const notice=$("connectionNotice");if(notice)notice.textContent="Supabase 雲端連線已預設；建立房間後可分享 6 位代碼給其他裝置。";
 resumeLastRoom();
