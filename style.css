@@ -199,3 +199,5 @@ body.no-glass .screen.active .panel,body.no-glass .screen.active .scoreboard,bod
 .detect-row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .detect-row select,.detect-row input{flex:1;min-width:110px}
 details ol{padding-left:20px;line-height:1.7}
+
+.result-actions{flex-wrap:wrap}.result-actions button{flex:1 1 150px;min-width:0;white-space:normal}
