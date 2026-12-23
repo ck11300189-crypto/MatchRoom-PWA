@@ -36,7 +36,7 @@ function systemNotify(title,body){
   if(r!==undefined) return;
   try{
     if(window.Notification && Notification.permission==='granted'){
-      new Notification(title,{body});
+      new Notification(title,{body,tag:'matchroom-race',renotify:true});
     }
   }catch(e){}
 }
