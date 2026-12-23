@@ -1,1 +1,1 @@
-{"version": "1.4.2", "changelog": "修好 App 更新檢查一直顯示已是最新；含 1.4.1 修復：開麥別人聽得到、自動偵測改後台自動辨識送出自己的成績、聊天訊息即時出現、通知不再被舊通知壓住、超過 2 天的舊房間自動清理。", "downloadUrl": "https://drive.google.com/drive/folders/1Dpa8_YUdoRDEzfGulnI118qHOlQY3QY4"}
+{"version": "1.4.3", "changelog": "修好更新下載連結：在 App 裡點下載會直接跳手機預設瀏覽器下載，不再卡在內建預覽頁按不動。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.3/MatchRoom-v1.4.3.apk"}

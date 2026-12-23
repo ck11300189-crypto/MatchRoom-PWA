@@ -21,6 +21,8 @@ FILES=(
 # 中央地圖／選車等增量模組（存在才同步，不存在不報錯）。
 OPTIONAL_FILES=(
   central.js
+  features.js
+  i18n.js
 )
 
 # 先確認來源齊全，缺檔就停下來，不要同步到一半。

@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.4.2";
+const APP_VERSION="1.4.3";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -251,8 +251,10 @@ async function checkUpdate(){
     const info=await r.json();const tag=String(info.version||"").replace(/^v/,"");
     const newer=tag&&tag.localeCompare(APP_VERSION,undefined,{numeric:true})>0;
     const url=info.downloadUrl||"https://drive.google.com/drive/folders/1Dpa8_YUdoRDEzfGulnI118qHOlQY3QY4";
-    el.innerHTML=newer?`目前版本 v${APP_VERSION}，有新版 v${escHtml(tag)}。<br>更新內容：${escHtml(info.changelog||"")}<br><a href="${escHtml(url)}" target="_blank" rel="noopener">前往下載新版 APK</a>`
+    el.innerHTML=newer?`目前版本 v${APP_VERSION}，有新版 v${escHtml(tag)}。<br>更新內容：${escHtml(info.changelog||"")}<br><a href="${escHtml(url)}" target="_blank" rel="noopener" id="updateDownloadLink">前往下載新版 APK</a>`
       :`目前版本 v${APP_VERSION}，已是最新。`;
+    const dl=$("updateDownloadLink");
+    if(dl)dl.onclick=e=>{if(window.AndroidAuth&&AndroidAuth.openUrl){e.preventDefault();AndroidAuth.openUrl(url);}};
   }catch(e){el.textContent=`目前版本 v${APP_VERSION}（更新檢查暫時無法連線）`}
 }
 

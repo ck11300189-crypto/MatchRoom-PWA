@@ -46,6 +46,16 @@ class MainActivity : Activity() {
         web.settings.allowFileAccess = true
         web.settings.allowContentAccess = true
         web.webViewClient = object : WebViewClient() {
+            // 外部連結（更新下載、Drive 等）一律跳手機預設瀏覽器，
+            // 不要在 WebView 內開（Drive 預覽頁的下載按鈕在 WebView 內點不動）。
+            override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return false
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    openExternal(url)
+                    return true
+                }
+                return false
+            }
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 dispatchPendingAuth()
@@ -125,14 +135,19 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openExternal(url: String) {
+        runOnUiThread {
+            try {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                intent.addCategory(Intent.CATEGORY_BROWSABLE)
+                startActivity(intent)
+            } catch (_: Exception) { }
+        }
+    }
+
     inner class AndroidAuthBridge {
         @JavascriptInterface
-        fun openUrl(url: String) {
-            runOnUiThread {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                catch (_: Exception) { }
-            }
-        }
+        fun openUrl(url: String) = openExternal(url)
         @JavascriptInterface
         fun consumePendingCallback(): String = ""
     }
