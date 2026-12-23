@@ -61,7 +61,7 @@
 <div id="timeTrialPanel" style="display:none"></div>
 <div id="carPanel" style="display:none"><h3>選車</h3><p class="muted" id="carStatus"></p><div id="carClassTabs" class="car-tabs"></div><div id="carList" class="car-list"></div><div id="carRevealed"></div><small class="muted">同一輛車在一次比賽流程只能用一次（每個人分開算），加賽刷新。</small></div>
 <div id="resultInputs"></div>
-<div class="joinrow" style="margin-top:8px"><button class="secondary" id="undoRoundBtn" style="display:none">↩ 回上一步（改上一回合成績）</button><button class="secondary" id="autoDetectBtn" style="display:none">自動偵測成績</button></div>
+<div class="joinrow result-actions" style="margin-top:8px"><button class="secondary" id="undoRoundBtn" style="display:none">↩ 回上一步（改上一回合成績）</button><button class="secondary" id="autoDetectBtn" style="display:none">自動偵測成績</button></div>
 <button class="primary" id="submitResults">提交我的成績</button>
 </div>
 <div class="panel"><h2>總比分</h2><div id="spectatorMatchHint" class="muted"></div><div id="scoreTable"></div></div>
@@ -72,7 +72,7 @@
 <div class="pagehead"><button class="back" id="settingsBack">←</button><h2>設定</h2></div>
 <div class="panel"><h3>語言</h3><label>介面語言</label><select id="langSelect"><option value="auto">跟隨系統</option><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">简体中文</option><option value="vi">Tiếng Việt</option></select></div>
 <div class="panel"><h3>通知</h3><label class="checkrow"><input type="checkbox" id="notifyToggle" checked> 系統通知（輪到選圖／開打播報）</label><label class="checkrow"><input type="checkbox" id="ttsToggle" checked> 語音播報（TTS）</label><button class="secondary" id="notifyPermBtn">允許通知權限</button><p class="muted" id="notifyHint"></p></div>
-<div class="panel"><h3>自動偵測成績（Android）</h3><label class="checkrow"><input type="checkbox" id="autoDetectToggle"> 開啟自動偵測（預設手動輸入）</label><p class="muted">開啟後截圖遊戲結算畫面辨識成績，確認後填入。網頁版不支援，請用 Android 版。</p>
+<div class="panel"><h3>自動偵測成績（Android）</h3><label class="checkrow"><input type="checkbox" id="autoDetectToggle"> 開啟自動偵測（預設手動輸入）</label><label class="checkrow"><input type="checkbox" id="autoSubmitToggle" checked> 偵測到成績自動送出（不用切回來確認）</label><p class="muted">開啟後，比賽進行中 MatchRoom 會在後台自動截圖辨識結算畫面，偵測到就自動填入送出並跳通知，你不用切回來按按鈕。關閉「自動送出」則先跳通知，點開確認後才填入。網頁版不支援，請用 Android 版。</p>
 <label>遊戲暱稱（辨識自己那列用，與房間暱稱不同時填）</label><input id="gameNickname" maxlength="24" placeholder="例如 Ym.CTY"><label>偵測方式</label><select id="detectMethod"><option value="adb">無線偵錯（ADB 配對）</option><option value="shizuku">Shizuku 授權</option></select>
 <details><summary>教學：無線偵錯（ADB）配對步驟</summary><ol class="muted">
 <li>手機與平板連同一個 Wi-Fi（用手機玩就連自己手機；同一支手機也可以）。</li>
@@ -81,13 +81,13 @@
 <li>點「使用配對碼配對裝置」，記下畫面的 IP:連接埠與 6 位配對碼（配對碼會過期，動作要快）。</li>
 <li>回 MatchRoom 設定，把 IP:連接埠與配對碼填入下方，按「配對」。</li>
 <li>配對成功後，回到「無線偵錯」主畫面，記下上面的 IP:連接埠（跟配對的不同），填入「連線 IP:連接埠」按「連線」。</li>
-<li>比賽結算畫面出現時，在 MatchRoom 按「自動偵測成績」，確認辨識結果後填入。未完成（DNF）也會辨識。</li>
+<li>配對完成後就不用再管它：比賽開始後直接切去遊戲，結算畫面出現時 MatchRoom 會在後台自動辨識並送出成績（未完成 DNF 也會辨識），送出後跳通知告訴你。</li>
 <li>之後通常不用重新配對；若連不上，檢查無線偵錯是否被關閉、IP 是否改變，重新填連線位址即可。</li></ol></details>
 <details><summary>教學：Shizuku 授權步驟</summary><ol class="muted">
 <li>先安裝並啟動 Shizuku（可用無線偵錯方式啟動，不需 root）。</li>
 <li>在上方把偵測方式選「Shizuku 授權」。</li>
 <li>按下方「向 Shizuku 請求授權」，在彈出視窗選「允許」。</li>
-<li>比賽結算畫面出現時，在 MatchRoom 按「自動偵測成績」，確認後填入。</li>
+<li>授權完成後就不用再管它：比賽開始後直接切去遊戲，結算畫面出現時 MatchRoom 會在後台自動辨識並送出成績，送出後跳通知告訴你。</li>
 <li>Shizuku 每次重開機後需重新啟動；授權失效時再按一次請求授權即可。</li></ol></details><div id="adbPairBox"><label>配對碼（手機「使用配對碼配對裝置」顯示的 6 位數）</label><input id="adbPairCode" inputmode="numeric" maxlength="6" placeholder="123456"><label>配對 IP:連接埠</label><input id="adbPairAddr" placeholder="192.168.1.10:37123"><button class="secondary" id="adbPairBtn">配對</button><label>連線 IP:連接埠（無線偵錯主畫面）</label><input id="adbConnAddr" placeholder="192.168.1.10:5555"><button class="secondary" id="adbConnBtn">連線</button><p class="muted" id="adbStatus"></p></div>
 <div id="shizukuBox" style="display:none"><button class="secondary" id="shizukuBtn">向 Shizuku 請求授權</button><p class="muted" id="shizukuStatus"></p></div></div>
 <div class="panel"><h3>Supabase 連線</h3><p class="muted">已預填 Supabase 專案 URL 與 Publishable key。若要更換專案，請修改這兩項。請勿填入 Secret key。</p><label>Project URL</label><input id="supabaseUrl" placeholder="https://xxxx.supabase.co"><label>Publishable key</label><textarea id="supabaseKey" rows="3" placeholder="eyJ..."></textarea><button class="primary" id="saveConfig">儲存連線設定</button><p id="configStatus" class="muted"></p></div>
@@ -99,7 +99,7 @@
 <div class="panel" id="adminEntryPanel" style="display:none"><h3>中央管理員控制台</h3><p class="muted">管理官方全圖／聯賽圖、車輛與發布版本。發布只影響新房間。</p><button class="primary" id="openAdmin">開啟控制台</button></div>
 <div class="panel"><h3>外觀</h3><label class="checkrow"><input type="checkbox" id="glassToggle" checked> 液態玻璃效果（毛玻璃面板與動畫；關閉後為實色面板）</label></div>
 <div class="panel"><h3>App 更新</h3><p class="muted" id="updateStatus">檢查中…</p></div>
-<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.4.0 · 雲端多人競技賽事管理工具</p></div>
+<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.4.1 · 雲端多人競技賽事管理工具</p></div>
 </section>
 <section id="admin" class="screen">
 <div class="pagehead"><button class="back" id="adminBack">←</button><h2>中央管理員控制台</h2></div>
