@@ -15,7 +15,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = '1.3.0';
+const CACHE_VERSION = '1.4.0';
 const CACHE_NAME = 'matchroom-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -24,6 +24,8 @@ const APP_SHELL = [
   './app.js',
   './auth.js',
   './central.js',
+  './i18n.js',
+  './features.js',
   './style.css',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -38,6 +40,8 @@ const NETWORK_FIRST_FILES = [
   'app.js',
   'auth.js',
   'central.js',
+  'i18n.js',
+  'features.js',
   'style.css',
 ];
 

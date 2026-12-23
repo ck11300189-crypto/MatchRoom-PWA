@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0c111d">
+<!-- PWA（子任務 C 新增，勿與其他結構混改） -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MatchRoom">
+<title>MatchRoom</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="brand"><span class="mark">M</span><div><b>MatchRoom</b><small>競技賽事管理</small></div></div><button class="iconbtn" id="settingsBtn" aria-label="設定">⚙</button></header>
+<main>
+<section id="home" class="screen active">
+<div class="hero"><div class="eyebrow">MULTIPLAYER MATCH CENTER</div><h1>讓每一場對決<br><em>都有清楚的紀錄。</em></h1><p>建立房間、分隊、選圖並即時追蹤比分。</p></div>
+<div class="panel" id="authPanel"><h2>玩家登入</h2><p class="muted" id="authWho">尚未登入</p>
+<div id="authChoices"><button class="google-login" id="googleLogin"><b class="google-g">G</b> 使用 Google 帳號登入</button>
+<div class="split"><span></span><small>或使用電子郵件</small><span></span></div>
+<label>電子郵件</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com">
+<label>密碼（至少 8 個字元）</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="輸入密碼"><label>確認密碼（註冊時填寫）</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="再次輸入密碼">
+<div class="joinrow"><button class="secondary" id="emailSignin">登入</button><button class="secondary" id="emailSignup">註冊帳號</button></div><button class="text-button" id="emailRecover" type="button">忘記密碼？寄送重設連結</button>
+<div class="split"><span></span><small>不想註冊？</small><span></span></div><button class="secondary" id="guestLogin" style="width:100%">以遊客身分繼續</button></div>
+<div id="authSigned" hidden><div id="passwordResetPanel" hidden><label>設定新密碼</label><input id="newAuthPassword" type="password" autocomplete="new-password" placeholder="至少 8 個字元"><button class="primary" id="saveNewPassword">更新密碼</button></div><button class="secondary" id="authLogout">登出</button></div><p class="muted" id="guestWarning" hidden>遊客身分只保存在目前裝置。清除 App／瀏覽器資料或更換裝置後，可能無法恢復原玩家身分。</p><p class="muted" id="authStatus" aria-live="polite"></p></div>
+<div class="panel"><h2>開始比賽</h2><label>玩家暱稱</label><input id="nickname" maxlength="16" placeholder="輸入你的暱稱">
+<label>官方地圖池</label><select id="createPool"><option value="all" selected>全圖</option><option value="league">聯賽圖</option></select>
+<label class="checkrow"><input type="checkbox" id="createCarMode"> 開啟選車模式（開跑前選車，全員選完公佈）</label>
+<label>對局數（打滿局數比總分）</label><select id="createTotalRounds"><option value="3">3 局</option><option value="5">5 局</option><option value="7" selected>7 局</option><option value="9">9 局</option></select>
+<label class="checkrow"><input type="checkbox" id="createTimeTrial"> 開啟計時挑戰賽（選圖前雙方各派一人跑隨機圖，勝隊先選圖）</label>
+<button class="primary" id="createRoom">建立房間</button>
+<div class="split"><span></span><small>或加入現有房間</small><span></span></div>
+<div class="joinrow"><input id="roomCodeInput" maxlength="6" placeholder="輸入 6 位房間代碼"><button id="joinRoom" class="secondary">加入</button></div>
+</div>
+<div class="notice" id="connectionNotice">正在使用 Supabase 雲端連線。建立房間後可分享代碼給其他裝置。</div>
+</section>
+<section id="room" class="screen">
+<div class="roomtop"><div><div class="eyebrow">ROOM CODE</div><h2 id="roomCode">------</h2></div><div class="joinrow"><button class="secondary small" id="roomSettingsBtn">房間設定</button><button class="secondary small" id="copyCode">複製代碼</button></div></div>
+<div class="panel"><div class="panelhead"><h2>隊伍配置</h2><span id="playerCount" class="pill">0 / 6</span></div>
+<div class="teams">
+<div class="team teamA"><h3>TEAM A</h3><div id="teamAPlayers" class="playerlist"></div><button class="teamadd" id="joinA">＋ 加入 A 隊</button></div>
+<div class="team teamB"><h3>TEAM B</h3><div id="teamBPlayers" class="playerlist"></div><button class="teamadd" id="joinB">＋ 加入 B 隊</button></div>
+<div class="team teamC" id="teamCBox" style="display:none"><h3>TEAM C</h3><div id="teamCPlayers" class="playerlist"></div><button class="teamadd" id="joinC">＋ 加入 C 隊</button></div>
+</div>
+<button class="secondary small" id="addTeamBtn" style="margin-top:8px">＋ 加第三隊（三隊搶七）</button>
+<small class="muted" id="threeTeamHint" style="display:none">三隊模式：打滿局數比總分、沒有 Ban 圖，首圖由房主選，之後由總分第二名隊伍選圖；計時挑戰賽不適用。</small><div class="panel" style="margin-top:12px"><h3>尚未分隊玩家</h3><div id="unassignedPlayers" class="playerlist"></div><small class="muted">房主可在玩家旁直接指定隊伍，再指定隊長。</small></div>
+<div class="actions"><button class="secondary" id="leaveRoom">退出房間</button><button class="primary" id="startMatch">開始比賽</button></div>
+</div>
+<div class="panel"><h2>比賽狀態</h2><p class="muted" id="roomStatus">等待房主開始比賽</p><p class="muted">房主可管理賽事；每隊設有一位隊長。</p><div id="spectatorList" class="muted"></div></div>
+</section>
+<section id="match" class="screen">
+<div class="matchhead"><div><div class="eyebrow">LIVE MATCH</div><h2 id="matchRound">第 1 回合</h2></div><div class="matchhead-actions"><span class="live"><i></i> LIVE</span><button class="secondary small" id="exitMatch">退出比賽</button></div></div>
+<div class="scoreboard"><div><small>TEAM A</small><strong id="scoreA">0</strong></div><div class="vs">VS</div><div><small>TEAM B</small><strong id="scoreB">0</strong></div><div class="vs" id="vsC" style="display:none">VS</div><div id="scoreCBox" style="display:none"><small>TEAM C</small><strong id="scoreC">0</strong></div></div>
+<div class="panel"><div class="panelhead"><h2>本回合成績</h2><span class="pill" id="roundState">待輸入</span></div>
+<div class="maprule"><b id="mapPickTeam">等待選圖流程</b><p id="mapPickHint" class="muted">A 隊選王圖 → B 隊選王圖 → B 隊 Ban → A 隊 Ban → B 隊 Ban → A 隊 Ban。</p><div id="captainPrompt" class="captain-prompt">隊長操作提示會顯示在這裡，不會跳出視窗或遮住聊天室。</div></div><div class="draft-status" id="mapDraftStatus"></div><b id="mapPickAction" class="map-action">選擇王圖</b><label id="mapSelectLabel">選擇地圖</label><select id="mapSelect"><option value="">請先由房主設定地圖清單</option></select><div id="mapGridWrap" style="display:none"><div class="joinrow"><label for="mapStarFilter">星級篩選</label><select id="mapStarFilter"><option value="1">全部星級</option><option value="3">3 星以上</option><option value="4">4 星以上</option><option value="5">5 星以上</option><option value="6">6 星以上</option><option value="7">7 星</option></select></div><div id="mapGrid" class="map-grid"></div></div><div id="tieBreakControls" style="display:none;margin-top:10px"><small class="muted">總分與最快紀錄完全相同，請房主指定選圖隊伍</small><div class="joinrow"><select id="tieBreakTeam"><option value="A">A 隊選圖</option><option value="B">B 隊選圖</option></select><button class="secondary" id="confirmTieBreak">確認</button></div></div><button class="secondary" id="confirmMapPick" style="width:100%;margin-top:8px">確認選圖</button>
+<div id="timeTrialPanel" style="display:none"></div>
+<div id="carPanel" style="display:none"><h3>選車</h3><p class="muted" id="carStatus"></p><div id="carClassTabs" class="car-tabs"></div><div id="carList" class="car-list"></div><div id="carRevealed"></div><small class="muted">同一輛車在一次比賽流程只能用一次（每個人分開算），加賽刷新。</small></div>
+<div id="resultInputs"></div>
+<div class="joinrow" style="margin-top:8px"><button class="secondary" id="undoRoundBtn" style="display:none">↩ 回上一步（改上一回合成績）</button><button class="secondary" id="autoDetectBtn" style="display:none">自動偵測成績</button></div>
+<button class="primary" id="submitResults">提交我的成績</button>
+</div>
+<div class="panel"><h2>總比分</h2><div id="spectatorMatchHint" class="muted"></div><div id="scoreTable"></div></div>
+<div class="panel" id="voicePanel"><h2>麥克風</h2><div class="joinrow"><button class="secondary" id="micScopeBtn">全麥</button><button class="primary mic-btn" id="micBtn"><span id="micLabel">長按開麥</span><span class="mic-progress" id="micProgress"></span></button></div><p class="muted" id="micStatus">長按按鈕跑條跑滿開麥，再次長按關麥。</p><div id="voiceAudios"></div></div>
+<div class="panel"><h2>聊天室</h2><div id="chatMessages" class="chatmessages"></div><div class="joinrow"><button class="secondary small" id="chatScopeBtn" title="切換發送範圍">全</button><input id="chatInput" placeholder="輸入訊息"><button class="secondary" id="sendChat">送出</button></div><small class="muted">「全」所有人看得到；「隊」只有自己隊伍看得到（後端隔離）。觀眾不能發送。</small></div>
+</section>
+<section id="settings" class="screen">
+<div class="pagehead"><button class="back" id="settingsBack">←</button><h2>設定</h2></div>
+<div class="panel"><h3>語言</h3><label>介面語言</label><select id="langSelect"><option value="auto">跟隨系統</option><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">简体中文</option><option value="vi">Tiếng Việt</option></select></div>
+<div class="panel"><h3>通知</h3><label class="checkrow"><input type="checkbox" id="notifyToggle" checked> 系統通知（輪到選圖／開打播報）</label><label class="checkrow"><input type="checkbox" id="ttsToggle" checked> 語音播報（TTS）</label><button class="secondary" id="notifyPermBtn">允許通知權限</button><p class="muted" id="notifyHint"></p></div>
+<div class="panel"><h3>自動偵測成績（Android）</h3><label class="checkrow"><input type="checkbox" id="autoDetectToggle"> 開啟自動偵測（預設手動輸入）</label><p class="muted">開啟後截圖遊戲結算畫面辨識成績，確認後填入。網頁版不支援，請用 Android 版。</p>
+<label>遊戲暱稱（辨識自己那列用，與房間暱稱不同時填）</label><input id="gameNickname" maxlength="24" placeholder="例如 Ym.CTY"><label>偵測方式</label><select id="detectMethod"><option value="adb">無線偵錯（ADB 配對）</option><option value="shizuku">Shizuku 授權</option></select>
+<details><summary>教學：無線偵錯（ADB）配對步驟</summary><ol class="muted">
+<li>手機與平板連同一個 Wi-Fi（用手機玩就連自己手機；同一支手機也可以）。</li>
+<li>手機開啟「開發者選項」：設定 → 關於手機 → 連點「版本號碼」7 次。</li>
+<li>設定 → 系統／更多設定 → 開發者選項 → 開啟「無線偵錯」。</li>
+<li>點「使用配對碼配對裝置」，記下畫面的 IP:連接埠與 6 位配對碼（配對碼會過期，動作要快）。</li>
+<li>回 MatchRoom 設定，把 IP:連接埠與配對碼填入下方，按「配對」。</li>
+<li>配對成功後，回到「無線偵錯」主畫面，記下上面的 IP:連接埠（跟配對的不同），填入「連線 IP:連接埠」按「連線」。</li>
+<li>比賽結算畫面出現時，在 MatchRoom 按「自動偵測成績」，確認辨識結果後填入。未完成（DNF）也會辨識。</li>
+<li>之後通常不用重新配對；若連不上，檢查無線偵錯是否被關閉、IP 是否改變，重新填連線位址即可。</li></ol></details>
+<details><summary>教學：Shizuku 授權步驟</summary><ol class="muted">
+<li>先安裝並啟動 Shizuku（可用無線偵錯方式啟動，不需 root）。</li>
+<li>在上方把偵測方式選「Shizuku 授權」。</li>
+<li>按下方「向 Shizuku 請求授權」，在彈出視窗選「允許」。</li>
+<li>比賽結算畫面出現時，在 MatchRoom 按「自動偵測成績」，確認後填入。</li>
+<li>Shizuku 每次重開機後需重新啟動；授權失效時再按一次請求授權即可。</li></ol></details><div id="adbPairBox"><label>配對碼（手機「使用配對碼配對裝置」顯示的 6 位數）</label><input id="adbPairCode" inputmode="numeric" maxlength="6" placeholder="123456"><label>配對 IP:連接埠</label><input id="adbPairAddr" placeholder="192.168.1.10:37123"><button class="secondary" id="adbPairBtn">配對</button><label>連線 IP:連接埠（無線偵錯主畫面）</label><input id="adbConnAddr" placeholder="192.168.1.10:5555"><button class="secondary" id="adbConnBtn">連線</button><p class="muted" id="adbStatus"></p></div>
+<div id="shizukuBox" style="display:none"><button class="secondary" id="shizukuBtn">向 Shizuku 請求授權</button><p class="muted" id="shizukuStatus"></p></div></div>
+<div class="panel"><h3>Supabase 連線</h3><p class="muted">已預填 Supabase 專案 URL 與 Publishable key。若要更換專案，請修改這兩項。請勿填入 Secret key。</p><label>Project URL</label><input id="supabaseUrl" placeholder="https://xxxx.supabase.co"><label>Publishable key</label><textarea id="supabaseKey" rows="3" placeholder="eyJ..."></textarea><button class="primary" id="saveConfig">儲存連線設定</button><p id="configStatus" class="muted"></p></div>
+<div class="panel" id="roomRulesPanel"><h3>本房間比賽規則</h3><p class="muted" id="roomSettingsHint">只有房主可以修改本房間設定。</p><label>第 7 回合後分差超過幾分直接結束（否則進加賽）</label><div class="joinrow"><input id="overtimeThreshold" type="number" min="0" max="99" step="1" value="6"><button class="secondary" id="saveRoomSettings">儲存</button></div><small class="muted">例如設為 6：第 7 回合後分差大於 6 才結束，否則進入加賽。</small><label>對局數（比賽開始前房主可改）</label><div class="joinrow"><select id="totalRoundsSelect"><option value="3">3 局</option><option value="5">5 局</option><option value="7">7 局</option><option value="9">9 局</option></select><button class="secondary" id="saveTotalRounds">儲存</button></div>
+<label class="checkrow"><input type="checkbox" id="carModeToggle"> 選車模式（開跑前選車）</label><label class="checkrow"><input type="checkbox" id="timeTrialToggle"> 計時挑戰賽（選圖前計時決定先選圖隊伍）</label></div>
+<div class="panel" id="roomMapPanel"><h3>本房間地圖清單管理</h3><p class="muted" id="mapLibraryHint">房主可以在比賽開始前建立地圖清單；選圖時隊長只需從下拉選單選擇，不必輸入地圖名稱。</p><label>載入預設清單</label><div class="joinrow"><select id="mapPresetSelect"><option value="custom">保留目前自訂清單</option><option value="official" selected>官方全圖（最新發布版）</option><option value="league">官方聯賽圖（最新發布版）</option><option value="demo">範例清單（地圖 1～10）</option></select><button class="secondary" id="loadMapPreset">載入</button></div><label>新增自訂地圖</label><div class="joinrow"><input id="newMapName" maxlength="40" placeholder="輸入地圖名稱"><select id="newMapStars" aria-label="地圖星級" style="max-width:112px"><option value="7">7 星</option><option value="6">6 星</option><option value="5">5 星</option><option value="4">4 星</option><option value="3" selected>3 星</option><option value="2">2 星</option><option value="1">1 星</option></select><button class="secondary" id="addMapName">新增</button></div><div id="mapLibraryList" class="map-library-list"></div></div>
+<div class="panel"><h3>管理者權限兌換</h3><p class="muted">先加入房間，再輸入所有房間共用的管理密碼，即可接管目前房間的房主權限。接管後原房主會降為一般玩家。</p><input id="adminPassword" type="password" autocomplete="current-password" placeholder="共用管理密碼"><button class="secondary" id="redeemAdmin">兌換房主權限</button><p class="muted" id="adminStatus"></p><small class="muted">管理密碼只在 Supabase 伺服器端驗證，不會寫入 App。</small></div>
+<div class="panel"><h3>比賽規則</h3><details><summary>隊伍與房間</summary><p>兩隊模式每房最多 6 人（A、B 兩隊）；分隊時按「＋ 加第三隊」可開三隊模式（最多 9 人）。每隊一位隊長，房主負責整體賽事管理。</p></details><details><summary>地圖選擇</summary><p>開場先依序進行：一般房間依序 A 隊選王圖、B 隊選王圖、B 隊 Ban、A 隊 Ban、B 隊 Ban、A 隊 Ban；開啟計時挑戰賽的房間由計時勝隊先選，順序為勝隊選、敗隊選、勝隊 Ban、敗隊 Ban、勝隊 Ban、敗隊 Ban。每隊 Ban 圖一張五星以上、一張五星以下。六步驟完成後，先跑完 A、B 兩隊選出的兩張王圖；兩張都完成後，才開始由當下累積總分落後方的隊長選下一張圖。每張後續地圖完成後重新比較總分。已選或已 Ban 的地圖不能重複選擇。</p></details><details><summary>回合與加時</summary><p>打滿設定局數（預設 7 局）比總分。最後一局後若第一、二名分差大於門檻（預設 6 分）則結束；否則進行 2 回合加時。三隊模式沒有 Ban 圖：首圖由房主選，之後由總分第二名隊伍選圖（同分先看總分、再看上局排名）。</p></details><details><summary>計分方式</summary><p>最快者得 11 分。其他玩家依與最快時間的差距，每完整落後 1 秒扣 1 分，最低 0 分。公式：max(0, 11 - floor(差距毫秒 / 1000))。</p></details></div>
+<div class="panel" id="adminEntryPanel" style="display:none"><h3>中央管理員控制台</h3><p class="muted">管理官方全圖／聯賽圖、車輛與發布版本。發布只影響新房間。</p><button class="primary" id="openAdmin">開啟控制台</button></div>
+<div class="panel"><h3>外觀</h3><label class="checkrow"><input type="checkbox" id="glassToggle" checked> 液態玻璃效果（毛玻璃面板與動畫；關閉後為實色面板）</label></div>
+<div class="panel"><h3>App 更新</h3><p class="muted" id="updateStatus">檢查中…</p></div>
+<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.4.0 · 雲端多人競技賽事管理工具</p></div>
+</section>
+<section id="admin" class="screen">
+<div class="pagehead"><button class="back" id="adminBack">←</button><h2>中央管理員控制台</h2></div>
+<div class="car-tabs">
+<button type="button" data-admin-tab="overview" class="active">總覽</button>
+<button type="button" data-admin-tab="maps">地圖管理</button>
+<button type="button" data-admin-tab="cars">車輛管理</button>
+<button type="button" data-admin-tab="versions">版本紀錄</button></div>
+<div class="panel" id="adminTab-overview"><h3>總覽</h3><div id="adminOverview"></div>
+<label>發布備註</label><input id="adminPublishNote" placeholder="例如：新增聯賽圖池">
+<button class="secondary" id="adminLeagueOriginal">一鍵套用原本聯賽圖（41 張）</button>
+<button class="primary" id="adminPublish">發布新版本</button>
+<small class="muted">發布會建立完整快照，只影響之後建立的新房間。</small></div>
+<div class="panel" id="adminTab-maps" style="display:none"><h3>官方地圖（全圖／聯賽圖）</h3>
+<input id="adminMapSearch" placeholder="搜尋地圖名稱">
+<div id="adminMapList"></div>
+<h3 id="adminMapFormTitle">新增地圖</h3>
+<label>名稱</label><input id="adminMapName" maxlength="40">
+<label>星級</label><select id="adminMapStars"><option>7</option><option>6</option><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select>
+<label>封面圖 URL（或上傳圖片自動裁切 16:9）</label><input id="adminMapCover" placeholder="https://…">
+<input id="adminCoverFile" type="file" accept="image/*">
+<label class="checkrow"><input type="checkbox" id="adminMapEnabled" checked> 啟用</label>
+<button class="primary" id="adminSaveMap">儲存地圖</button></div>
+<div class="panel" id="adminTab-cars" style="display:none"><h3>車輛清單</h3>
+<div id="adminCarList"></div>
+<h3 id="adminCarFormTitle">新增車輛</h3>
+<label>車名（繁體中文）</label><input id="adminCarName" maxlength="40">
+<label>分類</label><select id="adminCarClass"><option>T</option><option selected>A</option><option>B</option><option>C</option><option>D</option><option value="S">S 聯賽車</option><option value="M2">摩托 M2</option><option value="M1">摩托 M1</option></select>
+<label class="checkrow"><input type="checkbox" id="adminCarEnabled" checked> 啟用</label>
+<button class="primary" id="adminSaveCar">儲存車輛</button></div>
+<div class="panel" id="adminTab-versions" style="display:none"><h3>版本紀錄</h3><div id="adminVersionList"></div></div>
+</section>
+</main>
+<div id="pickFloat" class="pick-float" style="display:none">輪到你選圖</div>
+<div id="detectModal" class="modal" style="display:none"><div class="modal-card"><h3>自動偵測結果</h3><p class="muted">請確認或修正後填入（未完成 = DNF）。</p><div id="detectRows"></div><div class="joinrow"><button class="secondary" id="detectCancel">取消</button><button class="primary" id="detectApply">填入成績</button></div></div></div>
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script src="auth.js"></script>
+<script src="app.js"></script>
+<script src="central.js"></script>
+<script src="features.js"></script>
+<!-- PWA Service Worker 註冊（子任務 C 新增）：僅在 http(s) 下註冊，
+     Android WebView 以 file:// 載入 assets 時自動跳過。 -->
+<script>
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  // 新版 SW 接管（controllerchange）時自動 reload 一次拿到新版檔案；
+  // 用旗標防止無限 reload。首次安裝沒有舊 controller，不 reload。
+  var mrSwHadController = !!navigator.serviceWorker.controller;
+  var mrSwReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!mrSwHadController || mrSwReloading) return;
+    mrSwReloading = true;
+    location.reload();
+  });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (registration) {
+      // 主動檢查新版，不等瀏覽器自己的更新排程。
+      registration.update().catch(function () {});
+      // 每小時檢查一次；回到前景也檢查一次。
+      setInterval(function () {
+        registration.update().catch(function () {});
+      }, 60 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          registration.update().catch(function () {});
+        }
+      });
+    }).catch(function (err) {
+      console.warn('Service Worker 註冊失敗：', err);
+    });
+  });
+}
+</script>
+</body></html>

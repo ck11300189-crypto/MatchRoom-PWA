@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.3.0";
+const APP_VERSION="1.4.0";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -61,7 +61,7 @@ async function loadCars(){
 }
 async function refreshCarPanel(){
   const panel=$("carPanel");if(!panel)return;
-  const racing=matchPhase==="initial_maps"||matchPhase==="score_map_active";
+  const racing=["initial_maps","score_map_active","three_map_active"].includes(matchPhase);
   const show=!!carModeEnabled&&racing&&!!room&&!me.spectator;
   panel.style.display=show?"":"none";
   if(!show)return;

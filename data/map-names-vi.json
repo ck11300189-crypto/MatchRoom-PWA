@@ -1,0 +1,542 @@
+{
+  "極速空港": {
+    "vi": "Sân Bay Siêu Tốc",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "山海畫境": {
+    "vi": "Sơn Hải Họa Cảnh",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "美洲大峽谷": {
+    "vi": "Hẻm Núi Lớn",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html；6星清單中與Scotland並列，對應大峽谷"
+  },
+  "蘇格蘭場": {
+    "vi": "Scotland",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "沁園春": {
+    "vi": "Tẩm Viên Xuân",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；官方拼寫為Tẩm"
+  },
+  "老街工地": {
+    "vi": "Công Trường Phố Cổ",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "火星基地": {
+    "vi": "Căn Cứ Sao Hỏa",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "西部礦山": {
+    "vi": "Mỏ Khoáng Hoang Dã",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "秋名山": {
+    "vi": "Núi Mùa Thu",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "哈比特之旅": {
+    "vi": "Chuyến Đi Huyền Thoại",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；5星清單排除法對應哈比特之旅"
+  },
+  "亞特蘭蒂斯": {
+    "vi": "Atlantis",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "反向亞特蘭蒂斯": {
+    "vi": "Atlantis (Ngược)",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "莫高窟": {
+    "vi": "Mạc Cao Quật",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "天空之城": {
+    "vi": "Thành Phố Trên Không",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "雪境裂淵": {
+    "vi": "Vực Sâu Băng Giá",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "赤城紅葉": {
+    "vi": "Thành Lá Đỏ",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "千戶苗寨": {
+    "vi": "Thiên Hộ Miêu Trại",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "決戰！雪山之巔": {
+    "vi": "Quyết Chiến! Đỉnh Núi Tuyết",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "夢回古蜀": {
+    "vi": "Mơ Về Cổ Thục",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "極速航天城": {
+    "vi": "Z-Space",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html；4星清單中航天主題圖"
+  },
+  "神都千古恆照": {
+    "vi": "Cổ Đô Thiên Chiếu",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "綠野逐風": {
+    "vi": "Đồng Xanh Cưỡi Gió",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "流觴曲水": {
+    "vi": "Tiệc Rượu Bên Suối",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "端午競渡": {
+    "vi": "Đua Thuyền Đoan Ngọ",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "TROY－零號試驗場": {
+    "vi": "TROY-Sân Thử Nghiệm Số 0",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "新天鵝堡": {
+    "vi": "Lâu Đài Thiên Nga Mới",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "泰坦之巔": {
+    "vi": "Đỉnh Titan",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "雲湧天門": {
+    "vi": "Mây Cuộn Cổng Trời",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "心淵": {
+    "vi": "Tâm Uyên",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "秋之物語": {
+    "vi": "Thì Thầm Mùa Thu",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html"
+  },
+  "侏羅紀公園": {
+    "vi": "Kỷ Jura",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "1號公路": {
+    "vi": "Đại Lộ 1",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "西湖": {
+    "vi": "Tây Hồ",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "長城": {
+    "vi": "Trường Thành",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "花落夏海": {
+    "vi": "Hoa Rơi Biển Hè",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Hè 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/ddct-mua-he-2025/thong-tin-2249.html"
+  },
+  "疾風機場": {
+    "vi": "Sân Bay Cuồng Phong",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "人魚島探險": {
+    "vi": "Thám Hiểm Đảo Người Cá",
+    "source": "official",
+    "note": "VNG官網 Asian Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/asian-cup-tournament-2021/luat-thi-dau.html"
+  },
+  "雪地嘉年華": {
+    "vi": "Lễ Hội Tuyết",
+    "source": "translated",
+    "note": ""
+  },
+  "絕色江西": {
+    "vi": "Tuyệt Cảnh Giang Sơn",
+    "source": "official",
+    "note": "VNG官網 SCS Mùa Đông 2024 地圖清單 http://zingspeedm.vnggames.com/su-kien/scs-mua-dong-2024/thong-tin-2091.html；3星清單與Mộng Thanh Hoa並列，排除法對應"
+  },
+  "一夢青花": {
+    "vi": "Mộng Thanh Hoa",
+    "source": "official",
+    "note": "VNG官網 SCS Mùa Đông 2024 地圖清單 http://zingspeedm.vnggames.com/su-kien/scs-mua-dong-2024/thong-tin-2091.html"
+  },
+  "反向11城": {
+    "vi": "Thành Phố 11 (Ngược)",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html"
+  },
+  "舊夢碼頭": {
+    "vi": "Bến Tàu Xưa",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；道具賽地圖清單"
+  },
+  "反向彩虹風車島": {
+    "vi": "Đảo Cối Xay Gió Cầu Vồng (Ngược)",
+    "source": "translated",
+    "note": ""
+  },
+  "雲夢澤": {
+    "vi": "Vân Mộng Trạch",
+    "source": "official",
+    "note": "VNG官網 SCS Mùa Đông 2024 地圖清單 http://zingspeedm.vnggames.com/su-kien/scs-mua-dong-2024/thong-tin-2091.html"
+  },
+  "320冒險島": {
+    "vi": "Đảo Thám Hiểm",
+    "source": "official",
+    "note": "VNG官網 Asian Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/asian-cup-tournament-2021/luat-thi-dau.html；官方名未保留320"
+  },
+  "雲遊天府": {
+    "vi": "Ngao Du Thiên Phủ",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html"
+  },
+  "故園歸醉": {
+    "vi": "Say Sưa Quê Nhà",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Hè 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/ddct-mua-he-2025/thong-tin-2249.html"
+  },
+  "TROY－熔煉車間": {
+    "vi": "TROY-Xưởng Nung Chảy",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "黃河萬里奔流": {
+    "vi": "Hoàng Hà Chảy Xiết Vạn Dặm",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "天宮尋夢": {
+    "vi": "Thiên Cung Tầm Mộng",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "星夢遊樂園": {
+    "vi": "Công Viên Sao Mơ",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "超弦基地": {
+    "vi": "Căn Cứ Siêu Huyền",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "京華冬夢": {
+    "vi": "Giấc Mộng Mùa Đông",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html；3星清單排除法對應冬夢"
+  },
+  "科隆大教堂": {
+    "vi": "Nhà Thờ Köln",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html"
+  },
+  "幻音城假日": {
+    "vi": "Ngày Nghỉ Thành Phố Âm Nhạc",
+    "source": "official",
+    "note": "VNG官網 Asian Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/asian-cup-tournament-2021/luat-thi-dau.html"
+  },
+  "一路向黔": {
+    "vi": "Quý Châu Lộ",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html；黔即貴州"
+  },
+  "決戰！海濱之眼": {
+    "vi": "Quyết Chiến! Đôi Mắt Miền Biển",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "熔爐角斗場": {
+    "vi": "Đấu Trường Lò Luyện",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Hè 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/ddct-mua-he-2025/thong-tin-2249.html"
+  },
+  "特洛伊環城": {
+    "vi": "Vành Đai Troy",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html；較早清單作Thành Troy，採2026最新清單"
+  },
+  "龍晶湖": {
+    "vi": "Hồ Long Tinh",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "霧山五行": {
+    "vi": "Vụ Sơn Ngũ Hành",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "極速列車": {
+    "vi": "Chuyến Xe Cực Tốc",
+    "source": "official",
+    "note": "VNG官網 National Cup S2-2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/national-cup-s2-2023-1572/thong-tin-1688.html"
+  },
+  "桃源劍閣": {
+    "vi": "Kiếm Các Đào Nguyên",
+    "source": "translated",
+    "note": ""
+  },
+  "極星幻域": {
+    "vi": "Ảo Vực Polaris",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "戀戀千陽": {
+    "vi": "Ánh Dương Nồng Ấm",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html"
+  },
+  "燕子塢": {
+    "vi": "Yến Tử Ổ",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；道具賽地圖清單"
+  },
+  "電音夢工廠": {
+    "vi": "Xưởng Giấc Mơ Điện Tử",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html"
+  },
+  "11城": {
+    "vi": "Thành Phố 11",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "月光之城": {
+    "vi": "Thành Ánh Trăng",
+    "source": "official",
+    "note": "VNG官網 Asian Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/asian-cup-tournament-2021/luat-thi-dau.html"
+  },
+  "廣寒仙境": {
+    "vi": "Đêm Trăng",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2023 地圖清單 https://zingspeedm.vnggames.com/su-kien/duong-dua-cuc-toc-mua-dong-2023-1636/thong-tin-1757.html；3星清單排除法對應廣寒月宮主題"
+  },
+  "城市網吧": {
+    "vi": "Thành Thị",
+    "source": "official",
+    "note": "VNG官網 Asian Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/asian-cup-tournament-2021/luat-thi-dau.html；官方清單作Thành Thị，城市主題圖對應"
+  },
+  "龍門新春": {
+    "vi": "Long Môn Tân Xuân",
+    "source": "official",
+    "note": "VNG官網新圖介紹（3星） https://zingspeedm.vnggames.com/tin-tuc/tin-tuc/map-moi-long-mon-tan-xuan-den-rong.html"
+  },
+  "洛杉磯": {
+    "vi": "Los Angeles",
+    "source": "official",
+    "note": "VNG官網 Asian Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/asian-cup-tournament-2021/luat-thi-dau.html"
+  },
+  "星星火車站": {
+    "vi": "Trạm Xe Ngôi Sao",
+    "source": "official",
+    "note": "VNG官網 Asian Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/asian-cup-tournament-2021/luat-thi-dau.html"
+  },
+  "夜鳴沙都": {
+    "vi": "Thành Phố Cát Đêm Tối",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；道具賽地圖清單"
+  },
+  "北海漁場": {
+    "vi": "Ngư Trường",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "沉睡森林": {
+    "vi": "Rừng Ngủ Say",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；道具賽地圖清單"
+  },
+  "雪地大冒險": {
+    "vi": "Vùng Đất Tuyết",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-zingspeed-sinh-nhat-cup-season-2-2021/giai-dau-mung-sinh-nhat-3-tuoi.html"
+  },
+  "我們戀愛吧": {
+    "vi": "Mình Yêu Nhau Đi!",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-zingspeed-sinh-nhat-cup-season-2-2021/giai-dau-mung-sinh-nhat-3-tuoi.html"
+  },
+  "時之沙": {
+    "vi": "Dòng Chảy Thời Gian",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-zingspeed-sinh-nhat-cup-season-2-2021/giai-dau-mung-sinh-nhat-3-tuoi.html"
+  },
+  "情迷法蘭西": {
+    "vi": "Giấc Mơ Parisian",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-zingspeed-sinh-nhat-cup-season-2-2021/giai-dau-mung-sinh-nhat-3-tuoi.html"
+  },
+  "極地冰鎮": {
+    "vi": "Ướp Lạnh",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-zingspeed-sinh-nhat-cup-season-2-2021/giai-dau-mung-sinh-nhat-3-tuoi.html；冰鎮直譯對應"
+  },
+  "彩虹風車島": {
+    "vi": "Đảo Cối Xay Gió Cầu Vồng",
+    "source": "translated",
+    "note": ""
+  },
+  "冰雪企鵝島": {
+    "vi": "Đảo Chim Cánh Cụt",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2021 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-zingspeed-sinh-nhat-cup-season-2-2021/giai-dau-mung-sinh-nhat-3-tuoi.html"
+  },
+  "時光紀念館": {
+    "vi": "Bảo Tàng Thời Gian",
+    "source": "official",
+    "note": "官方粉專 2025-12-17 七週年新圖公告（3星）；與台服3星「時光紀念館」意涵對應 https://www.facebook.com/zingspeedmobile.vng/posts/pfbid0xWM5FTaQyW2fZzhJHZMkErFyTeRFDCRTbmHXBJM1emSravF3Nih1bo6S5AqZxrzLl"
+  },
+  "千年絲路": {
+    "vi": "Ngàn Năm Tơ Lụa",
+    "source": "official",
+    "note": "官方粉專 2025-05-23 新圖公告（3星） https://www.facebook.com/zingspeedmobile.vng/posts/pfbid02Ed4rY9vLFy9fFGL4QhsGctPSq5ChGzxLG93kttHcxriJb9yePM22zttwCQE4eJVgl"
+  },
+  "浪漫海濱": {
+    "vi": "Bờ Biển Lãng Mạng",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html；官方清單拼寫為Lãng Mạng"
+  },
+  "霧山楓吟": {
+    "vi": "Xào Xạc Sương Thu",
+    "source": "official",
+    "note": "VNG官網 SCS Mùa Đông 2024 地圖清單 http://zingspeedm.vnggames.com/su-kien/scs-mua-dong-2024/thong-tin-2091.html；霧山秋楓主題對應"
+  },
+  "阿爾法總部": {
+    "vi": "Trụ Sở Chính Alpha",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "踏雪尋春": {
+    "vi": "Đạp Tuyết Tầm Xuân",
+    "source": "official",
+    "note": "VNG官網 ĐĐCT Mùa Đông 2026 地圖清單 https://zingspeedm.vnggames.com/su-kien/giai-dau-cuc-toc-mua-dong-2026/thong-tin-2738.html"
+  },
+  "羅馬競技場": {
+    "vi": "Đấu Trường La Mã",
+    "source": "translated",
+    "note": "未找到官方公告；社群影片顯示越服圖名為此，採此譯名但標自譯"
+  },
+  "伊甸掠影": {
+    "vi": "Bóng Hình Eden",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html"
+  },
+  "炎王光城": {
+    "vi": "Quang Hỏa Vương Thành",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；道具賽地圖清單"
+  },
+  "聆風鎮": {
+    "vi": "Trấn Linh Phong",
+    "source": "official",
+    "note": "VNG官網 Birthday Cup 2025 地圖清單 https://zingspeedm.vnggames.com/su-kien/showmatch-zsm-birthday-cup/thong-tin-2462.html；道具賽地圖清單，較早作Trấn Phong Linh"
+  },
+  "蘭州聽雪": {
+    "vi": "Lan Châu Nghe Tuyết",
+    "source": "translated",
+    "note": "官方粉專Thuyền Nhỏ Giữa Tuyết無法確認對應此圖，未硬套"
+  },
+  "山雪游龍": {
+    "vi": "Rồng Lượn Núi Tuyết",
+    "source": "translated",
+    "note": ""
+  },
+  "鵲橋仙境": {
+    "vi": "Tiên Cảnh Cầu Ô Thước",
+    "source": "translated",
+    "note": ""
+  },
+  "法老金字塔": {
+    "vi": "Kim Tự Tháp Pharaoh",
+    "source": "translated",
+    "note": ""
+  },
+  "情迷愛琴海": {
+    "vi": "Say Đắm Biển Aegean",
+    "source": "translated",
+    "note": ""
+  },
+  "玫瑰之戀": {
+    "vi": "Tình Yêu Hoa Hồng",
+    "source": "translated",
+    "note": ""
+  },
+  "序列中樞": {
+    "vi": "Trung Tâm Điều Khiển",
+    "source": "translated",
+    "note": "未找到官方公告；社群影片稱Trung Tâm Điều Khiển，採此譯名但標自譯"
+  },
+  "冰川滑雪場": {
+    "vi": "Khu Trượt Tuyết Sông Băng",
+    "source": "translated",
+    "note": ""
+  },
+  "馬達加斯加": {
+    "vi": "Madagascar",
+    "source": "translated",
+    "note": "專有名詞"
+  },
+  "霆城新港": {
+    "vi": "Cảng Mới Đình Thành",
+    "source": "translated",
+    "note": ""
+  },
+  "叢林派對": {
+    "vi": "Bữa Tiệc Rừng Rậm",
+    "source": "official",
+    "note": "官方粉專 2026-01-28 新圖公告（2星） https://www.facebook.com/zingspeedmobile.vng/posts/pfbid0JNWscCzS24AVaAMJsHWnbyrs3Egbz9vRH3E6xgq7gz4L92Lbmq8fHoDpx5FPBmLtl"
+  },
+  "中國城": {
+    "vi": "Thành Trung Hoa",
+    "source": "translated",
+    "note": "未找到官方公告；社群影片稱Thành Trung Hoa，採此譯名但標自譯"
+  },
+  "老街管道": {
+    "vi": "Đường Ống Phố Cổ",
+    "source": "translated",
+    "note": ""
+  },
+  "貓夢浮屋": {
+    "vi": "Nhà Nổi Mộng Mèo",
+    "source": "translated",
+    "note": ""
+  }
+}

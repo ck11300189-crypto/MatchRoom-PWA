@@ -1,0 +1,281 @@
+/* MatchRoom 1.2.0 中央地圖管理 / 選圖網格 / 選車模式（增量模組，載入於 app.js 之後） */
+(function(){
+"use strict";
+const ADMIN_EMAIL="tingyuz074@gmail.com";
+const APP_VERSION="1.4.0";
+const $=id=>document.getElementById(id);
+const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
+let carCatalog=null,carUsed=new Set(),carPickState=null,carClassFilter="T",carPoll=null,lastCarRoundKey="";
+
+/* ---------- 選圖網格 ---------- */
+function coverOf(name){return (typeof mapCovers!=="undefined"&&mapCovers[name])||""}
+function mapCard(name,opts){
+  const stars=Number(mapStars[name])||3,cover=coverOf(name);
+  const dis=opts.disabled?" disabled":"",sel=opts.selected?" selected":"";
+  return `<button type="button" class="map-card${dis}${sel}" data-map-card="${escHtml(name)}" ${opts.disabled?"disabled":""}>
+    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
+    <span class="map-stars">${"★".repeat(stars)}</span>${customMaps.includes(name)?'<span class="map-src">自訂</span>':""}</span>
+    <span class="map-name">${escHtml(name)}</span></button>`;
+}
+function renderMapGrid(){
+  const grid=$("mapGrid");if(!grid)return;
+  const select=$("mapSelect");
+  const show=select&&select.style.display!=="none";
+  const wrap=$("mapGridWrap");if(wrap)wrap.style.display=show?"":"none";
+  if(!show)return;
+  const minStars=Number($("mapStarFilter")?.value||1);
+  const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
+  const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=minStars);
+  const ban=window.currentBanStep||null;
+  const banOk=m=>!ban||ban.relaxed||(ban.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5);
+  const sig=JSON.stringify([names,used,select.value,select.disabled,minStars,mapCovers,ban]);
+  if(grid.dataset.sig===sig)return;grid.dataset.sig=sig;
+  grid.innerHTML=names.map(m=>mapCard(m,{disabled:used.includes(m)||select.disabled||!banOk(m),selected:select.value===m})).join("")
+    ||'<small class="muted">沒有符合星級的地圖</small>';
+  grid.querySelectorAll("[data-map-card]").forEach(b=>b.onclick=()=>{
+    select.value=b.dataset.mapCard;grid.dataset.sig="";renderMapGrid();
+  });
+}
+function renderLibraryGrid(){
+  const list=$("mapLibraryList");if(!list||!list.children.length)return;
+  // 在既有條列上方插入封面網格預覽（保留原條列的移除功能）
+  let prev=$("mapLibraryGrid");
+  if(!prev){prev=document.createElement("div");prev.id="mapLibraryGrid";prev.className="map-grid";list.parentNode.insertBefore(prev,list);}
+  const sig=JSON.stringify([mapPool,mapStars,mapCovers,customMaps]);
+  if(prev.dataset.sig===sig)return;prev.dataset.sig=sig;
+  prev.innerHTML=sortedMaps().map(m=>mapCard(m,{disabled:true})).join("");
+}
+
+/* ---------- 選車 ---------- */
+/* 常用車：localStorage 記錄選車次數，選車清單依本人選過次數降序（同次數維持原順序） */
+const CAR_USE_KEY="mr_car_use_counts";
+function carUseCounts(){try{return JSON.parse(localStorage.getItem(CAR_USE_KEY)||"{}")}catch(e){return{}}}
+function bumpCarUse(id){const m=carUseCounts();m[id]=(m[id]||0)+1;try{localStorage.setItem(CAR_USE_KEY,JSON.stringify(m))}catch(e){}}
+function carRoundKey(){return round+"|"+(currentMap||"")}
+function carSegment(){return round<=7?"main":"overtime"}
+async function loadCars(){
+  if(carCatalog)return carCatalog;
+  try{carCatalog=await rpc("get_official_cars",{})||[]}catch(e){carCatalog=[]}
+  return carCatalog;
+}
+async function refreshCarPanel(){
+  const panel=$("carPanel");if(!panel)return;
+  const racing=["initial_maps","score_map_active","three_map_active"].includes(matchPhase);
+  const show=!!carModeEnabled&&racing&&!!room&&!me.spectator;
+  panel.style.display=show?"":"none";
+  if(!show)return;
+  const key=carRoundKey();
+  if(key!==lastCarRoundKey){lastCarRoundKey=key;carPickState=null;}
+  try{
+    await loadCars();
+    const used=await rpc("get_my_used_cars",{p_code:room.code,p_token:me.token,p_segment:carSegment()});
+    carUsed=new Set(Array.isArray(used)?used:[]);
+    carPickState=await rpc("get_car_picks",{p_code:room.code,p_token:me.token,p_round_key:key});
+  }catch(e){$("carStatus").textContent="選車資料載入失敗："+e.message;return}
+  renderCarPanel();
+}
+function renderCarPanel(){
+  const st=carPickState||{revealed:false,picked_player_ids:[],picks:[],total_players:players.length};
+  const myPick=(st.picks||[]).find(p=>p.player_id===me.id);
+  $("carStatus").textContent=st.revealed?"全員已選完，公佈結果："
+    :`已選 ${st.picked_player_ids.length}／${st.total_players} 人${myPick?"，你已選："+myPick.car_name:"，請選一輛車"}（全員選完才公佈）`;
+  const classes=["T","A","B","C","D","S","M2","M1"];
+  $("carClassTabs").innerHTML=classes.map(c=>`<button type="button" class="car-tab${c===carClassFilter?" active":""}" data-car-class="${c}">${c==="S"?"S 聯賽":c}</button>`).join("");
+  $("carClassTabs").querySelectorAll("[data-car-class]").forEach(b=>b.onclick=()=>{carClassFilter=b.dataset.carClass;renderCarPanel()});
+  const useCounts=carUseCounts();
+  const list=(carCatalog||[]).filter(c=>c.car_class===carClassFilter)
+    .map((c,i)=>[c,i]).sort((a,b)=>((useCounts[b[0].id]||0)-(useCounts[a[0].id]||0))||(a[1]-b[1])).map(x=>x[0]);
+  $("carList").innerHTML=list.map(c=>{
+    const used=carUsed.has(c.id)&&(!myPick||myPick.car_id!==c.id);
+    const mine=myPick&&myPick.car_id===c.id;
+    return `<button type="button" class="car-item${mine?" selected":""}" data-car-id="${escHtml(c.id)}" ${used||st.revealed?"disabled":""}>${escHtml(c.name)}${(useCounts[c.id]||0)>0?` <small class="muted">常用×${useCounts[c.id]}</small>`:""}${used?"（已用過）":""}</button>`;
+  }).join("")||'<small class="muted">此分類尚無車輛（管理員可在控制台新增）</small>';
+  $("carList").querySelectorAll("[data-car-id]").forEach(b=>b.onclick=async()=>{
+    try{await rpc("submit_car_pick",{p_code:room.code,p_token:me.token,p_round_key:carRoundKey(),p_segment:carSegment(),p_car_id:b.dataset.carId});
+      bumpCarUse(b.dataset.carId);toast("已選車，等待全員選完公佈");await refreshCarPanel();
+    }catch(e){toast("選車失敗："+e.message)}
+  });
+  $("carRevealed").innerHTML=st.revealed?(st.picks||[]).map(p=>{
+    const pl=players.find(x=>x.id===p.player_id);
+    return `<div class="scoreline"><span>${escHtml(pl?pl.name:p.player_id)}</span><b>${escHtml(p.car_name)}</b></div>`;
+  }).join(""):"";
+}
+
+/* ---------- 管理員控制台 ---------- */
+function isAdminUser(){return (window.MRAuth?.user?.email||"").toLowerCase()===ADMIN_EMAIL}
+async function refreshAdminEntry(){
+  const panel=$("adminEntryPanel");if(!panel)return;
+  if(!isAdminUser()){panel.style.display="none";return}
+  try{const ok=await rpc("matchroom_is_admin",{});panel.style.display=ok?"":"none";}
+  catch(e){panel.style.display="none"}
+}
+function adminTab(name){
+  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===name));
+  ["overview","maps","cars","versions"].forEach(t=>{const el=$("adminTab-"+t);if(el)el.style.display=t===name?"":"none"});
+}
+async function loadAdmin(){
+  try{
+    const [ov,maps,cars,vers]=await Promise.all([
+      rpc("admin_get_overview",{}),rpc("admin_list_maps",{}),rpc("admin_list_cars",{}),rpc("admin_list_versions",{})]);
+    adminMaps=Array.isArray(maps)?maps:[];adminCars=Array.isArray(cars)?cars:[];adminVersions=Array.isArray(vers)?vers:[];
+    $("adminOverview").innerHTML=
+      `<div class="scoreline"><span>官方地圖</span><b>${ov.maps??adminMaps.length} 張</b></div>
+       <div class="scoreline"><span>全圖池 / 聯賽圖池</span><b>${ov.pool_all??"-"} / ${ov.pool_league??"-"} 張</b></div>
+       <div class="scoreline"><span>車輛</span><b>${ov.cars??adminCars.length} 輛</b></div>
+       <div class="scoreline"><span>最新發布版本</span><b>${ov.latest_version?("v"+ov.latest_version):"尚未發布"}</b></div>
+       <small class="muted">發布新版本只影響之後建立的新房間；舊房間與房主自訂圖不受影響。</small>`;
+    renderAdminMaps();renderAdminCars();renderAdminVersions();
+  }catch(e){toast("控制台載入失敗："+e.message)}
+}
+function renderAdminMaps(){
+  const q=($("adminMapSearch")?.value||"").trim();
+  const rows=adminMaps.filter(m=>!q||m.name.includes(q));
+  $("adminMapList").innerHTML=rows.map(m=>`<div class="admin-row">
+    ${m.cover_url?`<img class="admin-thumb" src="${escHtml(m.cover_url)}" alt="" onerror="this.remove()">`:'<span class="admin-thumb"></span>'}
+    <span class="admin-row-main"><b>${escHtml(m.name)}</b><small>${"★".repeat(m.stars)} ${m.enabled?"":"· 已停用"}</small></span>
+    <label><input type="checkbox" data-pool="all" data-id="${m.id}" ${m.pools?.all?.enabled?"checked":""}> 全圖</label>
+    <label><input type="checkbox" data-pool="league" data-id="${m.id}" ${m.pools?.league?.enabled?"checked":""}> 聯賽</label>
+    <button type="button" class="secondary small" data-edit-map="${m.id}">編輯</button>
+    <button type="button" class="secondary small" data-del-map="${m.id}">刪除</button></div>`).join("")
+    ||'<small class="muted">尚無官方地圖，請先執行 seed SQL 或在下方新增。</small>';
+  $("adminMapList").querySelectorAll("[data-pool]").forEach(cb=>cb.onchange=async()=>{
+    try{await rpc("admin_set_pool",{p_pool:cb.dataset.pool,p_map_id:cb.dataset.id,p_enabled:cb.checked,p_sort_order:0});
+      toast("已更新池設定（發布後新房間生效）");await loadAdmin();
+    }catch(e){toast(e.message);cb.checked=!cb.checked}
+  });
+  $("adminMapList").querySelectorAll("[data-edit-map]").forEach(b=>b.onclick=()=>{
+    const m=adminMaps.find(x=>x.id===b.dataset.editMap);if(!m)return;
+    editingMapId=m.id;$("adminMapName").value=m.name;$("adminMapStars").value=String(m.stars);
+    $("adminMapCover").value=m.cover_url||"";$("adminMapEnabled").checked=!!m.enabled;
+    $("adminMapFormTitle").textContent="編輯地圖："+m.name;$("adminMapFormTitle").scrollIntoView({behavior:"smooth"});toast("已載入編輯表單（在下方）");
+  });
+  $("adminMapList").querySelectorAll("[data-del-map]").forEach(b=>b.onclick=async()=>{
+    const m=adminMaps.find(x=>x.id===b.dataset.delMap);
+    if(!confirm(`確定刪除官方地圖「${m?.name}」？此動作無法復原（已建立的房間不受影響）。`))return;
+    try{await rpc("admin_delete_map",{p_id:b.dataset.delMap});toast("已刪除");await loadAdmin()}catch(e){toast(e.message)}
+  });
+}
+function renderAdminCars(){
+  $("adminCarList").innerHTML=adminCars.map(c=>`<div class="admin-row">
+    <span class="admin-row-main"><b>${escHtml(c.name)}</b><small>${escHtml(c.car_class)}${c.enabled?"":" · 已停用"}</small></span>
+    <button type="button" class="secondary small" data-edit-car="${c.id}">編輯</button>
+    <button type="button" class="secondary small" data-del-car="${c.id}">刪除</button></div>`).join("")
+    ||'<small class="muted">尚無車輛，請在下方新增。</small>';
+  $("adminCarList").querySelectorAll("[data-edit-car]").forEach(b=>b.onclick=()=>{
+    const c=adminCars.find(x=>x.id===b.dataset.editCar);if(!c)return;
+    editingCarId=c.id;$("adminCarName").value=c.name;$("adminCarClass").value=c.car_class;
+    $("adminCarEnabled").checked=!!c.enabled;$("adminCarFormTitle").textContent="編輯車輛："+c.name;$("adminCarFormTitle").scrollIntoView({behavior:"smooth"});toast("已載入編輯表單（在下方）");
+  });
+  $("adminCarList").querySelectorAll("[data-del-car]").forEach(b=>b.onclick=async()=>{
+    const c=adminCars.find(x=>x.id===b.dataset.delCar);
+    if(!confirm(`確定刪除車輛「${c?.name}」？`))return;
+    try{await rpc("admin_delete_car",{p_id:b.dataset.delCar});toast("已刪除");await loadAdmin()}catch(e){toast(e.message)}
+  });
+}
+function renderAdminVersions(){
+  $("adminVersionList").innerHTML=adminVersions.map(v=>`<div class="admin-row">
+    <span class="admin-row-main"><b>v${v.version}</b><small>${escHtml(v.published_at||"")} · ${escHtml(v.note||"")}
+    ${v.diff?`新增 ${(v.diff.added||[]).length}／移除 ${(v.diff.removed||[]).length}／變更 ${(v.diff.changed||[]).length}`:""}</small></span>
+    <button type="button" class="secondary small" data-restore="${v.version}">回復此版本</button></div>`).join("")
+    ||'<small class="muted">尚無發布版本。</small>';
+  $("adminVersionList").querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{
+    if(!confirm(`確定回復到 v${b.dataset.restore}？將以該版本內容發布一個新版本（只影響新房間）。`))return;
+    try{const r=await rpc("admin_restore_version",{p_version:Number(b.dataset.restore)});
+      toast("已回復並發布 v"+(r?.version??""));await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+}
+/* 封面圖上傳裁切：16:9、640x360、JPEG 壓縮後以 data URL 存入 cover_url（免 Storage 設定） */
+function cropCoverFile(file){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();const url=URL.createObjectURL(file);
+    img.onload=()=>{URL.revokeObjectURL(url);
+      const W=640,H=360,canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+      const scale=Math.max(W/img.width,H/img.height),w=img.width*scale,h=img.height*scale;
+      canvas.getContext("2d").drawImage(img,(W-w)/2,(H-h)/2,w,h);
+      resolve(canvas.toDataURL("image/jpeg",0.82));};
+    img.onerror=reject;img.src=url;
+  });
+}
+function bindAdmin(){
+  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
+  $("openAdmin")?.addEventListener("click",async()=>{screen("admin");adminTab("overview");await loadAdmin()});
+  $("adminBack")?.addEventListener("click",()=>screen("settings"));
+  $("adminMapSearch")?.addEventListener("input",renderAdminMaps);
+  $("adminCoverFile")?.addEventListener("change",async e=>{
+    const f=e.target.files?.[0];if(!f)return;
+    try{$("adminMapCover").value=await cropCoverFile(f);toast("封面已裁切為 16:9（640×360）")}
+    catch(err){toast("圖片讀取失敗")}
+  });
+  $("adminSaveMap")?.addEventListener("click",async()=>{
+    const name=$("adminMapName").value.trim();if(!name)return toast("請輸入地圖名稱");
+    try{await rpc("admin_upsert_map",{p_id:editingMapId,p_name:name,p_stars:Number($("adminMapStars").value),
+      p_cover_url:$("adminMapCover").value.trim()||null,p_enabled:$("adminMapEnabled").checked});
+      editingMapId=null;$("adminMapFormTitle").textContent="新增地圖";
+      $("adminMapName").value="";$("adminMapCover").value="";toast("已儲存（發布後新房間生效）");await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+  $("adminSaveCar")?.addEventListener("click",async()=>{
+    const name=$("adminCarName").value.trim();if(!name)return toast("請輸入車名");
+    try{await rpc("admin_upsert_car",{p_id:editingCarId,p_name:name,p_car_class:$("adminCarClass").value,
+      p_enabled:$("adminCarEnabled").checked,p_sort_order:0});
+      editingCarId=null;$("adminCarFormTitle").textContent="新增車輛";$("adminCarName").value="";
+      carCatalog=null;toast("已儲存車輛");await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+  $("adminPublish")?.addEventListener("click",async()=>{
+    if(!confirm("確定發布新版本？新房間將使用此版本地圖池，舊房間不受影響。"))return;
+    try{const r=await rpc("admin_publish_version",{p_note:$("adminPublishNote").value.trim()||null});
+      toast("已發布 v"+(r?.version??""));await loadAdmin();
+    }catch(e){toast(e.message)}
+  });
+}
+
+/* ---------- 房間設定：選車模式開關 ---------- */
+function bindRoomCarToggle(){
+  const t=$("carModeToggle");if(!t)return;
+  t.checked=!!carModeEnabled;
+  t.onchange=async()=>{
+    if(!isRoomOwner()){t.checked=!!carModeEnabled;return toast("只有房主可以修改選車模式")}
+    carModeEnabled=t.checked;await pushState();toast(carModeEnabled?"已開啟選車模式":"已關閉選車模式");
+  };
+}
+
+/* ---------- App 更新提示 ---------- */
+async function checkUpdate(){
+  const el=$("updateStatus");if(!el)return;
+  try{
+    const r=await fetch("https://api.github.com/repos/ck11300189-crypto/MatchRoom-PWA/releases/latest");
+    if(!r.ok)throw new Error("no release");
+    const rel=await r.json();const tag=String(rel.tag_name||"").replace(/^v/,"");
+    const newer=tag&&tag.split(".").map(Number).join(".")!==APP_VERSION
+      &&tag.localeCompare(APP_VERSION,undefined,{numeric:true})>0;
+    el.innerHTML=newer?`有新版 v${escHtml(tag)}：<a href="${escHtml(rel.html_url)}" target="_blank" rel="noopener">前往下載 APK</a>`
+      :`目前版本 v${APP_VERSION}，已是最新。`;
+  }catch(e){el.textContent=`目前版本 v${APP_VERSION}（更新檢查暫時無法連線）`}
+}
+
+function onRender(){renderMapGrid();renderLibraryGrid();refreshCarPanel();bindRoomCarToggle();}
+document.addEventListener("DOMContentLoaded",()=>{
+  bindAdmin();refreshAdminEntry();checkUpdate();
+  $("mapStarFilter")?.addEventListener("change",()=>{const g=$("mapGrid");if(g)g.dataset.sig="";renderMapGrid()});
+  setInterval(()=>{refreshAdminEntry();renderMapGrid();if(carModeEnabled)refreshCarPanel()},2000);
+});
+window.MRCentral={onRender,refreshAdminEntry,APP_VERSION};
+})();
+
+document.addEventListener("DOMContentLoaded",()=>{
+  const b=document.getElementById("adminLeagueOriginal");if(!b)return;
+  b.onclick=async()=>{
+    if(!confirm("把聯賽圖池一鍵換成原本的 41 張聯賽圖？全圖池不受影響，發布後新房間生效。"))return;
+    try{
+      const want=new Set(["山海畫境", "極速空港", "美洲大峽谷", "蘇格蘭場", "秋名山", "莫高窟", "亞特蘭蒂斯", "反向亞特蘭蒂斯", "老街工地", "赤城紅葉", "雪境裂淵", "火星基地", "西部礦山", "西湖", "長城", "1號公路", "TROY－零號試驗場", "千戶苗寨", "疾風機場", "決戰！雪山之巔", "夢回古蜀", "極速航天城", "神都千古恆照", "流觴曲水", "端午競渡", "泰坦之巔", "雲湧天門", "心淵", "11城", "北海漁場", "TROY－熔煉車間", "一路向黔", "阿爾法總部", "決戰！海濱之眼", "天宮尋夢", "特洛伊環城", "龍晶湖", "絕色江西", "霧山五行", "浪漫海濱", "踏雪尋春"]);
+      const maps=await rpc("admin_list_maps",{});for(const m of maps){
+        const should=want.has(m.name),cur=!!m.pools?.league?.enabled;
+        if(should!==cur)await rpc("admin_set_pool",{p_pool:"league",p_map_id:m.id,p_enabled:should,p_sort_order:0});
+      }
+      toast("已套用原本聯賽圖，按發布新版本後生效");location.reload();
+    }catch(e){toast("套用失敗："+e.message)}
+  };
+});

@@ -1,0 +1,62 @@
+package com.matchroom.app
+
+import java.io.ByteArrayOutputStream
+import kotlin.system.exitProcess
+
+/**
+ * Runs inside the Shizuku-spawned process with shell (uid 2000, via ADB /
+ * wireless debugging) or root (uid 0) identity, so `screencap` is allowed.
+ *
+ * Keep this class free of app-process singletons and UI: Shizuku loads it by
+ * reflection from the APK in a fresh process. Only the hardcoded screencap
+ * command is executed; no arbitrary command surface is exposed.
+ */
+class ScreenshotUserService : IScreenshotService.Stub() {
+
+    @Volatile private var cachedPng: ByteArray? = null
+
+    override fun capture(): Int {
+        val process = ProcessBuilder("screencap", "-p")
+            .redirectErrorStream(false)
+            .start()
+        val out = ByteArrayOutputStream()
+        process.inputStream.use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                if (out.size() > MAX_CAPTURE_BYTES) {
+                    process.destroy()
+                    throw IllegalStateException("capture too large")
+                }
+            }
+        }
+        val exit = process.waitFor()
+        val png = out.toByteArray()
+        if (exit != 0 || png.size < 8 ||
+            png[0] != 0x89.toByte() || png[1] != 'P'.code.toByte()
+        ) {
+            throw IllegalStateException("screencap failed (exit=$exit, bytes=${png.size})")
+        }
+        cachedPng = png
+        return png.size
+    }
+
+    override fun readChunk(offset: Int, length: Int): ByteArray {
+        val png = cachedPng ?: throw IllegalStateException("no capture cached")
+        if (offset < 0 || offset >= png.size) return ByteArray(0)
+        val end = minOf(png.size, offset + length.coerceIn(1, MAX_CHUNK_BYTES))
+        return png.copyOfRange(offset, end)
+    }
+
+    override fun destroy() {
+        cachedPng = null
+        exitProcess(0)
+    }
+
+    companion object {
+        private const val MAX_CAPTURE_BYTES = 32 * 1024 * 1024
+        private const val MAX_CHUNK_BYTES = 512 * 1024
+    }
+}
