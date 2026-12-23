@@ -9,6 +9,9 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.IBinder
 import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -17,7 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  - session mode: process stays up so WebView realtime events can still
  *    trigger next-race notifications / TTS;
  *  - watch mode: polls screencap + OCR until a finish/settlement screen is
- *    recognised, then stores the result for JS confirmation and notifies.
+ *    recognised, then (when auto-submit is configured) POSTs the own result
+ *    to Supabase directly from the background; otherwise, or on any submit
+ *    failure, stores the result for JS confirmation and notifies.
  *
  * No overlay / floating ball is used. Must be started while MatchRoom is in
  * the foreground (Android 12+ background FGS start restrictions); JS starts
@@ -43,7 +48,11 @@ class MatchForegroundService : Service() {
                 watchConfig = ScoreWatchConfig.fromJson(intent.getStringExtra(EXTRA_CONFIG_JSON))
                 startForegroundWith(
                     watchConfig.string("watchTitle", "MatchRoom 自動偵測成績中"),
-                    watchConfig.string("watchBody", "比賽結束後會自動辨識成績並通知你確認")
+                    watchConfig.string(
+                        "watchBody",
+                        if (watchConfig.canAutoSubmit) "比賽結束後會自動辨識成績並自動填入"
+                        else "比賽結束後會自動辨識成績並通知你確認"
+                    )
                 )
                 startWatchLoop()
             }
@@ -183,7 +192,9 @@ class MatchForegroundService : Service() {
 
                     when (result.screen) {
                         ScoreScreen.SETTLEMENT -> {
-                            if (freshEnough && result.rows.isNotEmpty()) {
+                            // Only own score matters: keep polling until the
+                            // self row (nickname match) is recognised.
+                            if (freshEnough && result.hasSelfResult) {
                                 deliver(result, config)
                                 return
                             }
@@ -228,8 +239,16 @@ class MatchForegroundService : Service() {
                     }
                     if (consecutiveErrors >= 20) break
                 }
+                // Screenshot + OCR time counts toward the interval, so the
+                // effective period stays ~intervalMs instead of intervalMs
+                // plus capture time. Optional fast/slow: poll faster while
+                // waiting for the settlement table after a FINISH candidate.
+                val effectiveIntervalMs = when {
+                    finishCandidate != null -> config.fastIntervalMs ?: config.intervalMs
+                    else -> config.slowIntervalMs ?: config.intervalMs
+                }
                 val spent = System.currentTimeMillis() - loopStart
-                sleepInterruptible((config.intervalMs - spent).coerceAtLeast(400), generation)
+                sleepInterruptible((effectiveIntervalMs - spent).coerceAtLeast(400), generation)
             }
 
             if (stillCurrent()) {
@@ -261,8 +280,15 @@ class MatchForegroundService : Service() {
         }
     }
 
+    /**
+     * Runs on the watch-loop thread; deliver() is terminal (the loop returns
+     * right after), so the bounded network call below only delays service
+     * teardown, never polling.
+     */
     private fun deliver(result: ScoreResult, config: ScoreWatchConfig) {
         val json = result.toJson()
+        // Store first so the result survives process death during submit;
+        // the stored copy is updated with autoSubmitted once known.
         storePendingResult(this, json.toString())
         val self = result.self
         val timeLabel = when {
@@ -272,17 +298,146 @@ class MatchForegroundService : Service() {
             else -> "請確認自己的成績"
         }
         val rankLabel = self?.rank?.let { "第 $it 名，" } ?: ""
+        fun fill(template: String, error: String = "") = template
+            .replace("{rank}", rankLabel).replace("{time}", timeLabel)
+            .replace("{error}", error)
+
+        val submitTimeMs = when {
+            self == null -> null
+            self.dnf -> ScoreOcr.DNF_TIME_MS
+            self.timeMs != null && self.timeMs > 0 -> self.timeMs
+            else -> null
+        }
+        var autoSubmitError: String? = null
+        if (config.canAutoSubmit && submitTimeMs != null) {
+            autoSubmitError = tryAutoSubmit(config, submitTimeMs)
+            if (autoSubmitError == null) {
+                json.put("autoSubmitted", true)
+                json.put("needsConfirmation", false)
+                storePendingResult(this, json.toString())
+                if (config.notifyOnResult) {
+                    NotifyBridge.get(this).notifyScoreDetected(
+                        config.string("autoSubmittedTitle", "已自動填入成績"),
+                        fill(config.string(
+                            "autoSubmittedBody",
+                            "{rank}{time}，已自動填入，不用回 MatchRoom 確認"
+                        )),
+                        fill(config.string(
+                            "autoSubmittedSpeak",
+                            "已自動填入成績，{rank}{time}"
+                        )),
+                        config.ttsEnabled
+                    )
+                }
+                AndroidBridge.emitEvent("scoreResult", json)
+                return
+            }
+            // Fall through to the confirmation flow, with the reason shown.
+            json.put("autoSubmitted", false)
+            json.put("autoSubmitError", autoSubmitError)
+            storePendingResult(this, json.toString())
+        }
+
         if (config.notifyOnResult) {
+            val error = autoSubmitError
             NotifyBridge.get(this).notifyScoreDetected(
                 config.string("scoreDetectedTitle", "偵測到成績"),
-                config.string("scoreDetectedBody", "{rank}{time}，點通知回 MatchRoom 確認後送出")
-                    .replace("{rank}", rankLabel).replace("{time}", timeLabel),
-                config.string("scoreDetectedSpeak", "偵測到成績，{rank}{time}，請回 MatchRoom 確認")
-                    .replace("{rank}", rankLabel).replace("{time}", timeLabel),
+                if (error != null) fill(
+                    config.string(
+                        "autoSubmitFailedBody",
+                        "{rank}{time}，自動送出失敗（{error}），點通知回 MatchRoom 確認後送出"
+                    ), error
+                ) else fill(
+                    config.string("scoreDetectedBody", "{rank}{time}，點通知回 MatchRoom 確認後送出")
+                ),
+                if (error != null) fill(
+                    config.string(
+                        "autoSubmitFailedSpeak",
+                        "偵測到成績，{rank}{time}，自動送出失敗，請回 MatchRoom 確認"
+                    ), error
+                ) else fill(
+                    config.string("scoreDetectedSpeak", "偵測到成績，{rank}{time}，請回 MatchRoom 確認")
+                ),
                 config.ttsEnabled
             )
         }
         AndroidBridge.emitEvent("scoreResult", json)
+    }
+
+    /**
+     * POST submit_match_result with up to 2 retries (2s apart). Only
+     * transient failures (network exception, HTTP 5xx) are retried; a 4xx
+     * (bad token / room state) would fail identically, so fall back at once.
+     * Returns null on success, otherwise a short error summary safe to show
+     * in a notification (never contains the key or player token).
+     */
+    private fun tryAutoSubmit(config: ScoreWatchConfig, timeMs: Long): String? {
+        val base = config.supabaseUrl!!.trim().trimEnd('/')
+        if (!base.startsWith("https://", ignoreCase = true)) {
+            return "supabaseUrl 不是 https"
+        }
+        val body = JSONObject()
+            .put("p_code", config.roomCode)
+            .put("p_token", config.playerToken)
+            .put("p_time_ms", timeMs)
+            .toString()
+        var lastError = "未知錯誤"
+        for (attempt in 0..AUTO_SUBMIT_MAX_RETRIES) {
+            if (attempt > 0) {
+                try {
+                    Thread.sleep(AUTO_SUBMIT_RETRY_DELAY_MS)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return lastError
+                }
+            }
+            try {
+                val (status, summary) = postSubmitResult(base, config.supabaseKey!!, body)
+                if (status in 200..299) return null
+                lastError = summary
+                if (status < 500) return lastError
+            } catch (e: Exception) {
+                lastError = "${e.javaClass.simpleName}: ${e.message ?: ""}".trim().take(80)
+            }
+        }
+        return lastError
+    }
+
+    /** Returns (HTTP status, error summary); summary is "" on 2xx. */
+    private fun postSubmitResult(base: String, key: String, body: String): Pair<Int, String> {
+        val conn = URL("$base/rest/v1/rpc/submit_match_result")
+            .openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            conn.doOutput = true
+            conn.setRequestProperty("apikey", key)
+            conn.setRequestProperty("Authorization", "Bearer $key")
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Accept", "application/json")
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = conn.responseCode
+            val stream = if (status in 200..299) conn.inputStream else conn.errorStream
+            val responseText = try {
+                stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            } catch (_: IOException) {
+                ""
+            }
+            if (status in 200..299) return status to ""
+            // PostgREST errors are JSON with a "message" field; surface it
+            // (truncated) so the fallback notification says why it failed.
+            val message = try {
+                JSONObject(responseText).optString("message")
+            } catch (_: Exception) {
+                ""
+            }
+            val summary = if (message.isNotBlank()) "HTTP $status：${message.take(60)}"
+            else "HTTP $status"
+            return status to summary
+        } finally {
+            conn.disconnect()
+        }
     }
 
     private fun sleepInterruptible(ms: Long, generation: Int) {
@@ -309,6 +464,9 @@ class MatchForegroundService : Service() {
 
         private const val PREFS = "matchroom_native"
         private const val KEY_PENDING_RESULT = "pending_score_result"
+
+        private const val AUTO_SUBMIT_MAX_RETRIES = 2
+        private const val AUTO_SUBMIT_RETRY_DELAY_MS = 2_000L
 
         fun startSession(context: Context) = start(context, ACTION_START_SESSION, null)
         fun startWatch(context: Context, configJson: String) =
