@@ -14,6 +14,7 @@ function setPref(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 const notifyOn=()=>pref('mr_notify','on')==='on';
 const ttsOn=()=>pref('mr_tts','on')==='on';
 const autoDetectOn=()=>pref('mr_autodetect','off')==='on';
+const autoSubmitOn=()=>pref('mr_autosubmit','on')==='on';
 const detectMethod=()=>pref('mr_detect_method','adb'); // adb | shizuku
 
 /* ---------- notifications ---------- */
@@ -57,7 +58,7 @@ function myScore(){
 }
 
 /* state transition detection */
-let prevKey=null, prevMap=null, prevPhase=null, lastPending='', sessionStarted=false;
+let prevKey=null, prevMap=null, prevPhase=null, lastPending='', sessionStarted=false, watchKey=null;
 function myPickTurn(){
   const MR=window.MR; if(!MR||!MR.room) return false;
   const mine=MR.players.find(p=>p.id===MR.me.id); if(!mine) return false;
@@ -92,11 +93,15 @@ function onState(s){
     systemNotify(title,body);
     speak(title+'. '+scoreLine());
   }
+  const phaseChanged=prevPhase!==phase;
   prevKey=pickKey; prevMap=map; prevPhase=phase;
+  if(MR.room&&!MR.me.spectator&&Voice.listen) Voice.listen();
   if(AB()&&MR.room&&!sessionStarted){sessionStarted=true;bridgeCall(['startMatchSession']);}
   const db=$('autoDetectBtn');
   if(db) db.style.display=(autoDetectOn()&&racing&&!MR.me.spectator)?'':'none';
-  if(autoDetectOn()&&racing&&!MR.me.spectator&&AB()&&prevPhase!==phase){
+  const wk=phase+'|'+(map||'')+'|'+MR.round;
+  if(autoDetectOn()&&racing&&!MR.me.spectator&&AB()&&wk!==watchKey&&MR.raceTimes[MR.me.id]===undefined){
+    watchKey=wk;
     bridgeCall(['startScoreWatch'],JSON.stringify(detectConfig()));
   }
   if(AB()){
@@ -119,15 +124,44 @@ async function undoRound(){
   }catch(e){ MR.toast('回上一步失敗：'+e.message); }
 }
 
-/* ---------- voice: WebRTC mesh + Supabase signaling ---------- */
+/* ---------- voice: WebRTC mesh + Supabase signaling ----------
+   1.4.1 修復「開麥別人聽不到」：進房間後所有人自動聆聽 signaling
+   （Voice.listen()，冪等、不需麥克風權限），以 recvonly 接 offer 播放；
+   之後開麥才取得 stream，逐 peer 加 clone track 並重新協商
+   （perfect negotiation 處理 glare）。整合者請在 onState 呼叫
+   Voice.listen()；離房可呼叫 Voice.stop()。 */
 const Voice={
-  scope:'all', micOn:false, stream:null, peers:{}, pollTimer:null, lastId:0, started:false,
+  scope:'all', micOn:false, stream:null, peers:{}, peerMeta:{}, pendingIce:{},
+  pollTimer:null, lastId:0, started:false, listening:false, roomCode:null,
+  lastHelloAt:0, lastDiscoverAt:0, retryAfter:{}, polling:false, pollErrors:0,
+  lastError:'', lastErrorAt:0, playBlocked:false, playRetryArmed:false,
+  lastStatusText:'',
+  ICE_SERVERS:[
+    {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302',
+           'stun:stun.cloudflare.com:3478']},
+    // 免費 TURN fallback（OpenRelay 公開帳密）：對稱 NAT / 嚴格防火牆時靠它中繼
+    {urls:['turn:openrelay.metered.ca:80',
+           'turn:openrelay.metered.ca:80?transport=tcp',
+           'turn:openrelay.metered.ca:443',
+           'turn:openrelay.metered.ca:443?transport=tcp',
+           'turns:openrelay.metered.ca:443?transport=tcp'],
+     username:'openrelayproject', credential:'openrelayproject'}
+  ],
   async ensureStream(){
-    if(this.stream) return this.stream;
+    const live=this.stream&&this.stream.getAudioTracks().some(tr=>tr.readyState==='live');
+    if(live) return this.stream;
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
       throw new Error('此環境不支援麥克風（需 HTTPS 或 Android App）');
-    this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
-    this.stream.getAudioTracks().forEach(tr=>tr.enabled=false);
+    try{
+      this.stream=await navigator.mediaDevices.getUserMedia(
+        {audio:{echoCancellation:true,noiseSuppression:true},video:false});
+    }catch(e){
+      if(e&&e.name==='NotAllowedError') throw new Error('麥克風權限被拒絕');
+      if(e&&e.name==='NotFoundError') throw new Error('找不到麥克風裝置');
+      throw e;
+    }
+    // 原始 track 只跟 micOn 連動；逐 peer 的 clone 再依全麥/隊伍麥開關
+    this.stream.getAudioTracks().forEach(tr=>tr.enabled=this.micOn);
     return this.stream;
   },
   roomPlayers(){
@@ -140,99 +174,387 @@ const Voice={
     const other=MR.players.find(p=>p.id===peer);
     return !!mine&&!!other&&mine.team&&mine.team===other.team;
   },
-  applySenders(){
+  noteError(msg){
+    this.lastError=msg; this.lastErrorAt=Date.now(); this.updateStatus();
+  },
+  updateStatus(){
+    const st=$('micStatus'); if(!st) return;
+    let connected=0,connecting=0;
     for(const id in this.peers){
-      const pc=this.peers[id];
-      pc.getSenders().forEach(sd=>{
-        if(sd.track&&sd.track.kind==='audio') sd.track.enabled=this.audibleTo(id);
-      });
+      const cs=this.peers[id].connectionState;
+      if(cs==='connected') connected++;
+      else if(cs==='new'||cs==='connecting'||cs==='disconnected') connecting++;
+    }
+    const total=this.roomPlayers().length;
+    let conn;
+    if(!this.listening) conn='語音尚未啟動';
+    else if(total===0) conn='房間尚無其他玩家';
+    else if(connected>0) conn='已連線 '+connected+' 人'+(connecting?'，另 '+connecting+' 人連線中…':'');
+    else if(connecting>0) conn='語音連線中…';
+    else conn='語音待連線';
+    let text=(this.micOn?('麥克風已開啟（'+(this.scope==='all'?'全麥':'隊伍麥')+'）'):'麥克風已關閉')
+      +'，'+conn+'。';
+    if(this.playBlocked) text+='聽不到聲音？請點一下畫面啟用播放。';
+    else if(this.lastError&&Date.now()-this.lastErrorAt<20000) text+=this.lastError+'。';
+    text+=this.micOn?'再次長按關麥。':'長按按鈕跑條跑滿開麥。';
+    if(text!==this.lastStatusText){ this.lastStatusText=text; st.textContent=text; }
+  },
+  applySenders(){
+    // 每 peer 一條 clone track，enabled 互不干擾（隊伍麥才不會被覆寫）
+    for(const id in this.peers){
+      const meta=this.peerMeta[id];
+      if(meta&&meta.clone&&meta.clone.readyState==='live')
+        meta.clone.enabled=this.audibleTo(id);
+      else if(this.stream)
+        this.attachToPeer(id).catch(()=>{});
     }
     if(this.stream) this.stream.getAudioTracks().forEach(tr=>tr.enabled=this.micOn);
+    this.updateStatus();
+  },
+  async attachToPeer(id){
+    const pc=this.peers[id], meta=this.peerMeta[id];
+    if(!pc||!meta||!this.stream) return;
+    if(meta.clone&&meta.clone.readyState==='live'){
+      meta.clone.enabled=this.audibleTo(id); return;
+    }
+    const src=this.stream.getAudioTracks()[0];
+    if(!src) return;
+    const clone=src.clone();
+    clone.enabled=this.audibleTo(id);
+    meta.clone=clone;
+    await meta.transceiver.sender.replaceTrack(clone);
+    // recvonly -> sendrecv 觸發 onnegotiationneeded 重新協商；
+    // 若協商進行中，瀏覽器會在回到 stable 後補發
+    if(meta.transceiver.direction!=='sendrecv')
+      meta.transceiver.direction='sendrecv';
+  },
+  async attachStreamToPeers(){
+    await Promise.all(Object.keys(this.peers).map(id=>this.attachToPeer(id).catch(()=>{})));
   },
   async signal(to,kind,payload){
     const MR=window.MR;
     await MR.rpc('send_voice_signal',{p_code:MR.room.code,p_token:MR.me.token,p_to:to,p_kind:kind,p_payload:payload||{}});
   },
+  async sendHello(force){
+    const now=Date.now();
+    if(!force&&now-this.lastHelloAt<25000) return;
+    this.lastHelloAt=now;
+    await this.signal('*','hello',{ts:now,mic:this.micOn});
+  },
+  armPlayRetry(){
+    if(this.playRetryArmed) return;
+    this.playRetryArmed=true;
+    const retry=()=>{
+      this.playRetryArmed=false;
+      document.removeEventListener('pointerdown',retry);
+      let ok=true;
+      document.querySelectorAll('audio[data-voice]').forEach(el=>{
+        el.muted=false; el.volume=1;
+        const p=el.play&&el.play();
+        if(p&&p.catch) p.catch(()=>{ ok=false; this.playBlocked=true; this.armPlayRetry(); this.updateStatus(); });
+      });
+      if(ok){ this.playBlocked=false; this.updateStatus(); }
+    };
+    document.addEventListener('pointerdown',retry);
+  },
+  playAudio(el){
+    el.muted=false; el.volume=1;
+    const p=el.play&&el.play();
+    if(p&&p.catch) p.then(()=>{ if(this.playBlocked){this.playBlocked=false;this.updateStatus();} })
+      .catch(()=>{ this.playBlocked=true; this.armPlayRetry(); this.updateStatus(); });
+  },
   newPeer(id){
     const MR=window.MR;
-    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-    this.peers[id]=pc;
-    if(this.stream) this.stream.getTracks().forEach(tr=>pc.addTrack(tr,this.stream));
-    pc.onicecandidate=e=>{ if(e.candidate) this.signal(id,'ice',e.candidate.toJSON()).catch(()=>{}); };
-    pc.ontrack=e=>{
-      let el=document.querySelector('audio[data-voice="'+id+'"]');
-      if(!el){ el=document.createElement('audio'); el.autoplay=true; el.dataset.voice=id; $('voiceAudios').appendChild(el); }
-      el.srcObject=e.streams[0];
-      el.play&&el.play().catch(()=>{});
+    const pc=new RTCPeerConnection({iceServers:this.ICE_SERVERS,iceCandidatePoolSize:4});
+    const meta={
+      // deterministic initiator：id 較小者先 offer；glare 時較大者（polite）讓步 rollback
+      polite:MR.me.id>id, makingOffer:false, ignoreOffer:false,
+      iceBuffer:this.pendingIce[id]||[], clone:null, transceiver:null,
+      createdAt:Date.now(), connectedOnce:false, iceRestartPending:false,
+      disconnectTimer:null, restartTimer:null
     };
-    pc.onconnectionstatechange=()=>{
-      if(['failed','closed','disconnected'].includes(pc.connectionState)){
-        try{pc.close();}catch(e){}
-        delete this.peers[id];
+    delete this.pendingIce[id];
+    this.peers[id]=pc; this.peerMeta[id]=meta;
+    const src=this.stream&&this.stream.getAudioTracks()[0];
+    if(src){
+      meta.clone=src.clone();
+      meta.clone.enabled=this.audibleTo(id);
+      meta.transceiver=pc.addTransceiver(meta.clone,{direction:'sendrecv',streams:[this.stream]});
+    }else{
+      // 還沒開麥：recvonly 先接聽，開麥後 attachToPeer 換 sendrecv 重新協商
+      meta.transceiver=pc.addTransceiver('audio',{direction:'recvonly'});
+    }
+    pc.onnegotiationneeded=async()=>{
+      if(this.peers[id]!==pc) return;
+      // answerer 建 peer 時排隊的事件可能在答完 offer 後才觸發；
+      // 已協商且想送的聲音送得出去就不必再 offer（ICE restart 除外）
+      const dir=meta.transceiver.direction, cur=meta.transceiver.currentDirection;
+      const wantsSend=(dir==='sendrecv'||dir==='sendonly');
+      const canSend=(cur==='sendrecv'||cur==='sendonly');
+      if(cur&&!meta.iceRestartPending&&!(wantsSend&&!canSend)) return;
+      try{
+        meta.makingOffer=true;
+        const offer=await pc.createOffer();
+        if(this.peers[id]!==pc||pc.signalingState!=='stable') return;
+        await pc.setLocalDescription(offer);
+        await this.signal(id,'offer',{sdp:offer.sdp,type:offer.type,scope:this.scope,ts:Date.now()});
+        meta.iceRestartPending=false;
+      }catch(e){
+        if(this.peers[id]===pc) this.noteError('語音協商失敗：'+(e&&e.message||e));
+      }finally{ meta.makingOffer=false; }
+    };
+    pc.onicecandidate=e=>{
+      if(e.candidate){
+        const c=e.candidate.toJSON(); c.ts=Date.now();
+        this.signal(id,'ice',c).catch(()=>{});
       }
     };
+    pc.ontrack=e=>{
+      let el=document.querySelector('audio[data-voice="'+id+'"]');
+      if(!el){
+        el=document.createElement('audio');
+        el.autoplay=true; el.playsInline=true; el.dataset.voice=id;
+        const box=$('voiceAudios'); if(box) box.appendChild(el);
+      }
+      const stream=e.streams&&e.streams[0];
+      if(stream){ if(el.srcObject!==stream) el.srcObject=stream; }
+      else if(e.track){
+        if(!el.srcObject) el.srcObject=new MediaStream([e.track]);
+        else if(!el.srcObject.getTracks().includes(e.track)) el.srcObject.addTrack(e.track);
+      }
+      if(e.track) e.track.onunmute=()=>this.playAudio(el);
+      this.playAudio(el);
+    };
+    pc.onconnectionstatechange=()=>{
+      if(this.peers[id]!==pc) return;
+      const cs=pc.connectionState;
+      if(cs==='connected'){
+        meta.connectedOnce=true;
+        clearTimeout(meta.disconnectTimer); meta.disconnectTimer=null;
+        clearTimeout(meta.restartTimer); meta.restartTimer=null;
+      }else if(cs==='disconnected'){
+        // 短暫斷線先給寬限，逾時 ICE restart，再不行才拆掉重建
+        if(!meta.disconnectTimer){
+          meta.disconnectTimer=setTimeout(()=>{
+            meta.disconnectTimer=null;
+            if(this.peers[id]!==pc||pc.connectionState!=='disconnected') return;
+            meta.iceRestartPending=true;
+            try{ pc.restartIce(); }catch(e){ meta.iceRestartPending=false; }
+            meta.restartTimer=setTimeout(()=>{
+              meta.restartTimer=null;
+              if(this.peers[id]===pc&&pc.connectionState!=='connected'){
+                this.closePeer(id,3000); this.maybeReconnect(id);
+              }
+            },15000);
+          },8000);
+        }
+      }else if(cs==='failed'){
+        this.noteError('與一位玩家的語音連線失敗，正在重連');
+        this.closePeer(id,3000); this.maybeReconnect(id);
+      }else if(cs==='closed'){
+        this.closePeer(id,0);
+      }
+      this.updateStatus();
+    };
+    this.updateStatus();
     return pc;
   },
+  closePeer(id,retryDelayMs){
+    const pc=this.peers[id], meta=this.peerMeta[id];
+    if(meta){
+      clearTimeout(meta.disconnectTimer); clearTimeout(meta.restartTimer);
+      if(meta.clone){ try{meta.clone.stop();}catch(e){} }
+    }
+    if(pc){ try{pc.close();}catch(e){} }
+    delete this.peers[id]; delete this.peerMeta[id]; delete this.pendingIce[id];
+    const el=document.querySelector('audio[data-voice="'+id+'"]');
+    if(el) el.srcObject=null;
+    if(retryDelayMs) this.retryAfter[id]=Date.now()+retryDelayMs;
+    this.updateStatus();
+  },
+  maybeReconnect(id){
+    if(!this.listening) return;
+    const MR=window.MR;
+    setTimeout(()=>{
+      if(!this.listening||this.peers[id]) return;
+      if(!this.roomPlayers().some(p=>p.id===id)) return;
+      if(MR&&MR.me.id<id) this.connectTo(id).catch(()=>{});
+      else this.sendHello(true).catch(()=>{}); // 催 initiator 那邊重連
+    },3500);
+  },
   async connectTo(id){
-    if(this.peers[id]) return;
-    const pc=this.newPeer(id);
-    const offer=await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    await this.signal(id,'offer',{sdp:offer.sdp,type:offer.type,scope:this.scope});
+    const MR=window.MR;
+    if(!MR||id===MR.me.id||this.peers[id]) return;
+    if(Date.now()<(this.retryAfter[id]||0)) return;
+    this.newPeer(id); // addTransceiver 觸發 onnegotiationneeded 送 offer
+  },
+  discover(){
+    // 新玩家加入：id 較小者主動連；較大者靠 hello 催對方（listen 定期重送）
+    const MR=window.MR; if(!MR||!this.listening) return;
+    this.roomPlayers().forEach(p=>{ if(MR.me.id<p.id) this.connectTo(p.id).catch(()=>{}); });
+  },
+  async flushIce(id){
+    const pc=this.peers[id], meta=this.peerMeta[id];
+    if(!pc||!meta) return;
+    const buf=meta.iceBuffer.splice(0,meta.iceBuffer.length);
+    for(const c of buf){
+      try{ await pc.addIceCandidate(c); }catch(e){/* 過期 candidate 忽略 */}
+    }
   },
   async handle(sig){
     const MR=window.MR, from=sig.from;
+    if(!from||from===MR.me.id) return;
+    const payload=sig.payload||{};
+    // 剛進房 poll 會重播 10 分鐘內的舊訊號；帶 ts 的過期訊號直接丟棄
+    if(payload.ts&&Date.now()-payload.ts>120000) return;
     if(sig.kind==='hello'){
-      // deterministic initiator: smaller id offers
       if(MR.me.id<from) this.connectTo(from).catch(()=>{});
       return;
     }
-    if(sig.kind==='bye'){
-      if(this.peers[from]){try{this.peers[from].close();}catch(e){}delete this.peers[from];}
-      return;
-    }
-    let pc=this.peers[from];
+    if(sig.kind==='bye'){ this.closePeer(from,0); return; }
     if(sig.kind==='offer'){
+      let pc=this.peers[from];
       if(!pc) pc=this.newPeer(from);
-      await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
-      const ans=await pc.createAnswer();
-      await pc.setLocalDescription(ans);
-      await this.signal(from,'answer',{sdp:ans.sdp,type:ans.type});
-      this.applySenders();
-    }else if(sig.kind==='answer'&&pc){
-      await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
-      this.applySenders();
-    }else if(sig.kind==='ice'&&pc){
-      try{await pc.addIceCandidate(new RTCIceCandidate(sig.payload));}catch(e){}
+      const meta=this.peerMeta[from];
+      const collision=meta.makingOffer||pc.signalingState!=='stable';
+      if(collision&&!meta.polite){ meta.ignoreOffer=true; return; }
+      try{
+        if(collision) await pc.setLocalDescription({type:'rollback'});
+        await pc.setRemoteDescription({type:'offer',sdp:payload.sdp});
+        meta.ignoreOffer=false;
+        await this.flushIce(from);
+        const ans=await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        await this.signal(from,'answer',{sdp:ans.sdp,type:ans.type,ts:Date.now()});
+        this.applySenders();
+      }catch(e){
+        this.noteError('接聽語音失敗：'+(e&&e.message||e));
+      }
+    }else if(sig.kind==='answer'){
+      const pc=this.peers[from];
+      if(!pc||pc.signalingState!=='have-local-offer') return; // 過期 answer
+      try{
+        await pc.setRemoteDescription({type:'answer',sdp:payload.sdp});
+        this.peerMeta[from].ignoreOffer=false;
+        await this.flushIce(from);
+        this.applySenders();
+      }catch(e){
+        this.noteError('語音連線確認失敗：'+(e&&e.message||e));
+      }
+    }else if(sig.kind==='ice'){
+      const cand={candidate:payload.candidate,sdpMid:payload.sdpMid,
+        sdpMLineIndex:payload.sdpMLineIndex,usernameFragment:payload.usernameFragment};
+      const pc=this.peers[from];
+      if(!pc){
+        // pc 還沒建（offer 未到）：先 buffer，newPeer 時接手
+        const buf=this.pendingIce[from]||(this.pendingIce[from]=[]);
+        if(buf.length<50) buf.push(cand);
+        return;
+      }
+      const meta=this.peerMeta[from];
+      if(meta.ignoreOffer) return; // 被忽略的 glare offer 的 candidate
+      if(!pc.remoteDescription){
+        if(meta.iceBuffer.length<50) meta.iceBuffer.push(cand);
+        return;
+      }
+      try{ await pc.addIceCandidate(cand); }catch(e){/* 過期 candidate 忽略 */}
     }
   },
   async poll(){
-    const MR=window.MR; if(!MR||!MR.room) return;
+    const MR=window.MR;
+    if(!MR||!MR.room||!this.listening||this.polling) return;
+    if(MR.room.code!==this.roomCode) return; // 換房由 listen() 重置
+    this.polling=true;
     try{
       const rows=await MR.rpc('poll_voice_signals',{p_code:MR.room.code,p_token:MR.me.token,p_since_id:this.lastId});
+      this.pollErrors=0;
       for(const r of (rows||[])){ this.lastId=Math.max(this.lastId,r.id); await this.handle(r); }
-    }catch(e){/* keep polling */}
+      // 定期 hello（節流 25 秒）：讓後加入/重連的玩家能被發現
+      this.sendHello(false).catch(()=>{});
+      const now=Date.now();
+      if(now-this.lastDiscoverAt>4000){
+        this.lastDiscoverAt=now;
+        // 清掉已離開房間的 peer（自己還在玩家名單才清，避免名單暫時未同步誤殺）
+        if(MR.players.some(p=>p.id===MR.me.id)){
+          const ids=new Set(this.roomPlayers().map(p=>p.id));
+          Object.keys(this.peers).forEach(id=>{ if(!ids.has(id)) this.closePeer(id,0); });
+        }
+        this.discover();
+      }
+      // watchdog：建立逾 30 秒還沒連上（對方沒在聆聽/舊版）拆掉，稍後重試
+      Object.keys(this.peers).forEach(id=>{
+        const meta=this.peerMeta[id], pc=this.peers[id];
+        if(meta&&!meta.connectedOnce&&now-meta.createdAt>30000&&pc.connectionState!=='connected'){
+          this.closePeer(id,5000); this.maybeReconnect(id);
+        }
+      });
+    }catch(e){
+      this.pollErrors++;
+      if(this.pollErrors===5) this.noteError('語音訊號連線失敗，持續重試中');
+    }finally{ this.polling=false; }
+  },
+  resetForRoom(code){
+    Object.keys(this.peers).forEach(id=>this.closePeer(id,0));
+    this.pendingIce={}; this.retryAfter={};
+    this.lastId=0; this.lastHelloAt=0; this.lastDiscoverAt=0; this.pollErrors=0;
+    this.roomCode=code;
+  },
+  async listen(){
+    // 進房間就開始聆聽：poll signaling + recvonly 接 offer，不需要麥克風權限。
+    // 冪等：onState 每次呼叫都安全（同房只做節流 hello + 新玩家發現）。
+    const MR=window.MR;
+    if(!MR||!MR.room||!MR.me||!MR.me.id) return false;
+    if(MR.me.spectator){ // RPC 限制：觀眾不能送 signaling，聆聽也無法回 answer
+      if(this.listening) this.stop();
+      return false;
+    }
+    const code=MR.room.code;
+    if(this.listening&&this.roomCode===code){
+      this.discover();
+      this.sendHello(false).catch(()=>{});
+      return true;
+    }
+    if(this.roomCode!==code) this.resetForRoom(code);
+    this.listening=true; this.started=true;
+    if(!this.pollTimer) this.pollTimer=setInterval(()=>this.poll(),1000);
+    this.updateStatus();
+    await this.sendHello(true).catch(()=>{});
+    this.discover();
+    this.poll();
+    return true;
+  },
+  stop(){
+    if(this.listening&&window.MR&&window.MR.room)
+      this.signal('*','bye',{ts:Date.now()}).catch(()=>{});
+    this.listening=false; this.started=false; this.micOn=false;
+    if(this.pollTimer){ clearInterval(this.pollTimer); this.pollTimer=null; }
+    Object.keys(this.peers).forEach(id=>this.closePeer(id,0));
+    if(this.stream){ this.stream.getTracks().forEach(tr=>tr.stop()); this.stream=null; }
+    this.roomCode=null; this.lastId=0;
+    this.updateStatus();
   },
   async start(){
-    if(this.started) return;
+    // 相容舊介面：確保聆聽中 + 取得麥克風 stream 並接到既有 peer 重新協商
     const MR=window.MR;
     if(!MR||!MR.room) throw new Error('請先加入房間');
     if(MR.me.spectator) throw new Error('觀眾不能使用麥克風');
+    await this.listen();
     await this.ensureStream();
-    this.started=true;
-    await this.signal('*','hello',{});
-    this.roomPlayers().forEach(p=>{ if(MR.me.id<p.id) this.connectTo(p.id).catch(()=>{}); });
-    this.pollTimer=setInterval(()=>this.poll(),1000);
-    this.poll();
+    await this.attachStreamToPeers();
+    this.discover();
+    if(this.roomPlayers().some(p=>!this.peers[p.id]))
+      await this.sendHello(true).catch(()=>{});
   },
   async setMic(on){
-    if(on) await this.start();
+    if(on){
+      try{ await this.start(); }
+      catch(e){ this.noteError('麥克風無法開啟：'+(e&&e.message||e)); throw e; }
+    }
     this.micOn=on;
     this.applySenders();
-    const st=$('micStatus');
-    if(st) st.textContent=on?('麥克風已開啟（'+(this.scope==='all'?'全麥':'隊伍麥')+'）。再次長按關麥。'):'麥克風已關閉。長按按鈕跑條跑滿開麥。';
     const lb=$('micLabel'); if(lb) lb.textContent=on?'麥克風開啟中（長按關閉）':'長按開麥';
     $('micBtn')&&$('micBtn').classList.toggle('on',on);
+    this.updateStatus();
   }
 };
 function initMic(){
@@ -317,19 +639,32 @@ function matchPlayers(records){
 function detectConfig(){
   const MR=window.MR;
   const gameNick=pref('mr_game_nickname','')||MR.me.name||'';
+  const urlEl=$('supabaseUrl'),keyEl=$('supabaseKey');
   return {captureSource:detectMethod(),selfNickname:gameNick,selfNicknames:[gameNick],
-    players:MR.players.map(p=>({id:p.id,name:p.name,team:p.team,
-      gameNickname:p.id===MR.me.id?gameNick:p.name,isSelf:p.id===MR.me.id})),
+    autoSubmit:autoSubmitOn(),
+    supabaseUrl:(urlEl&&urlEl.value.trim())||localStorage.getItem('mr_url')||'https://kmblmmwcdqckolgxksyv.supabase.co',
+    supabaseKey:(keyEl&&keyEl.value.trim())||localStorage.getItem('mr_key')||'sb_publishable_YNewY1g0fki6-5Ha-N70aQ_1xLG9jg1',
+    roomCode:MR.room?MR.room.code:'',playerToken:MR.me.token||'',
+    players:[{id:MR.me.id,name:MR.me.name,team:(MR.players.find(p=>p.id===MR.me.id)||{}).team||null,
+      gameNickname:gameNick,isSelf:true}],
     intervalMs:3000,timeoutMs:480000,ttsEnabled:ttsOn(),notifyOnResult:true};
 }
 function handleScoreResult(res){
+  const MR=window.MR;
+  if(res&&res.autoSubmitted){
+    bridgeCall(['clearPendingScoreResult']); lastPending='';
+    if(MR){MR.toast('成績已自動偵測並送出');MR.refreshRoom&&MR.refreshRoom();}
+    return;
+  }
   const rows=(res&&(res.rows||res.records||res.results))||[];
   const records=rows.map(r=>({name:r.nicknameRaw||r.name||'',isSelf:!!r.isSelf,
     timeText:r.fillText&&r.fillText!=='-1'?r.fillText:(r.timeText||''),
     timeMs:r.timeMs,dnf:!!r.dnf||r.timeMs===-1,matchedPlayerId:r.matchedPlayerId}));
   const matched=matchPlayers(records);
   records.forEach((r,i)=>{ if(r.matchedPlayerId) matched[i].playerId=r.matchedPlayerId; });
-  showDetectModal(matched);
+  // Only own score is detected/filled; other players handle their own.
+  const mine=matched.filter((r,i)=>records[i].isSelf||r.playerId===MR.me.id);
+  showDetectModal(mine.length?mine.slice(0,1):[]);
 }
 async function runDetect(){
   const MR=window.MR;
@@ -407,7 +742,10 @@ function initSettings(){
 
   const adt=$('autoDetectToggle');
   if(adt){adt.checked=autoDetectOn();adt.onchange=()=>{setPref('mr_autodetect',adt.checked?'on':'off');
-    if(window.MR) MR.toast(adt.checked?'已開啟自動偵測（比賽畫面會出現偵測按鈕）':'已關閉自動偵測，改手動輸入');};}
+    if(window.MR) MR.toast(adt.checked?'已開啟自動偵測（比賽中後台自動辨識送出）':'已關閉自動偵測，改手動輸入');};}
+  const ast=$('autoSubmitToggle');
+  if(ast){ast.checked=autoSubmitOn();ast.onchange=()=>{setPref('mr_autosubmit',ast.checked?'on':'off');
+    if(window.MR) MR.toast(ast.checked?'偵測到成績會自動送出':'偵測到成績會先通知你確認');};}
   const gn=$('gameNickname');
   if(gn){gn.value=pref('mr_game_nickname','');gn.onchange=()=>setPref('mr_game_nickname',gn.value.trim());}
   const methodSel=$('detectMethod');
