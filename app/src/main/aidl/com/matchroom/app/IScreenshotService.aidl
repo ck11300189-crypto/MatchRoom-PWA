@@ -11,10 +11,10 @@ package com.matchroom.app;
  */
 interface IScreenshotService {
     /** Capture the screen as PNG, cache it in the service, return its size. */
-    int capture();
+    int capture() = 1;
 
     /** Return up to length bytes of the cached PNG starting at offset. */
-    byte[] readChunk(int offset, int length);
+    byte[] readChunk(int offset, int length) = 2;
 
     /** Required by Shizuku: transaction code 16777114 destroys the service. */
     void destroy() = 16777114;

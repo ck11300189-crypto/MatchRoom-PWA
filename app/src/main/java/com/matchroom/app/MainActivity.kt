@@ -62,8 +62,9 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(MapNotificationBridge(), "AndroidNotifications")
         web.addJavascriptInterface(AndroidAuthBridge(), "AndroidAuth")
-        androidBridge = AndroidBridge(this, web)
-        web.addJavascriptInterface(androidBridge, "AndroidBridge")
+        val bridge = AndroidBridge(this, web)
+        androidBridge = bridge
+        web.addJavascriptInterface(bridge, "AndroidBridge")
         web.loadUrl("file:///android_asset/index.html")
         setContentView(web)
     }
