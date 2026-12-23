@@ -167,6 +167,9 @@ class NotifyBridge private constructor(context: Context) {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openAppIntent(2001))
             .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .apply {
                 if (Build.VERSION.SDK_INT < 26) {
                     @Suppress("DEPRECATION")
@@ -175,7 +178,7 @@ class NotifyBridge private constructor(context: Context) {
                 }
             }
             .build()
-        manager.notify(notificationId, notification)
+        manager.cancel(notificationId); manager.notify(notificationId, notification)
         if (ttsEnabled && !speakText.isNullOrBlank()) speak(speakText)
     }
 
@@ -190,6 +193,9 @@ class NotifyBridge private constructor(context: Context) {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openAppIntent(2002))
             .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .apply {
                 if (Build.VERSION.SDK_INT < 26) {
                     @Suppress("DEPRECATION")
@@ -198,7 +204,7 @@ class NotifyBridge private constructor(context: Context) {
                 }
             }
             .build()
-        manager.notify(ID_SCORE, notification)
+        manager.cancel(ID_SCORE); manager.notify(ID_SCORE, notification)
         if (ttsEnabled && !speakText.isNullOrBlank()) speak(speakText)
     }
 
@@ -212,7 +218,7 @@ class NotifyBridge private constructor(context: Context) {
             .setContentIntent(openAppIntent(2003))
             .setAutoCancel(true)
             .build()
-        manager.notify(id, notification)
+        manager.cancel(id); manager.notify(id, notification)
     }
 
     /** Persistent low-importance notification for the foreground service. */

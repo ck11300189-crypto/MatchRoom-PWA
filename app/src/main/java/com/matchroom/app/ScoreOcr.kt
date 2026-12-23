@@ -400,22 +400,8 @@ class ScoreOcr private constructor() {
                 )
             }
 
-            // Highlight is only a tie-breaker: if nickname matching found no
-            // self row but one row is strongly highlighted, surface it as a
-            // low-confidence self candidate for the user to confirm. It never
-            // overrides a nickname match.
-            if (rows.none { it.isSelf } && maxHighlight > 0.45f) {
-                val idx = highlights.indexOf(maxHighlight)
-                val candidate = rows[idx]
-                if (candidate.matchScore < 0.62f) {
-                    return rows.mapIndexed { i, row ->
-                        if (i == idx) row.copy(
-                            isSelf = true,
-                            confidence = min(row.confidence, 0.45f)
-                        ) else row
-                    }
-                }
-            }
+            // Never guess the self row from highlight alone: nickname
+            // match is required, otherwise keep polling / manual input.
             return rows
         }
 
@@ -491,6 +477,7 @@ class ScoreOcr private constructor() {
                 }
                 ?.second
             val match = matchNickname(nickname, config)
+            if (!nickname.isNullOrBlank() && (match == null || !match.isSelf)) return null
             return ScoreRow(
                 rank = rank,
                 rankInferred = false,
@@ -505,7 +492,7 @@ class ScoreOcr private constructor() {
                 timeMs = bigTime.second.second,
                 dnf = false,
                 highlightScore = 0f,
-                confidence = if (match != null && match.score >= 0.62f) 0.9f else 0.7f
+                confidence = if (match != null && match.score >= 0.80f) 0.9f else 0.7f
             )
         }
 
@@ -562,7 +549,7 @@ class ScoreOcr private constructor() {
                 consider(p.name, p, p.isSelf)
             }
             val result = best ?: return null
-            return if (result.score >= 0.62f) result else Match(null, result.score, false)
+            return if (result.score >= 0.80f) result else Match(null, result.score, false)
         }
 
         private fun normalizeName(s: String): String =
@@ -573,10 +560,13 @@ class ScoreOcr private constructor() {
             val y = normalizeName(b)
             if (x.isEmpty() || y.isEmpty()) return 0f
             if (x == y) return 1f
-            if (x.contains(y) || y.contains(x)) {
-                return 0.82f + 0.13f * (min(x.length, y.length).toFloat() / max(x.length, y.length))
+            val ratio = min(x.length, y.length).toFloat() / max(x.length, y.length)
+            if ((x.contains(y) || y.contains(x)) && min(x.length, y.length) >= 4 && ratio >= 0.7f) {
+                return 0.82f + 0.13f * ratio
             }
             val dist = levenshtein(x, y)
+            val maxDist = if (max(x.length, y.length) < 6) 1 else 2
+            if (dist > maxDist) return 0f
             return 1f - dist.toFloat() / max(x.length, y.length)
         }
 
