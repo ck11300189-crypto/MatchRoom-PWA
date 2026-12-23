@@ -1,1 +1,1 @@
-{"changelog":"修好開麥別人聽不到；自動偵測改後台自動辨識並送出自己的成績，不用切回來按按鈕；聊天訊息即時出現；通知不再被舊通知壓住；超過 2 天的舊房間自動清理；按鈕排版修正。","downloadUrl":"https://drive.google.com/drive/folders/1Dpa8_YUdoRDEzfGulnI118qHOlQY3QY4","version":"1.4.1"}
+{"version": "1.4.2", "changelog": "修好 App 更新檢查一直顯示已是最新；含 1.4.1 修復：開麥別人聽得到、自動偵測改後台自動辨識送出自己的成績、聊天訊息即時出現、通知不再被舊通知壓住、超過 2 天的舊房間自動清理。", "downloadUrl": "https://drive.google.com/drive/folders/1Dpa8_YUdoRDEzfGulnI118qHOlQY3QY4"}

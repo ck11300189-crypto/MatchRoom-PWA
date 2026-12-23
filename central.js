@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.4.0";
+const APP_VERSION="1.4.2";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -246,12 +246,12 @@ function bindRoomCarToggle(){
 async function checkUpdate(){
   const el=$("updateStatus");if(!el)return;
   try{
-    const r=await fetch("https://api.github.com/repos/ck11300189-crypto/MatchRoom-PWA/releases/latest");
-    if(!r.ok)throw new Error("no release");
-    const rel=await r.json();const tag=String(rel.tag_name||"").replace(/^v/,"");
-    const newer=tag&&tag.split(".").map(Number).join(".")!==APP_VERSION
-      &&tag.localeCompare(APP_VERSION,undefined,{numeric:true})>0;
-    el.innerHTML=newer?`有新版 v${escHtml(tag)}：<a href="${escHtml(rel.html_url)}" target="_blank" rel="noopener">前往下載 APK</a>`
+    const r=await fetch("https://raw.githubusercontent.com/ck11300189-crypto/MatchRoom-PWA/main/version.json?t="+Date.now());
+    if(!r.ok)throw new Error("no version info");
+    const info=await r.json();const tag=String(info.version||"").replace(/^v/,"");
+    const newer=tag&&tag.localeCompare(APP_VERSION,undefined,{numeric:true})>0;
+    const url=info.downloadUrl||"https://drive.google.com/drive/folders/1Dpa8_YUdoRDEzfGulnI118qHOlQY3QY4";
+    el.innerHTML=newer?`目前版本 v${APP_VERSION}，有新版 v${escHtml(tag)}。<br>更新內容：${escHtml(info.changelog||"")}<br><a href="${escHtml(url)}" target="_blank" rel="noopener">前往下載新版 APK</a>`
       :`目前版本 v${APP_VERSION}，已是最新。`;
   }catch(e){el.textContent=`目前版本 v${APP_VERSION}（更新檢查暫時無法連線）`}
 }
