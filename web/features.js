@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const AB=()=>window.AndroidBridge||null;
 function bridgeCall(names,...args){
   const b=AB(); if(!b) return undefined;
-  for(const n of names){ if(typeof b[n]==='function'){ try{return b[n](...args);}catch(e){return {error:String(e&&e.message||e)};} } }
+  for(const n of names){ if(typeof b[n]==='function'){ try{const r=b[n](...args); return r===undefined?null:r;}catch(e){return {error:String(e&&e.message||e)};} } }
   return undefined;
 }
 function pref(k,d){try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}}
