@@ -789,9 +789,34 @@ function initSettings(){
   if($('detectCancel')) $('detectCancel').onclick=()=>{$('detectModal').style.display='none';};
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
-document.addEventListener('DOMContentLoaded',()=>{initSettings();initMic();});
+/* ---------- update check (Android app; web auto-updates) ---------- */
+const APP_VERSION='1.4.1';
+function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
+  for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
+async function checkUpdate(){
+  if(!AB()) return; // web version updates itself via service worker
+  const last=Number(pref('mr_update_check_at','0'));
+  if(Date.now()-last<6*3600*1000) return;
+  setPref('mr_update_check_at',String(Date.now()));
+  try{
+    const r=await fetch('https://raw.githubusercontent.com/ck11300189-crypto/MatchRoom-PWA/main/version.json?t='+Date.now());
+    if(!r.ok) return;
+    const info=await r.json();
+    if(!info.version||verCmp(info.version,APP_VERSION)<=0) return;
+    if(pref('mr_update_dismissed','')===info.version) return;
+    setPref('mr_update_dismissed',info.version);
+    const msg='MatchRoom 有新版 '+info.version+'（目前 '+APP_VERSION+'）\n\n更新內容：'+(info.changelog||'')+'\n\n按「確定」前往下載新版 APK。';
+    systemNotify('MatchRoom 有新版 '+info.version, info.changelog||'點開下載新版');
+    if(window.confirm(msg)&&info.downloadUrl){
+      if(window.AndroidAuth&&AndroidAuth.openUrl) AndroidAuth.openUrl(info.downloadUrl);
+      else window.open(info.downloadUrl,'_blank');
+    }
+  }catch(e){}
+}
+document.addEventListener('DOMContentLoaded',()=>{initSettings();initMic();setTimeout(checkUpdate,3000);});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible'||!AB())return;
+  checkUpdate();
   const pending=bridgeCall(['getPendingScoreResult']);
   if(pending&&typeof pending==='string'&&pending.length>2&&pending!==lastPending){
     lastPending=pending; try{handleScoreResult(JSON.parse(pending));}catch(e){}
