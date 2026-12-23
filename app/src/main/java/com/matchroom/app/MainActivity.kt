@@ -24,6 +24,11 @@ class MainActivity : Activity() {
     private var webView: WebView? = null
     private var pendingAuthUri: String? = null
     private var androidBridge: AndroidBridge? = null
+    // 麥克風權限申請中保留 WebView 的 PermissionRequest，
+    // 等使用者在系統對話框決定後再 grant/deny，不用再按一次開麥。
+    // requestCode 用 1003：1002 已被 AndroidBridge 的通知權限使用。
+    private var pendingMicPermissionRequest: PermissionRequest? = null
+    private val micPermissionRequestCode = 1003
 
     @Suppress("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,14 +54,23 @@ class MainActivity : Activity() {
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                // 麥克風（WebRTC 語音）：先確認 App 層 RECORD_AUDIO 權限
+                // 麥克風（WebRTC 語音）：先確認 App 層 RECORD_AUDIO 權限。
+                // 未授權時保留 request、跳系統權限對話框，
+                // 結果回來（onRequestPermissionsResult）再 grant/deny，
+                // getUserMedia 會直接接著成功/失敗，不用使用者再按一次。
                 val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                 if (wantsAudio && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1002)
-                    // 授權結果回來前先拒絕本次；使用者再長按開麥會重新請求
-                    request.deny()
+                    pendingMicPermissionRequest?.deny()
+                    pendingMicPermissionRequest = request
+                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), micPermissionRequestCode)
                 } else {
                     request.grant(request.resources)
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (pendingMicPermissionRequest === request) {
+                    pendingMicPermissionRequest = null
                 }
             }
         }
@@ -67,6 +81,24 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(bridge, "AndroidBridge")
         web.loadUrl("file:///android_asset/index.html")
         setContentView(web)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != micPermissionRequestCode) return
+        val request = pendingMicPermissionRequest ?: return
+        pendingMicPermissionRequest = null
+        val granted = grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            request.grant(request.resources)
+        } else {
+            request.deny()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -129,6 +161,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        pendingMicPermissionRequest?.deny()
+        pendingMicPermissionRequest = null
         androidBridge?.destroy()
         super.onDestroy()
     }

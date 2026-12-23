@@ -29,7 +29,9 @@ import kotlin.math.min
  *
  * All geometry is relative (fractions of image size) and column anchors are
  * taken from the OCR'd header text, so phone and tablet aspect ratios both
- * work. Results always need user confirmation before submitting.
+ * work. When auto-submit is configured (see ScoreWatchConfig), the service
+ * submits the own result directly from the background; otherwise results
+ * need user confirmation in the app before submitting.
  */
 
 data class PlayerRef(
@@ -53,8 +55,33 @@ data class ScoreWatchConfig(
     val notifyOnResult: Boolean = true,
     /** "adb" (own wireless-debugging pairing), "shizuku", or "auto". */
     val captureSource: String = "adb",
+    /**
+     * Background auto-submit: when true and the Supabase fields below are
+     * all present, the service POSTs submit_match_result itself instead of
+     * waiting for the user to confirm in the app. Any failure falls back to
+     * the pending-result + confirmation notification flow.
+     */
+    val autoSubmit: Boolean = true,
+    /** e.g. "https://xxxx.supabase.co" (no trailing path). */
+    val supabaseUrl: String? = null,
+    /** Publishable (anon) key; sent as apikey + Bearer. */
+    val supabaseKey: String? = null,
+    val roomCode: String? = null,
+    val playerToken: String? = null,
+    /**
+     * Optional adaptive polling: while waiting for the settlement table
+     * after a FINISH candidate, poll every fastIntervalMs; otherwise every
+     * slowIntervalMs. Null = always intervalMs.
+     */
+    val fastIntervalMs: Long? = null,
+    val slowIntervalMs: Long? = null,
     val strings: Map<String, String> = emptyMap()
 ) {
+    val canAutoSubmit: Boolean
+        get() = autoSubmit &&
+            !supabaseUrl.isNullOrBlank() && !supabaseKey.isNullOrBlank() &&
+            !roomCode.isNullOrBlank() && !playerToken.isNullOrBlank()
+
     fun string(key: String, fallback: String): String = strings[key] ?: fallback
 
     companion object {
@@ -94,6 +121,15 @@ data class ScoreWatchConfig(
                 notifyOnResult = o.optBoolean("notifyOnResult", true),
                 captureSource = o.optString("captureSource", "adb")
                     .lowercase().takeIf { it in setOf("adb", "shizuku", "auto") } ?: "adb",
+                autoSubmit = o.optBoolean("autoSubmit", true),
+                supabaseUrl = o.optString("supabaseUrl").trim().takeIf { it.isNotBlank() },
+                supabaseKey = o.optString("supabaseKey").trim().takeIf { it.isNotBlank() },
+                roomCode = o.optString("roomCode").trim().takeIf { it.isNotBlank() },
+                playerToken = o.optString("playerToken").trim().takeIf { it.isNotBlank() },
+                fastIntervalMs = o.optLong("fastIntervalMs", 0)
+                    .takeIf { it > 0 }?.coerceIn(800, 15_000),
+                slowIntervalMs = o.optLong("slowIntervalMs", 0)
+                    .takeIf { it > 0 }?.coerceIn(1_500, 30_000),
                 strings = strings
             )
         }
@@ -170,10 +206,13 @@ data class ScoreResult(
 ) {
     val hasSelfResult: Boolean get() = self?.timeMs != null
 
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJson(autoSubmitted: Boolean = false): JSONObject = JSONObject().apply {
         put("screen", screen.name.lowercase())
         put("capturedAt", capturedAtMs)
-        put("needsConfirmation", true)
+        // JS must not show the confirmation modal (or resubmit) when the
+        // native side already submitted in the background.
+        put("autoSubmitted", autoSubmitted)
+        put("needsConfirmation", !autoSubmitted)
         put("self", self?.toJson() ?: JSONObject.NULL)
         put("rows", JSONArray().also { arr -> rows.forEach { arr.put(it.toJson()) } })
         put("rawLines", JSONArray(rawLines))
