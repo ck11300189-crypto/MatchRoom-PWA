@@ -924,26 +924,32 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.4.5';
+const APP_VERSION='1.4.6';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){
   if(!AB()) return; // web version updates itself via service worker
   const last=Number(pref('mr_update_check_at','0'));
-  if(Date.now()-last<6*3600*1000) return;
+  if(Date.now()-last<10*60*1000) return; // short throttle: check on launch/foreground
   setPref('mr_update_check_at',String(Date.now()));
   try{
     const r=await fetch('https://raw.githubusercontent.com/ck11300189-crypto/MatchRoom-PWA/main/version.json?t='+Date.now());
     if(!r.ok) return;
     const info=await r.json();
     if(!info.version||verCmp(info.version,APP_VERSION)<=0) return;
-    if(pref('mr_update_dismissed','')===info.version) return;
-    setPref('mr_update_dismissed',info.version);
+    // dismissed only when user explicitly cancels; remind again next day.
+    // legacy plain-version value (pre-1.4.6) has no timestamp -> remind again.
+    const dis=pref('mr_update_dismissed','').split('|');
+    if(dis[0]===info.version&&dis[1]&&Date.now()-Number(dis[1])<24*3600*1000) return;
     const msg='MatchRoom 有新版 '+info.version+'（目前 '+APP_VERSION+'）\n\n更新內容：'+(info.changelog||'')+'\n\n按「確定」前往下載新版 APK。';
     systemNotify('MatchRoom 有新版 '+info.version, info.changelog||'點開下載新版');
-    if(window.confirm(msg)&&info.downloadUrl){
-      if(window.AndroidAuth&&AndroidAuth.openUrl) AndroidAuth.openUrl(info.downloadUrl);
-      else window.open(info.downloadUrl,'_blank');
+    if(window.confirm(msg)){
+      if(info.downloadUrl){
+        if(window.AndroidAuth&&AndroidAuth.openUrl) AndroidAuth.openUrl(info.downloadUrl);
+        else window.open(info.downloadUrl,'_blank');
+      }
+    }else{
+      setPref('mr_update_dismissed',info.version+'|'+Date.now());
     }
   }catch(e){}
 }
