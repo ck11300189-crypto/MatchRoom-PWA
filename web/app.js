@@ -54,7 +54,7 @@ function newId(){return (crypto.randomUUID?crypto.randomUUID():"mr-"+Date.now()+
 function newToken(){const a=new Uint8Array(32);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("")}
 function apiBase(){return ($("supabaseUrl").value.trim()||localStorage.getItem("mr_url")||DEFAULT_URL).replace(/\/+$/," ").trim().replace(/\/rest\/v1$/i,"")}
 function apiKey(){return $("supabaseKey").value.trim()||localStorage.getItem("mr_key")||DEFAULT_KEY}
-async function rpc(name,args){await (window.MRAuth?.ready||Promise.resolve());const base=apiBase(),key=apiKey();if(!base||!key)throw Error("請先設定 Supabase URL 和 Publishable key");const bearer=(await window.MRAuth?.getAccessToken?.())||window.MRAuth?.accessToken||key;const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":key,"Authorization":"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify(args)});let body;const _t=await r.text();try{body=_t?JSON.parse(_t):null}catch{body={message:_t}}if(!r.ok)throw Error(body.message||body.error_description||"Supabase 連線失敗（HTTP "+r.status+")");return body}
+async function rpc(name,args){await (window.MRAuth?.ready||Promise.resolve());const base=apiBase(),key=apiKey();if(!base||!key)throw Error("連線設定不完整，請重新開啟 App");const bearer=(await window.MRAuth?.getAccessToken?.())||window.MRAuth?.accessToken||key;const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":key,"Authorization":"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify(args)});let body;const _t=await r.text();try{body=_t?JSON.parse(_t):null}catch{body={message:_t}}if(!r.ok)throw Error(body.message||body.error_description||"連線中斷，請重試（"+r.status+"）");return body}
 function snapshot(){return {players,spectators,scores,round,chat,bestFinish,mapPicks,scoreMapPicks,tiePickTeam,mapPool,mapStars,raceTimes,overtimeThreshold,mapCovers,customMaps,officialPool,officialVersion,carModeEnabled,timeTrialEnabled,timeTrial,status:roomState?.status||"waiting",matchPhase,initialMapIndex,currentMap,teamCount,totalRounds,nextPickTeam,updatedAt:Date.now()}}
 function applyState(s){
   if(!s)return;
@@ -535,7 +535,7 @@ function renderChat(){
 if($("chatScopeBtn"))$("chatScopeBtn").onclick=()=>{chatScope=chatScope==="all"?"team":"all";$("chatScopeBtn").textContent=chatScope==="all"?"全":"隊";toast(chatScope==="all"?"發送給所有人":"只發送給自己隊伍")};
 $("sendChat").onclick=async()=>{if(me.spectator||!me.team)return toast("觀眾不能發送聊天訊息");let v=$("chatInput").value.trim();if(!v)return;chat.push({scope:chatScope,team:me.team,name:me.name,text:v,at:Date.now(),playerId:me.id});$("chatInput").value="";renderChat();await pushState();refreshRoom()};
 $("chatInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")$("sendChat").click()});
-const notice=$("connectionNotice");if(notice)notice.textContent="Supabase 雲端連線已預設；建立房間後可分享 6 位代碼給其他裝置。";
+const notice=$("connectionNotice");if(notice)notice.textContent="已連線；建立房間後可分享 6 位代碼給其他裝置。";
 resumeLastRoom();
 
 window.MR={get me(){return me},get room(){return room},get players(){return players},get scores(){return scores},

@@ -50,12 +50,26 @@ class ScreenshotUserService : IScreenshotService.Stub() {
         return png.copyOfRange(offset, end)
     }
 
+    override fun foregroundPackage(): String {
+        return try {
+            val process = ProcessBuilder("dumpsys", "window", "windows")
+                .redirectErrorStream(true).start()
+            val text = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            parseForegroundPackage(text)
+        } catch (_: Exception) { "" }
+    }
+
     override fun destroy() {
         cachedPng = null
         exitProcess(0)
     }
 
     companion object {
+        fun parseForegroundPackage(dumpsys: String): String {
+            val regex = Regex("mCurrentFocus=Window\\{[^}]*\\s([A-Za-z0-9_.]+)/")
+            return regex.find(dumpsys)?.groupValues?.get(1) ?: ""
+        }
         private const val MAX_CAPTURE_BYTES = 32 * 1024 * 1024
         private const val MAX_CHUNK_BYTES = 512 * 1024
     }

@@ -141,6 +141,8 @@ const Voice={
   lastHelloAt:0, lastDiscoverAt:0, retryAfter:{}, polling:false, pollErrors:0,
   lastError:'', lastErrorAt:0, playBlocked:false, playRetryArmed:false,
   lastStatusText:'',
+  audioCtx:null, micAnalyser:null, micLevel:0, remoteLevels:{},
+  levelRaf:0, lastLevelAt:0,
   ICE_SERVERS:[
     {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302',
            'stun:stun.cloudflare.com:3478']},
@@ -538,6 +540,91 @@ const Voice={
     this.roomCode=null; this.lastId=0;
     this.updateStatus();
   },
+  ensureAnalyser(){
+    if(this.micAnalyser||!this.stream) return;
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return;
+      this.audioCtx=this.audioCtx||new AC();
+      const src=this.audioCtx.createMediaStreamSource(this.stream);
+      this.micAnalyser=this.audioCtx.createAnalyser();
+      this.micAnalyser.fftSize=512;
+      src.connect(this.micAnalyser);
+    }catch(e){}
+  },
+  levelLoop(){
+    // rAF throttled to ~15fps; drives mic button glow + speaking chips.
+    if(this.levelRaf) return;
+    const tick=()=>{
+      this.levelRaf=requestAnimationFrame(tick);
+      const now=Date.now();
+      if(now-this.lastLevelAt<66) return;
+      this.lastLevelAt=now;
+      let level=0;
+      if(this.micOn&&this.micAnalyser){
+        const buf=new Uint8Array(this.micAnalyser.fftSize);
+        this.micAnalyser.getByteTimeDomainData(buf);
+        let sum=0;
+        for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;sum+=v*v;}
+        level=Math.min(1,Math.sqrt(sum/buf.length)*4);
+      }
+      this.micLevel=level;
+      const btn=$('micBtn');
+      if(btn){
+        const glow=Math.round(level*22);
+        btn.style.boxShadow=this.micOn
+          ?'0 0 '+(6+glow)+'px rgba(34,197,94,'+(0.35+level*0.6)+')':'';
+        btn.style.transform=this.micOn?'scale('+(1+level*0.04)+')':'';
+      }
+      this.pollRemoteLevels();
+      this.renderSpeaking();
+    };
+    tick();
+  },
+  async pollRemoteLevels(){
+    // getStats audioLevel per peer, ~4x/sec via the level loop throttle.
+    if(this._statsBusy) return;
+    this._statsBusy=true;
+    try{
+      for(const id of Object.keys(this.peers)){
+        try{
+          const stats=await this.peers[id].getStats();
+          let lvl=0;
+          stats.forEach(r=>{
+            if(r.type==='inbound-rtp'&&r.kind==='audio'&&typeof r.audioLevel==='number')
+              lvl=Math.max(lvl,r.audioLevel);
+          });
+          this.remoteLevels[id]=Math.min(1,lvl*3);
+        }catch(e){}
+      }
+    }finally{ this._statsBusy=false; }
+  },
+  renderSpeaking(){
+    const box=$('speakingList'); if(!box) return;
+    const MR=window.MR; if(!MR) return;
+    const rows=[];
+    if(this.micOn) rows.push({name:(MR.me.name||'我')+'（我）',level:this.micLevel});
+    for(const id of Object.keys(this.peers)){
+      const p=MR.players.find(x=>x.id===id);
+      rows.push({name:p?p.name:'玩家',level:this.remoteLevels[id]||0});
+    }
+    const key=rows.map(r=>r.name).join('|');
+    if(box._key!==key){
+      box._key=key;
+      box.innerHTML=rows.map(r=>'<span class="speaking-chip"><span class="dot"></span>'+
+        r.name.replace(/</g,'&lt;')+'</span>').join('');
+    }
+    [...box.children].forEach((chip,i)=>{
+      const lvl=rows[i]?rows[i].level:0;
+      const dot=chip.querySelector('.dot');
+      if(dot){
+        dot.style.transform='scale('+(1+lvl*1.6)+')';
+        dot.style.background=lvl>0.08?'#22c55e':'#9aa3b2';
+      }
+      chip.style.boxShadow=lvl>0.08
+        ?'0 0 '+Math.round(4+lvl*16)+'px rgba(34,197,94,'+(0.3+lvl*0.6)+')':'';
+    });
+  },
   async start(){
     // 相容舊介面：確保聆聽中 + 取得麥克風 stream 並接到既有 peer 重新協商
     const MR=window.MR;
@@ -557,6 +644,8 @@ const Voice={
     }
     this.micOn=on;
     this.applySenders();
+    if(on){ this.ensureAnalyser(); this.levelLoop(); }
+    else { this.micLevel=0; const b=$('micBtn'); if(b){b.style.boxShadow='';b.style.transform='';} this.renderSpeaking(); }
     const lb=$('micLabel'); if(lb) lb.textContent=on?'麥克風開啟中（長按關閉）':'長按開麥';
     $('micBtn')&&$('micBtn').classList.toggle('on',on);
     this.updateStatus();
@@ -718,6 +807,7 @@ window.MRNative={onEvent:function(type,json){
   else if(type==='adbPairResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'配對成功！接著按「連線」。':'配對失敗：'+(data.error||'請確認配對碼未過期、同一 Wi-Fi'); }
   else if(type==='adbConnectResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'ADB 連線成功，可以使用自動偵測。':'連線失敗：'+(data.error||'請確認無線偵錯已開啟'); if(data.ok){detectReadyState={ok:true,method:'adb'};renderDetectStatus();} }
   else if(type==='shizukuPermissionResult'){ const el=$('shizukuStatus'); if(el)el.textContent=data.granted?'Shizuku 已授權，可以使用自動偵測。':'Shizuku 未授權，請在 Shizuku 裡允許 MatchRoom。'; if(data.granted)ensureDetectReady(true); }
+  else if(type==='detectStopped'){ watchKey=null; detectReadyState={ok:false,method:detectMethod(),error:data.message||'自動偵測已暫停'}; renderDetectStatus(); }
   else if(type==='detectReadyResult'){ detectReadyState=data; renderDetectStatus();
     if(!data.ok&&autoDetectOn()&&MR) MR.toast('自動偵測未就緒：'+(data.error||'連不上')); }
 }};

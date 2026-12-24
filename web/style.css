@@ -201,3 +201,8 @@ body.no-glass .screen.active .panel,body.no-glass .screen.active .scoreboard,bod
 details ol{padding-left:20px;line-height:1.7}
 
 .result-actions{flex-wrap:wrap}.result-actions button{flex:1 1 150px;min-width:0;white-space:normal}
+
+.mic-btn{transition:box-shadow .08s linear}
+.speaking-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.speaking-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(120,130,150,.14);font-size:13px;transition:box-shadow .08s linear,background .08s linear}
+.speaking-chip .dot{width:8px;height:8px;border-radius:50%;background:#9aa3b2;transition:transform .08s linear,background .08s linear}

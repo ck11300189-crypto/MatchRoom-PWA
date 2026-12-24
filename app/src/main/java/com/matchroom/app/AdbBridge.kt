@@ -269,6 +269,14 @@ class AdbBridge private constructor(context: Context) {
         }
     }
 
+    /** Foreground app package via dumpsys; "" when unknown/not connected. */
+    fun foregroundPackage(): String = try {
+        if (!isConnected && connect(4_000) != State.READY) ""
+        else ScreenshotUserService.parseForegroundPackage(
+            execText("dumpsys window windows")
+        )
+    } catch (_: Exception) { "" }
+
     /** Run a shell command, return combined stdout text. Diagnostics only. */
     fun execText(command: String): String = synchronized(lock) { execTextLocked(command) }
 

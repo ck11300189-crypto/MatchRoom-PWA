@@ -155,6 +155,8 @@ class MatchForegroundService : Service() {
         var raceStartAt = 0L
         var activeAt = Long.MAX_VALUE
         var bestPhaseFallback = false
+        var lastInGameAt = startedAt
+        var lastForegroundCheckAt = 0L
         var consecutiveErrors = 0
 
         fun stillCurrent() = watchRunning.get() && generation == watchGeneration
@@ -163,6 +165,29 @@ class MatchForegroundService : Service() {
             while (stillCurrent() && System.currentTimeMillis() < deadline) {
                 val loopStart = System.currentTimeMillis()
                 try {
+                    // Power/heat: if the game has not been in the
+                    // foreground for 5 minutes, stop detecting entirely.
+                    // Checked at most every 30s via the same ADB/Shizuku
+                    // route (dumpsys). Unknown package = no evidence, do
+                    // not stop on that alone. Re-entering a race restarts
+                    // the watch from JS.
+                    if (loopStart - lastForegroundCheckAt >= 30_000) {
+                        lastForegroundCheckAt = loopStart
+                        val fg = ScreenshotCapture.foregroundPackage(this, config.captureSource)
+                        if (fg in ScreenshotCapture.GAME_PACKAGES) {
+                            lastInGameAt = loopStart
+                        } else if (fg.isNotEmpty() && loopStart - lastInGameAt >= 300_000) {
+                            val msg = "已 5 分鐘不在極速領域，自動偵測已暫停省電；回到遊戲開賽會自動再啟動。"
+                            if (config.notifyOnResult) {
+                                notify.notifySimple("自動偵測已暫停", msg)
+                            }
+                            AndroidBridge.emitEvent(
+                                "detectStopped",
+                                JSONObject().put("reason", "not_in_game").put("message", msg)
+                            )
+                            return
+                        }
+                    }
                     val shizuku = ShizukuBridge.get(this)
                     val shizukuReady = shizuku.isRunning() && shizuku.permissionGranted()
                     val useShizuku = config.captureSource == ScreenshotCapture.SOURCE_SHIZUKU ||

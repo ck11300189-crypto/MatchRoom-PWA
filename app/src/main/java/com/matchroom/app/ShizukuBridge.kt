@@ -133,6 +133,11 @@ class ShizukuBridge private constructor(context: Context) {
         }
     }
 
+    fun foregroundPackage(): String = synchronized(lock) {
+        if (!isRunning() || !permissionGranted()) return ""
+        try { ensureService(5_000).foregroundPackage() ?: "" } catch (_: Exception) { "" }
+    }
+
     private fun ensureService(timeoutMs: Long): IScreenshotService {
         service?.let { existing ->
             val alive = try {
@@ -220,4 +225,25 @@ object ScreenshotCapture {
         }
         else -> AdbBridge.get(context).screencapPng()
     }
+
+    /** Foreground package via the same route; "" when unknown. */
+    fun foregroundPackage(context: Context, source: String): String = try {
+        when (source) {
+            SOURCE_SHIZUKU -> ShizukuBridge.get(context).foregroundPackage()
+            SOURCE_AUTO -> {
+                val shizuku = ShizukuBridge.get(context)
+                if (shizuku.isRunning() && shizuku.permissionGranted()) {
+                    shizuku.foregroundPackage().ifEmpty {
+                        AdbBridge.get(context).foregroundPackage()
+                    }
+                } else AdbBridge.get(context).foregroundPackage()
+            }
+            else -> AdbBridge.get(context).foregroundPackage()
+        }
+    } catch (_: Exception) { "" }
+
+    val GAME_PACKAGES = setOf(
+        "com.garena.game.fctw",
+        "com.tencent.tmgp.speedmobile"
+    )
 }
