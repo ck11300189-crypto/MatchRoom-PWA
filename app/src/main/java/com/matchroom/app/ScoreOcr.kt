@@ -226,8 +226,45 @@ class ScoreOcr private constructor() {
         TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
     }
 
-    /** Blocking OCR + parse. Call from a background thread. */
+    private var recognizeCalls = 0
+
+    /**
+     * Blocking OCR + parse. Call from a background thread.
+     *
+     * Heat: try a relative-coordinate crop first (left 70% x full height:
+     * settlement table and finish rank/time both live on the left).
+     * Token coordinates are mapped back to full-image fractions, and the
+     * existing header-anchor parsing validates the crop. If anchors are
+     * seen but parsing fails / no self row, or every 4th call, fall back
+     * to full-image OCR so a bad crop can never lose a result.
+     */
     fun recognize(bitmap: Bitmap, config: ScoreWatchConfig): ScoreResult {
+        recognizeCalls++
+        val cropW = (bitmap.width * 0.70f).toInt().coerceAtLeast(1)
+        if (cropW < bitmap.width) {
+            val crop = Bitmap.createBitmap(bitmap, 0, 0, cropW, bitmap.height)
+            try {
+                val cropped = recognizeFull(crop, config, xScale = 0.70f)
+                if (cropped.screen != ScoreScreen.UNKNOWN && cropped.hasSelfResult) {
+                    return cropped
+                }
+                val anchorsSeen = cropped.rawLines.any {
+                    it.contains("排名") || it.contains("時間") || it.contains("时间") ||
+                        it.contains("暱稱") || it.contains("昵称") || it.contains("完成")
+                }
+                if (!anchorsSeen && recognizeCalls % 4 != 0) return cropped
+                // Anchors present but crop parse incomplete, or periodic
+                // safety check: fall through to full-image OCR.
+            } finally {
+                crop.recycle()
+            }
+        }
+        return recognizeFull(bitmap, config, xScale = 1.0f)
+    }
+
+    private fun recognizeFull(
+        bitmap: Bitmap, config: ScoreWatchConfig, xScale: Float
+    ): ScoreResult {
         val scaled = downscale(bitmap, MAX_OCR_WIDTH)
         val image = InputImage.fromBitmap(scaled, 0)
         val text = Tasks.await(recognizer.process(image), 20, TimeUnit.SECONDS)
@@ -239,14 +276,16 @@ class ScoreOcr private constructor() {
             for (line in block.lines) {
                 line.boundingBox?.let { box ->
                     lines += OcrToken(
-                        line.text, box.left / w, box.top / h, box.right / w, box.bottom / h,
+                        line.text, box.left / w * xScale, box.top / h,
+                        box.right / w * xScale, box.bottom / h,
                         line.confidence
                     )
                 }
                 for (el in line.elements) {
                     el.boundingBox?.let { box ->
                         elements += OcrToken(
-                            el.text, box.left / w, box.top / h, box.right / w, box.bottom / h,
+                            el.text, box.left / w * xScale, box.top / h,
+                            box.right / w * xScale, box.bottom / h,
                             el.confidence
                         )
                     }

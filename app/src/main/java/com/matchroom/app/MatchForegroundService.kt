@@ -156,6 +156,7 @@ class MatchForegroundService : Service() {
         var activeAt = Long.MAX_VALUE
         var bestPhaseFallback = false
         var lastInGameAt = startedAt
+        var missedAlerted = false
         var lastForegroundCheckAt = 0L
         var consecutiveErrors = 0
 
@@ -270,6 +271,27 @@ class MatchForegroundService : Service() {
                     val motion = lastSignature?.let { signatureDiff(it, signature) } ?: 0.0
                     lastSignature = signature
                     val nowMs = System.currentTimeMillis()
+                    // Missed detection must not end silently: past the
+                    // estimated finish +60s with no result, sound + notify
+                    // once and keep polling until the watch timeout.
+                    val bestKnown = bestMs
+                    if (!missedAlerted && raceStartAt > 0 && bestKnown != null &&
+                        bestKnown > 0 && nowMs > raceStartAt + bestKnown + 60_000) {
+                        missedAlerted = true
+                        if (config.notifyOnResult) {
+                            notify.notifySimple(
+                                "未偵測到成績",
+                                "自動偵測還沒抓到成績，請回 MatchRoom 手動輸入。"
+                            )
+                            if (config.ttsEnabled) {
+                                notify.speak("未偵測到成績，請手動輸入")
+                            }
+                        }
+                        AndroidBridge.emitEvent(
+                            "scoreWatchError",
+                            JSONObject().put("error", "missed_detection")
+                        )
+                    }
                     if (!bestPhaseFallback && finishCandidate == null && nowMs < activeAt) {
                         if (raceStartAt == 0L && motion > MOTION_SKIP_THRESHOLD) {
                             raceStartAt = nowMs
@@ -403,6 +425,9 @@ class MatchForegroundService : Service() {
                             config.string("watchTimeoutTitle", "未偵測到成績"),
                             config.string("watchTimeoutBody", "自動偵測逾時，請回 MatchRoom 手動輸入成績。")
                         )
+                        if (config.ttsEnabled) {
+                            notify.speak("未偵測到成績，請手動輸入")
+                        }
                     }
                     AndroidBridge.emitEvent(
                         "scoreWatchTimeout",
