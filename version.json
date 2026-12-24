@@ -1,1 +1,1 @@
-{"version": "1.4.4", "changelog": "修好自動偵測重開 App 後失效（自動重連已配對無線偵錯／檢查 Shizuku，連不上明確顯示原因），並降低偵測發熱：拉長截圖間隔、比賽移動畫面不跑 OCR、辨識降解析度、填完即停。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.4/MatchRoom-v1.4.4.apk"}
+{"version": "1.4.4", "changelog": "自動偵測重開 App 後自動重連、降低發熱（最佳成績前30秒才偵測結算、5分鐘不在遊戲自動暫停、漏偵測會出聲提醒）；修聊天偶爾遺失；選圖確定會播報地圖；說話時有音量動畫。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.4/MatchRoom-v1.4.4.apk"}
