@@ -206,3 +206,14 @@ details ol{padding-left:20px;line-height:1.7}
 .speaking-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .speaking-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(120,130,150,.14);font-size:13px;transition:box-shadow .08s linear,background .08s linear}
 .speaking-chip .dot{width:8px;height:8px;border-radius:50%;background:#9aa3b2;transition:transform .08s linear,background .08s linear}
+
+/* 自製對話框：淺色液態玻璃 */
+.mr-dialog-backdrop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(30,41,59,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .18s ease}
+.mr-dialog-backdrop.show{opacity:1}
+.mr-dialog-card{width:100%;max-width:400px;background:rgba(255,255,255,.82);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(255,255,255,.9);border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.9);padding:24px 22px 20px;transform:translateY(10px) scale(.97);transition:transform .2s ease;color:#0f172a}
+.mr-dialog-backdrop.show .mr-dialog-card{transform:none}
+.mr-dialog-badge{display:inline-block;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;margin-bottom:12px;box-shadow:0 6px 16px rgba(37,99,235,.35)}
+.mr-dialog-title{margin:0 0 10px;font-size:20px;line-height:1.35}
+.mr-dialog-body{font-size:15px;line-height:1.65;color:#334155;max-height:46vh;overflow:auto;word-break:break-word}
+.mr-dialog-actions{display:flex;gap:10px;margin-top:20px}
+.mr-dialog-actions button{flex:1;padding:13px 0;border-radius:14px;font-size:16px;font-weight:600}

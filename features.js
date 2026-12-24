@@ -952,9 +952,12 @@ async function checkUpdate(){
     if(!r.ok) return;
     const info=await r.json();
     if(!info.version||verCmp(info.version,APP_VERSION)<=0) return;
-    const msg='MatchRoom 有新版 '+info.version+'（目前 '+APP_VERSION+'）\n\n更新內容：'+(info.changelog||'')+'\n\n按「確定」前往下載新版 APK。';
     systemNotify('MatchRoom 有新版 '+info.version, info.changelog||'點開下載新版');
-    if(window.confirm(msg)&&info.downloadUrl){
+    const go=window.MRDialog
+      ? await window.MRDialog({badge:'v'+info.version,title:'MatchRoom 有新版',
+          body:'目前版本 v'+APP_VERSION+'\n\n更新內容：'+(info.changelog||'')})
+      : window.confirm('MatchRoom 有新版 '+info.version+'，前往下載？');
+    if(go&&info.downloadUrl){
       if(window.AndroidAuth&&AndroidAuth.openUrl) AndroidAuth.openUrl(info.downloadUrl);
       else window.open(info.downloadUrl,'_blank');
     }

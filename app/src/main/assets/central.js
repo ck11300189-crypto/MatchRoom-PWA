@@ -342,6 +342,30 @@ async function loadDeviceStats(){
 }
 
 
+
+/* ---------- 自製對話框（淺色液態玻璃，更新提示/管理員通知共用） ---------- */
+function mrDialog({badge,title,body,okText="立即更新",cancelText="稍後"}){
+  return new Promise(resolve=>{
+    const old=$("mrDialog");if(old)old.remove();
+    const wrap=document.createElement("div");wrap.id="mrDialog";wrap.className="mr-dialog-backdrop";
+    wrap.innerHTML=`<div class="mr-dialog-card" role="dialog" aria-modal="true">
+      ${badge?`<div class="mr-dialog-badge">${escHtml(badge)}</div>`:""}
+      <h3 class="mr-dialog-title">${escHtml(title)}</h3>
+      <div class="mr-dialog-body">${escHtml(body).replace(/\n/g,"<br>")}</div>
+      <div class="mr-dialog-actions">
+        <button type="button" class="secondary" id="mrDialogCancel">${escHtml(cancelText)}</button>
+        <button type="button" class="primary" id="mrDialogOk">${escHtml(okText)}</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(()=>wrap.classList.add("show"));
+    const done=v=>{wrap.classList.remove("show");setTimeout(()=>wrap.remove(),180);resolve(v)};
+    wrap.querySelector("#mrDialogOk").onclick=()=>done(true);
+    wrap.querySelector("#mrDialogCancel").onclick=()=>done(false);
+    wrap.onclick=e=>{if(e.target===wrap)done(false)};
+  });
+}
+window.MRDialog=mrDialog;
+
 /* ---------- 管理員版本通知 ---------- */
 const ANNOUNCE_TARGET={all:"全部版本",exact:"指定版本",below:"低於版本"};
 async function loadAnnouncements(){
@@ -369,7 +393,7 @@ async function checkAnnouncements(){
     let dismissed=[];try{dismissed=JSON.parse(localStorage.getItem("mr_announce_dismissed")||"[]")}catch(e){}
     for(const a of list){
       if(!a.force_popup&&dismissed.includes(a.id))continue;
-      const go=window.confirm(a.title+"\n\n"+a.content+"\n\n按「確定」前往下載最新版，按「取消」關閉。");
+      const go=await mrDialog({badge:a.force_popup?"重要通知":"通知",title:a.title,body:a.content});
       if(!a.force_popup&&!dismissed.includes(a.id)){
         dismissed.push(a.id);
         try{localStorage.setItem("mr_announce_dismissed",JSON.stringify(dismissed.slice(-50)))}catch(e){}
