@@ -727,6 +727,20 @@ function ensureDetectReady(force){
   renderDetectStatus();
   bridgeCall(['ensureDetectReady'],detectMethod());
 }
+function renderDetectDiag(){
+  const el=$('detectDiag'); if(!el||!AB()) return;
+  const r=bridgeCall(['getDetectDiag']);
+  if(typeof r!=='string'||r.length<3){ el.textContent=''; return; }
+  try{
+    const d=JSON.parse(r);
+    if(!d.updatedAt){ el.textContent=''; return; }
+    const when=new Date(d.updatedAt).toLocaleTimeString();
+    const best=d.bestMs>0?Math.round(d.bestMs/1000)+'秒':(d.bestMs===0?'無紀錄':'未讀到');
+    el.textContent='上次偵測（'+when+'）：階段 '+d.phase+'，最佳成績 '+best+
+      '，截圖 '+d.captures+' 次、辨識 '+d.ocrCalls+' 次，最後畫面 '+d.lastScreen+
+      (d.fallback?'，已切換保守模式':'')+(d.error?'，錯誤：'+d.error:'');
+  }catch(e){ el.textContent=''; }
+}
 function showDetectModal(rows){
   detectRows=rows;
   const MR=window.MR;
@@ -773,7 +787,7 @@ function detectConfig(){
     roomCode:MR.room?MR.room.code:'',playerToken:MR.me.token||'',
     players:[{id:MR.me.id,name:MR.me.name,team:(MR.players.find(p=>p.id===MR.me.id)||{}).team||null,
       gameNickname:gameNick,isSelf:true}],
-    intervalMs:6000,slowIntervalMs:8000,fastIntervalMs:3000,timeoutMs:480000,ttsEnabled:ttsOn(),notifyOnResult:true};
+    intervalMs:5000,slowIntervalMs:7000,fastIntervalMs:3000,timeoutMs:480000,ttsEnabled:ttsOn(),notifyOnResult:true};
 }
 function handleScoreResult(res){
   const MR=window.MR;
@@ -918,45 +932,39 @@ function initSettings(){
   // App (re)start: show real connection state and reconnect if needed,
   // instead of a blank status while the toggle still shows on.
   renderDetectStatus();
+  renderDetectDiag();
   ensureDetectReady(true);
   if($('autoDetectBtn')) $('autoDetectBtn').onclick=runDetect;
   if($('detectCancel')) $('detectCancel').onclick=()=>{$('detectModal').style.display='none';};
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.4.7';
+const APP_VERSION='1.4.8';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){
   if(!AB()) return; // web version updates itself via service worker
-  const last=Number(pref('mr_update_check_at','0'));
-  if(Date.now()-last<10*60*1000) return; // short throttle: check on launch/foreground
-  setPref('mr_update_check_at',String(Date.now()));
+  // Cold start only (called once from DOMContentLoaded): every app
+  // restart with a newer version pops the prompt. No throttle, no
+  // dismissed memory, and foreground switches do not re-trigger it.
   try{
     const r=await fetch('https://raw.githubusercontent.com/ck11300189-crypto/MatchRoom-PWA/main/version.json?t='+Date.now());
     if(!r.ok) return;
     const info=await r.json();
     if(!info.version||verCmp(info.version,APP_VERSION)<=0) return;
-    // dismissed only when user explicitly cancels; remind again next day.
-    // legacy plain-version value (pre-1.4.7) has no timestamp -> remind again.
-    const dis=pref('mr_update_dismissed','').split('|');
-    if(dis[0]===info.version&&dis[1]&&Date.now()-Number(dis[1])<24*3600*1000) return;
     const msg='MatchRoom 有新版 '+info.version+'（目前 '+APP_VERSION+'）\n\n更新內容：'+(info.changelog||'')+'\n\n按「確定」前往下載新版 APK。';
     systemNotify('MatchRoom 有新版 '+info.version, info.changelog||'點開下載新版');
-    if(window.confirm(msg)){
-      if(info.downloadUrl){
-        if(window.AndroidAuth&&AndroidAuth.openUrl) AndroidAuth.openUrl(info.downloadUrl);
-        else window.open(info.downloadUrl,'_blank');
-      }
-    }else{
-      setPref('mr_update_dismissed',info.version+'|'+Date.now());
+    if(window.confirm(msg)&&info.downloadUrl){
+      if(window.AndroidAuth&&AndroidAuth.openUrl) AndroidAuth.openUrl(info.downloadUrl);
+      else window.open(info.downloadUrl,'_blank');
     }
   }catch(e){}
 }
 document.addEventListener('DOMContentLoaded',()=>{initSettings();initMic();setTimeout(checkUpdate,3000);});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible'||!AB())return;
-  checkUpdate();
+  // No update check here: prompt only on cold start (app restart),
+  // not on foreground/background switches.
   const pending=bridgeCall(['getPendingScoreResult']);
   if(pending&&typeof pending==='string'&&pending.length>2&&pending!==lastPending){
     lastPending=pending; try{handleScoreResult(JSON.parse(pending));}catch(e){}

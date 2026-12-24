@@ -252,7 +252,7 @@ class ScoreOcr private constructor() {
                     it.contains("排名") || it.contains("時間") || it.contains("时间") ||
                         it.contains("暱稱") || it.contains("昵称") || it.contains("完成")
                 }
-                if (!anchorsSeen && recognizeCalls % 4 != 0) return cropped
+                if (!anchorsSeen && recognizeCalls % 2 != 0) return cropped
                 // Anchors present but crop parse incomplete, or periodic
                 // safety check: fall through to full-image OCR.
             } finally {

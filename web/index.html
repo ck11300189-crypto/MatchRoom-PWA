@@ -89,7 +89,7 @@
 <li>按下方「向 Shizuku 請求授權」，在彈出視窗選「允許」。</li>
 <li>授權完成後就不用再管它：比賽開始後直接切去遊戲，結算畫面出現時 MatchRoom 會在後台自動辨識並送出成績，送出後跳通知告訴你。</li>
 <li>Shizuku 每次重開機後需重新啟動；授權失效時再按一次請求授權即可。</li></ol></details><div id="adbPairBox"><label>配對碼（手機「使用配對碼配對裝置」顯示的 6 位數）</label><input id="adbPairCode" inputmode="numeric" maxlength="6" placeholder="123456"><label>配對 IP:連接埠</label><input id="adbPairAddr" placeholder="192.168.1.10:37123"><button class="secondary" id="adbPairBtn">配對</button><label>連線 IP:連接埠（無線偵錯主畫面）</label><input id="adbConnAddr" placeholder="192.168.1.10:5555"><button class="secondary" id="adbConnBtn">連線</button><p class="muted" id="adbStatus"></p></div>
-<div id="shizukuBox" style="display:none"><button class="secondary" id="shizukuBtn">向 Shizuku 請求授權</button><p class="muted" id="shizukuStatus"></p></div></div>
+<div id="shizukuBox" style="display:none"><button class="secondary" id="shizukuBtn">向 Shizuku 請求授權</button><p class="muted" id="shizukuStatus"></p></div><p class="muted" id="detectDiag"></p></div>
 <div class="panel" id="connectionPanel" style="display:none"><h3>進階連線設定</h3><p class="muted">一般玩家不需要修改這裡。</p><label>Project URL</label><input id="supabaseUrl" placeholder="https://xxxx.supabase.co"><label>Publishable key</label><textarea id="supabaseKey" rows="3" placeholder="eyJ..."></textarea><button class="primary" id="saveConfig">儲存連線設定</button><p id="configStatus" class="muted"></p></div>
 <div class="panel" id="roomRulesPanel"><h3>本房間比賽規則</h3><p class="muted" id="roomSettingsHint">只有房主可以修改本房間設定。</p><label>第 7 回合後分差超過幾分直接結束（否則進加賽）</label><div class="joinrow"><input id="overtimeThreshold" type="number" min="0" max="99" step="1" value="6"><button class="secondary" id="saveRoomSettings">儲存</button></div><small class="muted">例如設為 6：第 7 回合後分差大於 6 才結束，否則進入加賽。</small><label>對局數（比賽開始前房主可改）</label><div class="joinrow"><select id="totalRoundsSelect"><option value="3">3 局</option><option value="5">5 局</option><option value="7">7 局</option><option value="9">9 局</option></select><button class="secondary" id="saveTotalRounds">儲存</button></div>
 <label class="checkrow"><input type="checkbox" id="carModeToggle"> 選車模式（開跑前選車）</label><label class="checkrow"><input type="checkbox" id="timeTrialToggle"> 計時挑戰賽（選圖前計時決定先選圖隊伍）</label></div>
@@ -100,7 +100,7 @@
 <div class="panel"><h3>外觀</h3><label class="checkrow"><input type="checkbox" id="glassToggle" checked> 液態玻璃效果（毛玻璃面板與動畫；關閉後為實色面板）</label></div>
 <div class="panel"><h3>意見反饋</h3><p class="muted">遇到 Bug 或有功能想法都可以告訴我們，會自動附上 App 版本與平台方便排查。</p><label>類型</label><select id="feedbackType"><option value="bug">Bug 回報</option><option value="feature">功能建議</option><option value="other">其他</option></select><label>內容</label><textarea id="feedbackContent" rows="4" maxlength="2000" placeholder="描述你遇到的問題或想要的功能…"></textarea><label>暱稱／聯絡方式（選填）</label><input id="feedbackNickname" maxlength="50" placeholder="方便回覆時聯絡你，可不填"><button class="primary" id="feedbackSubmit">送出反饋</button></div>
 <div class="panel"><h3>App 更新</h3><p class="muted" id="updateStatus">檢查中…</p></div>
-<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.4.7 · 雲端多人競技賽事管理工具</p></div>
+<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.4.8 · 雲端多人競技賽事管理工具</p></div>
 </section>
 <section id="admin" class="screen">
 <div class="pagehead"><button class="back" id="adminBack">←</button><h2>中央管理員控制台</h2></div>
@@ -113,7 +113,6 @@
 <div class="panel" id="adminTab-overview"><h3>總覽</h3><div id="adminOverview"></div>
 <h3>裝置統計</h3><div id="adminDeviceStats"></div>
 <label>發布備註</label><input id="adminPublishNote" placeholder="例如：新增聯賽圖池">
-<button class="secondary" id="adminLeagueOriginal">一鍵套用原本聯賽圖（41 張）</button>
 <button class="primary" id="adminPublish">發布新版本</button>
 <small class="muted">發布會建立完整快照，只影響之後建立的新房間。</small></div>
 <div class="panel" id="adminTab-maps" style="display:none"><h3>官方地圖（全圖／聯賽圖）</h3>

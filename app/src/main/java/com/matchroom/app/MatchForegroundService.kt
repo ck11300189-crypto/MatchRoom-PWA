@@ -159,6 +159,26 @@ class MatchForegroundService : Service() {
         var missedAlerted = false
         var lastForegroundCheckAt = 0L
         var consecutiveErrors = 0
+        var sawGameForeground = false
+        var captureCount = 0
+        var ocrCount = 0
+        var lastScreenName = "none"
+        var lastDiagError = ""
+        fun logDiag(phase: String) {
+            storeDetectDiag(this, JSONObject()
+                .put("updatedAt", System.currentTimeMillis())
+                .put("phase", phase)
+                .put("bestMs", bestMs ?: -1L)
+                .put("raceStartOffsetMs", if (raceStartAt > 0) raceStartAt - startedAt else -1L)
+                .put("activeOffsetMs", if (activeAt != Long.MAX_VALUE) activeAt - startedAt else -1L)
+                .put("fallback", bestPhaseFallback)
+                .put("captures", captureCount)
+                .put("ocrCalls", ocrCount)
+                .put("lastScreen", lastScreenName)
+                .put("sawGame", sawGameForeground)
+                .put("error", lastDiagError))
+        }
+        logDiag("started")
 
         fun stillCurrent() = watchRunning.get() && generation == watchGeneration
 
@@ -176,6 +196,7 @@ class MatchForegroundService : Service() {
                         lastForegroundCheckAt = loopStart
                         val fg = ScreenshotCapture.foregroundPackage(this, config.captureSource)
                         if (fg in ScreenshotCapture.GAME_PACKAGES) {
+                            sawGameForeground = true
                             lastInGameAt = loopStart
                         } else if (fg.isNotEmpty() && loopStart - lastInGameAt >= 300_000) {
                             val msg = "已 5 分鐘不在極速領域，自動偵測已暫停省電；回到遊戲開賽會自動再啟動。"
@@ -258,6 +279,7 @@ class MatchForegroundService : Service() {
                     firstConnectFailAt = 0L
 
                     val png = ScreenshotCapture.capture(this, config.captureSource)
+                    captureCount++
                     val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size)
                         ?: throw IllegalStateException("screenshot decode failed")
                     // Heat control: full-screen OCR every poll for the whole
@@ -275,7 +297,7 @@ class MatchForegroundService : Service() {
                     // estimated finish +60s with no result, sound + notify
                     // once and keep polling until the watch timeout.
                     val bestKnown = bestMs
-                    if (!missedAlerted && raceStartAt > 0 && bestKnown != null &&
+                    if (!missedAlerted && sawGameForeground && raceStartAt > 0 && bestKnown != null &&
                         bestKnown > 0 && nowMs > raceStartAt + bestKnown + 60_000) {
                         missedAlerted = true
                         if (config.notifyOnResult) {
@@ -308,14 +330,25 @@ class MatchForegroundService : Service() {
                         }
                         val best = bestMs
                         if (raceStartAt > 0 && best != null) {
-                            activeAt = raceStartAt +
-                                if (best > 0) (best - 30_000).coerceAtLeast(20_000)
-                                else 50_000
+                            // Reliability first (1.4.8): start settlement OCR
+                            // 45s before estimated finish, and NEVER let the
+                            // cheap-phase gate run past start+150s. A misread
+                            // best time (static HUD element read as a large
+                            // plausible time) previously pushed activeAt
+                            // minutes past the real finish and the result
+                            // was never OCR'd at all.
+                            val rawActive = raceStartAt +
+                                if (best > 0) (best - 45_000).coerceAtLeast(15_000)
+                                else 40_000
+                            activeAt = minOf(rawActive, startedAt + 150_000)
                         }
-                        if (nowMs - startedAt >= 90_000 && (bestMs == null || raceStartAt == 0L)) {
-                            // Best/start never read: conservative mode.
+                        if ((nowMs - startedAt >= 90_000 && (bestMs == null || raceStartAt == 0L)) ||
+                            nowMs - startedAt >= 150_000) {
+                            // Best/start never read, or gate cap reached:
+                            // conservative full polling from here.
                             bestPhaseFallback = true
                         } else if (nowMs < activeAt) {
+                            logDiag("cheap")
                             bitmap.recycle()
                             seenNonResultScreen = true
                             val spentWait = System.currentTimeMillis() - loopStart
@@ -326,19 +359,15 @@ class MatchForegroundService : Service() {
                             continue
                         }
                     }
-                    val forceOcr = finishCandidate != null || lastOcrAt == 0L ||
-                        nowMs - lastOcrAt >= 24_000
-                    if (!forceOcr && motion > MOTION_SKIP_THRESHOLD) {
-                        bitmap.recycle()
-                        seenNonResultScreen = true
-                        val spentSkip = System.currentTimeMillis() - loopStart
-                        sleepInterruptible(
-                            ((config.slowIntervalMs ?: config.intervalMs) - spentSkip)
-                                .coerceAtLeast(400), generation
-                        )
-                        continue
-                    }
+                    // Reliability first (1.4.8): no motion-skip in the
+                    // active phase. Finish/settlement screens have
+                    // animations and moving backgrounds, so the old
+                    // thumbnail-motion gate skipped OCR for up to 24s
+                    // stretches and could miss the whole settlement
+                    // window. Downscaled crop OCR every poll is cheap
+                    // enough; heat is controlled by the cheap phase.
                     lastOcrAt = nowMs
+                    ocrCount++
                     // OCR on a downscaled copy: relative coordinates are
                     // unaffected, ML Kit cost drops a lot vs 2780px wide.
                     val ocrBitmap = downscaleForOcr(bitmap)
@@ -349,6 +378,8 @@ class MatchForegroundService : Service() {
                         bitmap.recycle()
                     }
                     consecutiveErrors = 0
+                    lastScreenName = result.screen.name
+                    logDiag("active")
                     val elapsed = System.currentTimeMillis() - startedAt
                     val freshEnough = seenNonResultScreen || elapsed >= config.minRaceMs
 
@@ -391,6 +422,8 @@ class MatchForegroundService : Service() {
                     }
                 } catch (e: Exception) {
                     consecutiveErrors++
+                    lastDiagError = e.message ?: e.javaClass.simpleName
+                    logDiag("error")
                     if (consecutiveErrors == 5) {
                         AndroidBridge.emitEvent(
                             "scoreWatchError",
@@ -420,7 +453,13 @@ class MatchForegroundService : Service() {
                 if (candidate != null) {
                     deliver(candidate, config)
                 } else {
-                    if (config.notifyOnResult) {
+                    logDiag("timeout")
+                    // Only shout "未偵測到成績" when a race really ran:
+                    // auto-detect was on (watch only starts then), the game
+                    // was seen in the foreground and a start was detected.
+                    // Picking the last map without Shizuku/ADB ready, or
+                    // never switching to the game, must stay silent.
+                    if (config.notifyOnResult && sawGameForeground && raceStartAt > 0) {
                         notify.notifySimple(
                             config.string("watchTimeoutTitle", "未偵測到成績"),
                             config.string("watchTimeoutBody", "自動偵測逾時，請回 MatchRoom 手動輸入成績。")
@@ -701,6 +740,17 @@ class MatchForegroundService : Service() {
         fun peekPendingResult(context: Context): String? =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(KEY_PENDING_RESULT, null)
+
+        private const val KEY_DETECT_DIAG = "detect_diag"
+
+        fun storeDetectDiag(context: Context, json: JSONObject) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY_DETECT_DIAG, json.toString()).apply()
+        }
+
+        fun peekDetectDiag(context: Context): String? =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_DETECT_DIAG, null)
 
         fun clearPendingResult(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

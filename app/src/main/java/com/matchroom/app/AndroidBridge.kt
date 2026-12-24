@@ -269,7 +269,10 @@ class AndroidBridge(activity: Activity, webView: WebView) {
     }
 
     @JavascriptInterface
-    fun stopScoreWatch() = MatchForegroundService.stopWatch(appContext)
+fun stopScoreWatch() = MatchForegroundService.stopWatch(appContext)
+
+    @JavascriptInterface
+    fun getDetectDiag(): String = MatchForegroundService.peekDetectDiag(appContext) ?: "{}"
 
     /** Keep the process alive during a match for notifications/TTS. */
     @JavascriptInterface
