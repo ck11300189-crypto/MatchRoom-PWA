@@ -1,1 +1,1 @@
-{"version": "1.4.8", "changelog": "修復自動偵測可能漏抓成績（提早啟動辨識、拿掉跳幀）；更新提示改為每次重開 App 都跳；未偵測提醒只在真的跑完沒抓到時才喊。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.8/MatchRoom-v1.4.8.apk"}
+{"version": "1.4.9", "changelog": "新增管理員版本通知：有重大問題時可針對特定版本跳出提醒請更新。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.9/MatchRoom-v1.4.9.apk"}

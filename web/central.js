@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.4.8";
+const APP_VERSION="1.4.9";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -112,7 +112,7 @@ async function refreshAdminEntry(){
 }
 function adminTab(name){
   document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===name));
-  ["overview","maps","cars","versions","feedback"].forEach(t=>{const el=$("adminTab-"+t);if(el)el.style.display=t===name?"":"none"});
+  ["overview","maps","cars","versions","feedback","announce"].forEach(t=>{const el=$("adminTab-"+t);if(el)el.style.display=t===name?"":"none"});
 }
 async function loadAdmin(){
   try{
@@ -125,7 +125,7 @@ async function loadAdmin(){
        <div class="scoreline"><span>車輛</span><b>${ov.cars??adminCars.length} 輛</b></div>
        <div class="scoreline"><span>最新發布版本</span><b>${ov.latest_version?("v"+ov.latest_version):"尚未發布"}</b></div>
        <small class="muted">發布新版本只影響之後建立的新房間；舊房間與房主自訂圖不受影響。</small>`;
-    renderAdminMaps();renderAdminCars();renderAdminVersions();loadDeviceStats();loadFeedback();
+    renderAdminMaps();renderAdminCars();renderAdminVersions();loadDeviceStats();loadFeedback();loadAnnouncements();
   }catch(e){toast("控制台載入失敗："+e.message)}
 }
 function renderAdminMaps(){
@@ -223,6 +223,17 @@ function bindAdmin(){
       editingCarId=null;$("adminCarFormTitle").textContent="新增車輛";$("adminCarName").value="";
       carCatalog=null;toast("已儲存車輛");await loadAdmin();
     }catch(e){toast(e.message)}
+  });
+  $("announcePublish")?.addEventListener("click",async()=>{
+    const title=$("announceTitle").value.trim(),content=$("announceContent").value.trim();
+    if(!title||!content)return toast("請輸入通知標題與內容");
+    const type=$("announceTargetType").value,ver=$("announceTargetVersion").value.trim();
+    if(type!=="all"&&!/^\d+(\.\d+){1,2}$/.test(ver))return toast("請輸入目標版本，例如 1.4.7");
+    try{await rpc("admin_publish_announcement",{p_title:title,p_content:content,
+      p_target_type:type,p_target_version:type==="all"?null:ver,
+      p_force:$("announceForce").checked});
+      $("announceTitle").value="";$("announceContent").value="";toast("通知已發布");await loadAnnouncements();
+    }catch(e){toast("發布失敗："+e.message)}
   });
   $("adminPublish")?.addEventListener("click",async()=>{
     if(!confirm("確定發布新版本？新房間將使用此版本地圖池，舊房間不受影響。"))return;
@@ -330,9 +341,53 @@ async function loadDeviceStats(){
   }catch(e){el.innerHTML='<small class="muted">裝置統計尚未啟用（需先執行 migration_1.4.5.sql）。</small>'}
 }
 
+
+/* ---------- 管理員版本通知 ---------- */
+const ANNOUNCE_TARGET={all:"全部版本",exact:"指定版本",below:"低於版本"};
+async function loadAnnouncements(){
+  const el=$("adminAnnounceList");if(!el)return;
+  try{
+    const rows=await rpc("admin_list_announcements",{});
+    const list=Array.isArray(rows)?rows:[];
+    el.innerHTML=list.map(a=>`<div class="admin-row">
+      <span class="admin-row-main"><b>${a.is_active?"":"（已停用）"}${escHtml(a.title)}</b>
+      <small>${escHtml(new Date(a.created_at).toLocaleString("zh-TW"))} · ${ANNOUNCE_TARGET[a.target_type]||a.target_type}${a.target_version?" "+escHtml(a.target_version):""}${a.force_popup?" · 強制跳窗":""}</small>
+      <span>${escHtml(a.content)}</span></span>
+      <button type="button" class="secondary small" data-announce-toggle="${a.id}" data-active="${a.is_active?0:1}">${a.is_active?"停用":"啟用"}</button></div>`).join("")
+      ||'<small class="muted">尚無通知。</small>';
+    el.querySelectorAll("[data-announce-toggle]").forEach(b=>b.onclick=async()=>{
+      try{await rpc("admin_set_announcement_active",{p_id:b.dataset.announceToggle,p_active:b.dataset.active==="1"});
+        await loadAnnouncements()}catch(e){toast(e.message)}
+    });
+  }catch(e){el.innerHTML='<small class="muted">通知尚未啟用（需先執行 migration_1.4.9.sql）。</small>'}
+}
+/* 冷啟動拉取適用通知：符合版本就跳窗；關閉後同一則不再跳，強制跳窗每次都跳 */
+async function checkAnnouncements(){
+  try{
+    const rows=await rpc("get_announcements",{p_version:APP_VERSION});
+    const list=Array.isArray(rows)?rows:[];
+    let dismissed=[];try{dismissed=JSON.parse(localStorage.getItem("mr_announce_dismissed")||"[]")}catch(e){}
+    for(const a of list){
+      if(!a.force_popup&&dismissed.includes(a.id))continue;
+      const go=window.confirm(a.title+"\n\n"+a.content+"\n\n按「確定」前往下載最新版，按「取消」關閉。");
+      if(!a.force_popup&&!dismissed.includes(a.id)){
+        dismissed.push(a.id);
+        try{localStorage.setItem("mr_announce_dismissed",JSON.stringify(dismissed.slice(-50)))}catch(e){}
+      }
+      if(go){
+        let url="https://drive.google.com/drive/folders/1Dpa8_YUdoRDEzfGulnI118qHOlQY3QY4";
+        try{const r=await fetch("https://raw.githubusercontent.com/ck11300189-crypto/MatchRoom-PWA/main/version.json?t="+Date.now());
+          const info=await r.json();if(info.downloadUrl)url=info.downloadUrl;}catch(e){}
+        if(window.AndroidAuth&&AndroidAuth.openUrl)AndroidAuth.openUrl(url);
+        else window.open(url,"_blank");
+      }
+    }
+  }catch(e){/* 通知未啟用或離線時默默略過 */}
+}
+
 function onRender(){renderMapGrid();renderLibraryGrid();refreshCarPanel();bindRoomCarToggle();}
 document.addEventListener("DOMContentLoaded",()=>{
-  bindAdmin();bindFeedback();refreshAdminEntry();checkUpdate();reportDevice();
+  bindAdmin();bindFeedback();refreshAdminEntry();checkUpdate();reportDevice();setTimeout(checkAnnouncements,3500);
   $("mapStarFilter")?.addEventListener("change",()=>{const g=$("mapGrid");if(g)g.dataset.sig="";renderMapGrid()});
   setInterval(()=>{refreshAdminEntry();renderMapGrid();if(carModeEnabled)refreshCarPanel()},2000);
 });
