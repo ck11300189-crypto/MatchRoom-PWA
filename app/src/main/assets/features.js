@@ -58,7 +58,7 @@ function myScore(){
 }
 
 /* state transition detection */
-let prevKey=null, prevMap=null, prevPhase=null, lastPending='', sessionStarted=false, watchKey=null;
+let prevKey=null, prevMap=null, prevPhase=null, lastPending='', sessionStarted=false, watchKey=null, lastAnnouncedMapKey=null;
 function myPickTurn(){
   const MR=window.MR; if(!MR||!MR.room) return false;
   const mine=MR.players.find(p=>p.id===MR.me.id); if(!mine) return false;
@@ -87,11 +87,16 @@ function onState(s){
     speak(window.t?t('輪到你選圖'):'輪到你選圖');
   }
   const racing=['initial_maps','score_map_active','three_map_active'].includes(phase);
-  if(prevMap!==null && racing && map && map!==prevMap){
+  // Map announcement: speak as soon as the map is confirmed (pick done /
+  // race start), deduped per round+map, so players in-game hear the next
+  // map without switching out. Uses the existing TTS toggle.
+  const mapKey=map?MR.round+'|'+map:null;
+  if(prevMap!==null && map && map!==prevMap && mapKey!==lastAnnouncedMapKey){
+    lastAnnouncedMapKey=mapKey;
     const title=(window.t?t('下一張圖'):'下一張圖')+': '+MR.mapLabel(map);
     const body=scoreLine()+' · '+(window.t?t('總比分'):'總比分')+' / '+(MR.me.name||'')+' '+myScore();
     systemNotify(title,body);
-    speak(title+'. '+scoreLine());
+    speak(title);
   }
   const phaseChanged=prevPhase!==phase;
   prevKey=pickKey; prevMap=map; prevPhase=phase;

@@ -64,7 +64,7 @@ function applyState(s){
   roomState=s;lastRemoteAt=Number(s.updatedAt||lastRemoteAt);
   players=Array.isArray(s.players)?s.players:[];spectators=Array.isArray(s.spectators)?s.spectators:[];scores=s.scores||{};round=Number(s.round||1);
   overtimeThreshold=Number(s.overtimeThreshold??6);
-  chat=Array.isArray(s.chat)?s.chat:[];bestFinish=s.bestFinish||{A:null,B:null,C:null};raceTimes=s.raceTimes&&typeof s.raceTimes==="object"?s.raceTimes:{};
+  {const remoteChat=Array.isArray(s.chat)?s.chat:[];const key=x=>[x.playerId||x.name,x.at,x.text].join("|");const seen=new Set(remoteChat.map(key));const localOnly=chat.filter(x=>x.playerId===me.id&&!seen.has(key(x)));chat=[...remoteChat,...localOnly].sort((a,b)=>(a.at||0)-(b.at||0)).slice(-200);}bestFinish=s.bestFinish||{A:null,B:null,C:null};raceTimes=s.raceTimes&&typeof s.raceTimes==="object"?s.raceTimes:{};
   mapPicks=Array.isArray(s.mapPicks)?s.mapPicks:[];scoreMapPicks=Array.isArray(s.scoreMapPicks)?s.scoreMapPicks:[];tiePickTeam=s.tiePickTeam||null;
   matchPhase=s.matchPhase||(s.status==="waiting"?"waiting":(mapPicks.length>=6?"initial_maps":"draft"));
   initialMapIndex=Number(s.initialMapIndex||0);currentMap=s.currentMap||null;
@@ -111,7 +111,8 @@ function applyState(s){
     if(chatChanged||!lastChatSignature){renderChat();lastChatSignature=JSON.stringify(chat);}
   }
 }
-async function pushState(){if(!room||!me.token||syncing)return;syncing=true;try{const s=snapshot();await rpc("update_match_room",{p_code:room.code,p_token:me.token,p_state:s});roomState=s;lastRemoteAt=Number(s.updatedAt||Date.now())}catch(e){toast("同步失敗："+e.message)}finally{syncing=false}}
+let pushQueued=false;
+async function pushState(){if(!room||!me.token)return;if(syncing){pushQueued=true;return;}syncing=true;try{do{pushQueued=false;const s=snapshot();await rpc("update_match_room",{p_code:room.code,p_token:me.token,p_state:s});roomState=s;lastRemoteAt=Number(s.updatedAt||Date.now())}while(pushQueued)}catch(e){toast("同步失敗："+e.message)}finally{syncing=false}}
 async function refreshRoom(){if(!room||!me.token||syncing||refreshing)return;refreshing=true;try{const s=await rpc("get_match_room",{p_code:room.code,p_token:me.token});if(s)applyState(s)}catch(e){if(/無法存取此房間|你已不在此房間/.test(e.message)){clearLocalRoom(true);toast("你的房間連線已失效，請重新加入或確認是否被房主移出");}else{console.warn("房間同步暫時失敗，保留目前畫面：",e.message);const n=$("roomStatus");if(n)n.dataset.connection="暫時離線";}}finally{refreshing=false}}
 function startPolling(){stopPolling();refreshRoom();pollHandle=setInterval(refreshRoom,1500)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshRoom()});
