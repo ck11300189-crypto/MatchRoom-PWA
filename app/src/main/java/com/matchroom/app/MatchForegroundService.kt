@@ -231,7 +231,15 @@ class MatchForegroundService : Service() {
                                 JSONObject().put("error", msg)
                             )
                         }
-                        break
+                        // Do NOT break: user often starts Shizuku and
+                        // grants permission after the watch already began
+                        // (filming test 2026-12-24: authorised mid-flow,
+                        // old loop had exited and never restarted, so the
+                        // race was never detected). Keep polling readiness
+                        // until the watch deadline.
+                        logDiag("waiting_shizuku")
+                        sleepInterruptible(config.intervalMs, generation)
+                        continue
                     }
                     val state = if (useShizuku) AdbBridge.State.READY else adb.connect(6_000)
                     if (state == AdbBridge.State.NEEDS_PAIRING) {
@@ -251,7 +259,10 @@ class MatchForegroundService : Service() {
                                 JSONObject().put("error", "needs_pairing").put("adb", adb.stateJson())
                             )
                         }
-                        break
+                        // Same as Shizuku: pairing may complete mid-race.
+                        logDiag("waiting_pairing")
+                        sleepInterruptible(config.intervalMs, generation)
+                        continue
                     }
                     if (state != AdbBridge.State.READY) {
                         // Wireless debugging off / Wi-Fi changed / mDNS not

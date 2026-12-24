@@ -825,7 +825,7 @@ window.MRNative={onEvent:function(type,json){
   else if(type==='scoreWatchError'){ if(MR)MR.toast(data.error==='needs_pairing'?'自動偵測需要重新配對（設定 → 自動偵測）':'自動偵測錯誤：'+(data.error||'')); }
   else if(type==='adbPairResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'配對成功！接著按「連線」。':'配對失敗：'+(data.error||'請確認配對碼未過期、同一 Wi-Fi'); }
   else if(type==='adbConnectResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'ADB 連線成功，可以使用自動偵測。':'連線失敗：'+(data.error||'請確認無線偵錯已開啟'); if(data.ok){detectReadyState={ok:true,method:'adb'};renderDetectStatus();} }
-  else if(type==='shizukuPermissionResult'){ const el=$('shizukuStatus'); if(el)el.textContent=data.granted?'Shizuku 已授權，可以使用自動偵測。':'Shizuku 未授權，請在 Shizuku 裡允許 MatchRoom。'; if(data.granted)ensureDetectReady(true); }
+  else if(type==='shizukuPermissionResult'){ const el=$('shizukuStatus'); if(el)el.textContent=data.granted?'Shizuku 已授權，可以使用自動偵測。':'Shizuku 未授權，請在 Shizuku 裡允許 MatchRoom。'; if(data.granted){watchKey=null;ensureDetectReady(true);} }
   else if(type==='detectStopped'){ watchKey=null; detectReadyState={ok:false,method:detectMethod(),error:data.message||'自動偵測已暫停'}; renderDetectStatus(); }
   else if(type==='detectReadyResult'){ detectReadyState=data; renderDetectStatus();
     if(!data.ok&&autoDetectOn()&&MR) MR.toast('自動偵測未就緒：'+(data.error||'連不上')); }
