@@ -256,6 +256,60 @@ class ScoreOcr private constructor() {
         return parse(lines, elements, scaled, config)
     }
 
+    /**
+     * Read the personal-best time shown top-right during a race.
+     * Returns best time in ms, 0 when the HUD shows no record
+     * (00:00:00 / 最佳 0), or null when nothing plausible was read.
+     * Only the top-right region is OCR'd (cheap); callers fall back to
+     * conservative full-screen polling when this keeps returning null,
+     * so a missed read never loses the settlement detection.
+     */
+    fun recognizeBestTimeMs(bitmap: Bitmap): Long? {
+        val x0 = (bitmap.width * 0.50f).toInt()
+        val cropW = bitmap.width - x0
+        val cropH = (bitmap.height * 0.40f).toInt().coerceAtLeast(1)
+        if (cropW <= 0) return null
+        val crop = Bitmap.createBitmap(bitmap, x0, 0, cropW, cropH)
+        try {
+            val scaled = downscale(crop, 960)
+            val text = Tasks.await(
+                recognizer.process(InputImage.fromBitmap(scaled, 0)), 20, TimeUnit.SECONDS
+            )
+            val candidates = mutableListOf<Pair<Float, Long>>() // top fraction -> ms
+            var sawZeroBest = false
+            for (block in text.textBlocks) {
+                for (line in block.lines) {
+                    val cleaned = line.text
+                        .replace(Regex("(?<=\d)[Oo](?=\d|:)"), "0")
+                        .replace(Regex("(?<=:)[Oo](?=\d)"), "0")
+                    val top = (line.boundingBox?.top ?: 0).toFloat() /
+                        scaled.height.coerceAtLeast(1)
+                    for (m in TIME_REGEX.findAll(cleaned)) {
+                        val min = m.groupValues[1].toLongOrNull() ?: continue
+                        val sec = m.groupValues[2].toLongOrNull() ?: continue
+                        val frac = m.groupValues[3]
+                        val fracMs = if (frac.length == 2) frac.toLong() * 10 else frac.toLong()
+                        val ms = min * 60_000 + sec * 1_000 + fracMs
+                        if (ms == 0L) sawZeroBest = true
+                        // Plausible race best: 30s .. 6min.
+                        if (ms in 30_000..360_000) candidates += top to ms
+                    }
+                    if ((cleaned.contains("最佳") || cleaned.contains("纪录") ||
+                            cleaned.contains("紀錄")) &&
+                        cleaned.contains(Regex("[:：]\s*0+$|\s0$"))
+                    ) sawZeroBest = true
+                }
+            }
+            if (candidates.isEmpty()) return if (sawZeroBest) 0L else null
+            // Personal best sits highest in the HUD; current timer below it.
+            return candidates.minByOrNull { it.first }?.second
+        } catch (_: Exception) {
+            return null
+        } finally {
+            crop.recycle()
+        }
+    }
+
     private fun downscale(bitmap: Bitmap, maxWidth: Int): Bitmap {
         if (bitmap.width <= maxWidth) return bitmap
         val ratio = maxWidth.toFloat() / bitmap.width

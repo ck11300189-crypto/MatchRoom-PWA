@@ -145,6 +145,16 @@ class MatchForegroundService : Service() {
         var firstConnectFailAt = 0L
         var lastSignature: ByteArray? = null
         var lastOcrAt = 0L
+        // Two-phase detection (heat): cheap phase reads the personal-best
+        // time top-right + watches for race start; settlement OCR only
+        // starts 30s before the estimated finish (best time), or 50s
+        // after start when there is no record (best = 0). If the best
+        // time cannot be read, fall back to conservative polling.
+        var bestMs: Long? = null
+        val bestSightings = mutableMapOf<Long, Int>()
+        var raceStartAt = 0L
+        var activeAt = Long.MAX_VALUE
+        var bestPhaseFallback = false
         var consecutiveErrors = 0
 
         fun stillCurrent() = watchRunning.get() && generation == watchGeneration
@@ -235,6 +245,40 @@ class MatchForegroundService : Service() {
                     val motion = lastSignature?.let { signatureDiff(it, signature) } ?: 0.0
                     lastSignature = signature
                     val nowMs = System.currentTimeMillis()
+                    if (!bestPhaseFallback && finishCandidate == null && nowMs < activeAt) {
+                        if (raceStartAt == 0L && motion > MOTION_SKIP_THRESHOLD) {
+                            raceStartAt = nowMs
+                        }
+                        if (bestMs == null) {
+                            val read = ocr.recognizeBestTimeMs(bitmap)
+                            if (read != null) {
+                                val seen = (bestSightings[read] ?: 0) + 1
+                                bestSightings[read] = seen
+                                // Same value twice = static best time, not
+                                // the running timer (which keeps changing).
+                                if (seen >= 2) bestMs = read
+                            }
+                        }
+                        val best = bestMs
+                        if (raceStartAt > 0 && best != null) {
+                            activeAt = raceStartAt +
+                                if (best > 0) (best - 30_000).coerceAtLeast(20_000)
+                                else 50_000
+                        }
+                        if (nowMs - startedAt >= 90_000 && (bestMs == null || raceStartAt == 0L)) {
+                            // Best/start never read: conservative mode.
+                            bestPhaseFallback = true
+                        } else if (nowMs < activeAt) {
+                            bitmap.recycle()
+                            seenNonResultScreen = true
+                            val spentWait = System.currentTimeMillis() - loopStart
+                            sleepInterruptible(
+                                ((config.slowIntervalMs ?: config.intervalMs) - spentWait)
+                                    .coerceAtLeast(400), generation
+                            )
+                            continue
+                        }
+                    }
                     val forceOcr = finishCandidate != null || lastOcrAt == 0L ||
                         nowMs - lastOcrAt >= 24_000
                     if (!forceOcr && motion > MOTION_SKIP_THRESHOLD) {
@@ -316,7 +360,9 @@ class MatchForegroundService : Service() {
                 // waiting for the settlement table after a FINISH candidate.
                 val effectiveIntervalMs = when {
                     finishCandidate != null -> config.fastIntervalMs ?: config.intervalMs
-                    else -> config.slowIntervalMs ?: config.intervalMs
+                    // Active settlement phase / fallback: 6s. Cheap phase
+                    // sleeps slowIntervalMs inside the gate above.
+                    else -> config.intervalMs
                 }
                 val spent = System.currentTimeMillis() - loopStart
                 sleepInterruptible((effectiveIntervalMs - spent).coerceAtLeast(400), generation)
