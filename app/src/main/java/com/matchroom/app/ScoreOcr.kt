@@ -319,8 +319,8 @@ class ScoreOcr private constructor() {
             for (block in text.textBlocks) {
                 for (line in block.lines) {
                     val cleaned = line.text
-                        .replace(Regex("(?<=\d)[Oo](?=\d|:)"), "0")
-                        .replace(Regex("(?<=:)[Oo](?=\d)"), "0")
+                        .replace(Regex("""(?<=\d)[Oo](?=\d|:)"""), "0")
+                        .replace(Regex("""(?<=:)[Oo](?=\d)"""), "0")
                     val top = (line.boundingBox?.top ?: 0).toFloat() /
                         scaled.height.coerceAtLeast(1)
                     for (m in TIME_REGEX.findAll(cleaned)) {
@@ -335,7 +335,7 @@ class ScoreOcr private constructor() {
                     }
                     if ((cleaned.contains("最佳") || cleaned.contains("纪录") ||
                             cleaned.contains("紀錄")) &&
-                        cleaned.contains(Regex("[:：]\s*0+$|\s0$"))
+                        cleaned.contains(Regex("""[:：]\s*0+$|\s0$"""))
                     ) sawZeroBest = true
                 }
             }
@@ -600,8 +600,8 @@ class ScoreOcr private constructor() {
             val cleaned = raw
                 .replace("：", ":").replace("；", ":").replace(";", ":")
                 .replace(" ", "")
-                .replace(Regex("(?<=\\d)[Oo](?=\\d|:)"), "0")
-                .replace(Regex("(?<=:)[Oo](?=\\d)"), "0")
+                .replace(Regex("""(?<=\d)[Oo](?=\d|:)"""), "0")
+                .replace(Regex("""(?<=:)[Oo](?=\d)"""), "0")
             val m = TIME_REGEX.find(cleaned) ?: return null
             val minPart = m.groupValues[1].toInt()
             val secPart = m.groupValues[2].toInt()
