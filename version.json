@@ -1,1 +1,1 @@
-{"version": "1.4.4", "changelog": "自動偵測重開 App 後自動重連、降低發熱（最佳成績前30秒才偵測結算、5分鐘不在遊戲自動暫停、漏偵測會出聲提醒）；修聊天偶爾遺失；選圖確定會播報地圖；說話時有音量動畫。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.4/MatchRoom-v1.4.4.apk"}
+{"version": "1.4.5", "changelog": "新增匿名裝置統計（管理員控制台可看總裝置數與活躍裝置，不收集個人資料）。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.5/MatchRoom-v1.4.5.apk"}

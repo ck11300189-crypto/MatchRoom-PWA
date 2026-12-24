@@ -924,7 +924,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.4.4';
+const APP_VERSION='1.4.5';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){

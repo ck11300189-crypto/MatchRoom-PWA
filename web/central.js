@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.4.4";
+const APP_VERSION="1.4.5";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -125,7 +125,7 @@ async function loadAdmin(){
        <div class="scoreline"><span>車輛</span><b>${ov.cars??adminCars.length} 輛</b></div>
        <div class="scoreline"><span>最新發布版本</span><b>${ov.latest_version?("v"+ov.latest_version):"尚未發布"}</b></div>
        <small class="muted">發布新版本只影響之後建立的新房間；舊房間與房主自訂圖不受影響。</small>`;
-    renderAdminMaps();renderAdminCars();renderAdminVersions();
+    renderAdminMaps();renderAdminCars();renderAdminVersions();loadDeviceStats();
   }catch(e){toast("控制台載入失敗："+e.message)}
 }
 function renderAdminMaps(){
@@ -258,9 +258,38 @@ async function checkUpdate(){
   }catch(e){el.textContent=`目前版本 v${APP_VERSION}（更新檢查暫時無法連線）`}
 }
 
+/* ---------- 匿名裝置統計（隨機 ID，每天最多回報一次，不收集個人資料） ---------- */
+async function reportDevice(){
+  try{
+    let id=localStorage.getItem("mr_device_id");
+    if(!id){id=(crypto.randomUUID?crypto.randomUUID():"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,12));
+      localStorage.setItem("mr_device_id",id);}
+    const today=new Date().toLocaleDateString("en-CA");
+    if(localStorage.getItem("mr_device_reported")===today)return;
+    await rpc("report_device",{p_device_id:id,
+      p_platform:(window.AndroidAuth?"android":"web"),p_version:APP_VERSION});
+    localStorage.setItem("mr_device_reported",today);
+  }catch(e){/* 統計未啟用或離線時默默略過，下次開啟再試 */}
+}
+async function loadDeviceStats(){
+  const el=$("adminDeviceStats");if(!el)return;
+  try{
+    const s=await rpc("admin_device_stats",{});
+    const dist=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])
+      .map(([k,v])=>`${escHtml(k||"未知")}：${v}`).join("、")||"—";
+    el.innerHTML=
+      `<div class="scoreline"><span>總裝置數</span><b>${s.total??0} 台</b></div>
+       <div class="scoreline"><span>今日活躍</span><b>${s.today??0} 台</b></div>
+       <div class="scoreline"><span>近 7 天活躍</span><b>${s.last_7d??0} 台</b></div>
+       <div class="scoreline"><span>平台分布</span><b>${dist(s.by_platform)}</b></div>
+       <div class="scoreline"><span>版本分布</span><b>${dist(s.by_version)}</b></div>
+       <small class="muted">匿名隨機裝置 ID 統計，網頁版與 App 各算一台。</small>`;
+  }catch(e){el.innerHTML='<small class="muted">裝置統計尚未啟用（需先執行 migration_1.4.5.sql）。</small>'}
+}
+
 function onRender(){renderMapGrid();renderLibraryGrid();refreshCarPanel();bindRoomCarToggle();}
 document.addEventListener("DOMContentLoaded",()=>{
-  bindAdmin();refreshAdminEntry();checkUpdate();
+  bindAdmin();refreshAdminEntry();checkUpdate();reportDevice();
   $("mapStarFilter")?.addEventListener("change",()=>{const g=$("mapGrid");if(g)g.dataset.sig="";renderMapGrid()});
   setInterval(()=>{refreshAdminEntry();renderMapGrid();if(carModeEnabled)refreshCarPanel()},2000);
 });
