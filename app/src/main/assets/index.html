@@ -98,8 +98,9 @@
 <div class="panel"><h3>比賽規則</h3><details><summary>隊伍與房間</summary><p>兩隊模式每房最多 6 人（A、B 兩隊）；分隊時按「＋ 加第三隊」可開三隊模式（最多 9 人）。每隊一位隊長，房主負責整體賽事管理。</p></details><details><summary>地圖選擇</summary><p>開場先依序進行：一般房間依序 A 隊選王圖、B 隊選王圖、B 隊 Ban、A 隊 Ban、B 隊 Ban、A 隊 Ban；開啟計時挑戰賽的房間由計時勝隊先選，順序為勝隊選、敗隊選、勝隊 Ban、敗隊 Ban、勝隊 Ban、敗隊 Ban。每隊 Ban 圖一張五星以上、一張五星以下。六步驟完成後，先跑完 A、B 兩隊選出的兩張王圖；兩張都完成後，才開始由當下累積總分落後方的隊長選下一張圖。每張後續地圖完成後重新比較總分。已選或已 Ban 的地圖不能重複選擇。</p></details><details><summary>回合與加時</summary><p>打滿設定局數（預設 7 局）比總分。最後一局後若第一、二名分差大於門檻（預設 6 分）則結束；否則進行 2 回合加時。三隊模式沒有 Ban 圖：首圖由房主選，之後由總分第二名隊伍選圖（同分先看總分、再看上局排名）。</p></details><details><summary>計分方式</summary><p>最快者得 11 分。其他玩家依與最快時間的差距，每完整落後 1 秒扣 1 分，最低 0 分。公式：max(0, 11 - floor(差距毫秒 / 1000))。</p></details></div>
 <div class="panel" id="adminEntryPanel" style="display:none"><h3>中央管理員控制台</h3><p class="muted">管理官方全圖／聯賽圖、車輛與發布版本。發布只影響新房間。</p><button class="primary" id="openAdmin">開啟控制台</button></div>
 <div class="panel"><h3>外觀</h3><label class="checkrow"><input type="checkbox" id="glassToggle" checked> 液態玻璃效果（毛玻璃面板與動畫；關閉後為實色面板）</label></div>
+<div class="panel"><h3>意見反饋</h3><p class="muted">遇到 Bug 或有功能想法都可以告訴我們，會自動附上 App 版本與平台方便排查。</p><label>類型</label><select id="feedbackType"><option value="bug">Bug 回報</option><option value="feature">功能建議</option><option value="other">其他</option></select><label>內容</label><textarea id="feedbackContent" rows="4" maxlength="2000" placeholder="描述你遇到的問題或想要的功能…"></textarea><label>暱稱／聯絡方式（選填）</label><input id="feedbackNickname" maxlength="50" placeholder="方便回覆時聯絡你，可不填"><button class="primary" id="feedbackSubmit">送出反饋</button></div>
 <div class="panel"><h3>App 更新</h3><p class="muted" id="updateStatus">檢查中…</p></div>
-<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.4.6 · 雲端多人競技賽事管理工具</p></div>
+<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.4.7 · 雲端多人競技賽事管理工具</p></div>
 </section>
 <section id="admin" class="screen">
 <div class="pagehead"><button class="back" id="adminBack">←</button><h2>中央管理員控制台</h2></div>
@@ -107,7 +108,8 @@
 <button type="button" data-admin-tab="overview" class="active">總覽</button>
 <button type="button" data-admin-tab="maps">地圖管理</button>
 <button type="button" data-admin-tab="cars">車輛管理</button>
-<button type="button" data-admin-tab="versions">版本紀錄</button></div>
+<button type="button" data-admin-tab="versions">版本紀錄</button>
+<button type="button" data-admin-tab="feedback">反饋<span id="adminFeedbackUnread"></span></button></div>
 <div class="panel" id="adminTab-overview"><h3>總覽</h3><div id="adminOverview"></div>
 <h3>裝置統計</h3><div id="adminDeviceStats"></div>
 <label>發布備註</label><input id="adminPublishNote" placeholder="例如：新增聯賽圖池">
@@ -132,6 +134,7 @@
 <label class="checkrow"><input type="checkbox" id="adminCarEnabled" checked> 啟用</label>
 <button class="primary" id="adminSaveCar">儲存車輛</button></div>
 <div class="panel" id="adminTab-versions" style="display:none"><h3>版本紀錄</h3><div id="adminVersionList"></div></div>
+<div class="panel" id="adminTab-feedback" style="display:none"><h3>意見反饋</h3><div id="adminFeedbackList"></div></div>
 </section>
 </main>
 <div id="pickFloat" class="pick-float" style="display:none">輪到你選圖</div>

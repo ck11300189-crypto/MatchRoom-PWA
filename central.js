@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.4.6";
+const APP_VERSION="1.4.7";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -112,7 +112,7 @@ async function refreshAdminEntry(){
 }
 function adminTab(name){
   document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===name));
-  ["overview","maps","cars","versions"].forEach(t=>{const el=$("adminTab-"+t);if(el)el.style.display=t===name?"":"none"});
+  ["overview","maps","cars","versions","feedback"].forEach(t=>{const el=$("adminTab-"+t);if(el)el.style.display=t===name?"":"none"});
 }
 async function loadAdmin(){
   try{
@@ -125,7 +125,7 @@ async function loadAdmin(){
        <div class="scoreline"><span>車輛</span><b>${ov.cars??adminCars.length} 輛</b></div>
        <div class="scoreline"><span>最新發布版本</span><b>${ov.latest_version?("v"+ov.latest_version):"尚未發布"}</b></div>
        <small class="muted">發布新版本只影響之後建立的新房間；舊房間與房主自訂圖不受影響。</small>`;
-    renderAdminMaps();renderAdminCars();renderAdminVersions();loadDeviceStats();
+    renderAdminMaps();renderAdminCars();renderAdminVersions();loadDeviceStats();loadFeedback();
   }catch(e){toast("控制台載入失敗："+e.message)}
 }
 function renderAdminMaps(){
@@ -258,12 +258,55 @@ async function checkUpdate(){
   }catch(e){el.textContent=`目前版本 v${APP_VERSION}（更新檢查暫時無法連線）`}
 }
 
+/* ---------- 匿名裝置 ID（統計與反饋共用） ---------- */
+function deviceId(){
+  let id=localStorage.getItem("mr_device_id");
+  if(!id){id=(crypto.randomUUID?crypto.randomUUID():"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,12));
+    localStorage.setItem("mr_device_id",id);}
+  return id;
+}
+/* ---------- 意見反饋 ---------- */
+function bindFeedback(){
+  const btn=$("feedbackSubmit");if(!btn)return;
+  btn.onclick=async()=>{
+    const content=($("feedbackContent")?.value||"").trim();
+    if(!content)return toast("請先輸入反饋內容");
+    btn.disabled=true;
+    try{
+      await rpc("submit_feedback",{p_type:$("feedbackType").value,p_content:content,
+        p_nickname:($("feedbackNickname")?.value||"").trim()||null,
+        p_app_version:APP_VERSION,p_platform:(window.AndroidAuth?"android":"web"),
+        p_device_id:deviceId()});
+      $("feedbackContent").value="";toast("謝謝你的反饋！已送出");
+    }catch(e){toast("送出失敗，請稍後再試")}
+    btn.disabled=false;
+  };
+}
+const FEEDBACK_TYPE={bug:"Bug 回報",feature:"功能建議",other:"其他"};
+async function loadFeedback(){
+  const el=$("adminFeedbackList");if(!el)return;
+  try{
+    const rows=await rpc("admin_list_feedback",{});
+    const list=Array.isArray(rows)?rows:[];
+    const unread=list.filter(f=>!f.is_read).length;
+    const badge=$("adminFeedbackUnread");if(badge)badge.textContent=unread?`（${unread} 未讀）`:"";
+    el.innerHTML=list.map(f=>`<div class="admin-row">
+      <span class="admin-row-main"><b>${f.is_read?"":"● "}${escHtml(FEEDBACK_TYPE[f.type]||f.type)}</b>
+      <small>${escHtml(new Date(f.created_at).toLocaleString("zh-TW"))} · v${escHtml(f.app_version||"?")} · ${escHtml(f.platform||"")}${f.nickname?" · "+escHtml(f.nickname):""}</small>
+      <span>${escHtml(f.content)}</span></span>
+      ${f.is_read?"":`<button type="button" class="secondary small" data-feedback-read="${f.id}">標記已讀</button>`}</div>`).join("")
+      ||'<small class="muted">尚無反饋。</small>';
+    el.querySelectorAll("[data-feedback-read]").forEach(b=>b.onclick=async()=>{
+      try{await rpc("admin_mark_feedback_read",{p_id:b.dataset.feedbackRead});await loadFeedback()}
+      catch(e){toast(e.message)}
+    });
+  }catch(e){el.innerHTML='<small class="muted">反饋尚未啟用（需先執行 migration_1.4.7.sql）。</small>'}
+}
+
 /* ---------- 匿名裝置統計（隨機 ID，每天最多回報一次，不收集個人資料） ---------- */
 async function reportDevice(){
   try{
-    let id=localStorage.getItem("mr_device_id");
-    if(!id){id=(crypto.randomUUID?crypto.randomUUID():"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,12));
-      localStorage.setItem("mr_device_id",id);}
+    const id=deviceId();
     const today=new Date().toLocaleDateString("en-CA");
     if(localStorage.getItem("mr_device_reported")===today)return;
     await rpc("report_device",{p_device_id:id,
@@ -289,7 +332,7 @@ async function loadDeviceStats(){
 
 function onRender(){renderMapGrid();renderLibraryGrid();refreshCarPanel();bindRoomCarToggle();}
 document.addEventListener("DOMContentLoaded",()=>{
-  bindAdmin();refreshAdminEntry();checkUpdate();reportDevice();
+  bindAdmin();bindFeedback();refreshAdminEntry();checkUpdate();reportDevice();
   $("mapStarFilter")?.addEventListener("change",()=>{const g=$("mapGrid");if(g)g.dataset.sig="";renderMapGrid()});
   setInterval(()=>{refreshAdminEntry();renderMapGrid();if(carModeEnabled)refreshCarPanel()},2000);
 });

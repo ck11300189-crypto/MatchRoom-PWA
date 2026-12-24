@@ -924,7 +924,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.4.6';
+const APP_VERSION='1.4.7';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){
@@ -938,7 +938,7 @@ async function checkUpdate(){
     const info=await r.json();
     if(!info.version||verCmp(info.version,APP_VERSION)<=0) return;
     // dismissed only when user explicitly cancels; remind again next day.
-    // legacy plain-version value (pre-1.4.6) has no timestamp -> remind again.
+    // legacy plain-version value (pre-1.4.7) has no timestamp -> remind again.
     const dis=pref('mr_update_dismissed','').split('|');
     if(dis[0]===info.version&&dis[1]&&Date.now()-Number(dis[1])<24*3600*1000) return;
     const msg='MatchRoom 有新版 '+info.version+'（目前 '+APP_VERSION+'）\n\n更新內容：'+(info.changelog||'')+'\n\n按「確定」前往下載新版 APK。';
