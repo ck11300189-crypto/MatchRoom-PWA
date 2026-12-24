@@ -5,6 +5,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.IBinder
@@ -140,6 +141,10 @@ class MatchForegroundService : Service() {
         var finishCandidate: ScoreResult? = null
         var finishCandidateAt = 0L
         var pairingNotified = false
+        var connectFailNotified = false
+        var firstConnectFailAt = 0L
+        var lastSignature: ByteArray? = null
+        var lastOcrAt = 0L
         var consecutiveErrors = 0
 
         fun stillCurrent() = watchRunning.get() && generation == watchGeneration
@@ -148,9 +153,29 @@ class MatchForegroundService : Service() {
             while (stillCurrent() && System.currentTimeMillis() < deadline) {
                 val loopStart = System.currentTimeMillis()
                 try {
+                    val shizuku = ShizukuBridge.get(this)
+                    val shizukuReady = shizuku.isRunning() && shizuku.permissionGranted()
                     val useShizuku = config.captureSource == ScreenshotCapture.SOURCE_SHIZUKU ||
-                        (config.captureSource == ScreenshotCapture.SOURCE_AUTO &&
-                            ShizukuBridge.get(this).let { it.isRunning() && it.permissionGranted() })
+                        (config.captureSource == ScreenshotCapture.SOURCE_AUTO && shizukuReady)
+                    if (useShizuku && !shizukuReady) {
+                        // Chosen route is Shizuku but it is not running /
+                        // not authorised (common after reboot): say so once
+                        // instead of failing captures silently.
+                        if (!connectFailNotified) {
+                            connectFailNotified = true
+                            val msg = if (!shizuku.isRunning())
+                                "Shizuku 未啟動，自動偵測無法截圖，本場先手動輸入成績。"
+                            else "Shizuku 未授權，自動偵測無法截圖，請回 MatchRoom 設定授權；本場先手動輸入成績。"
+                            if (config.notifyOnResult) {
+                                notify.notifySimple("自動偵測未就緒", msg)
+                            }
+                            AndroidBridge.emitEvent(
+                                "scoreWatchError",
+                                JSONObject().put("error", msg)
+                            )
+                        }
+                        break
+                    }
                     val state = if (useShizuku) AdbBridge.State.READY else adb.connect(6_000)
                     if (state == AdbBridge.State.NEEDS_PAIRING) {
                         if (!pairingNotified) {
@@ -172,18 +197,64 @@ class MatchForegroundService : Service() {
                         break
                     }
                     if (state != AdbBridge.State.READY) {
-                        // Wireless debugging off / Wi-Fi changed: keep retrying
-                        // until timeout; user may turn it back on.
+                        // Wireless debugging off / Wi-Fi changed / mDNS not
+                        // found after an app restart: keep retrying (user
+                        // may turn it back on), but tell the user once it
+                        // has been failing for a while instead of staying
+                        // silent for the whole race.
+                        if (firstConnectFailAt == 0L) firstConnectFailAt = System.currentTimeMillis()
+                        if (!connectFailNotified &&
+                            System.currentTimeMillis() - firstConnectFailAt >= 30_000) {
+                            connectFailNotified = true
+                            val msg = "自動偵測連不上無線偵錯（${adb.lastError ?: state.name}），" +
+                                "請確認無線偵錯與 Wi-Fi 已開啟；本場可能需手動輸入成績。"
+                            if (config.notifyOnResult) {
+                                notify.notifySimple("自動偵測未就緒", msg)
+                            }
+                            AndroidBridge.emitEvent(
+                                "scoreWatchError",
+                                JSONObject().put("error", msg).put("adb", adb.stateJson())
+                            )
+                        }
                         sleepInterruptible(config.intervalMs, generation)
                         continue
                     }
+                    firstConnectFailAt = 0L
 
                     val png = ScreenshotCapture.capture(this, config.captureSource)
                     val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size)
                         ?: throw IllegalStateException("screenshot decode failed")
+                    // Heat control: full-screen OCR every poll for the whole
+                    // race made the phone hot. Racing screens move a lot;
+                    // finish/settlement screens are near-static. Compare a
+                    // tiny grayscale signature with the previous capture and
+                    // skip OCR while the scene is clearly still moving
+                    // (forced OCR at least every 24s as a safety net, and
+                    // always once a finish candidate exists).
+                    val signature = screenSignature(bitmap)
+                    val motion = lastSignature?.let { signatureDiff(it, signature) } ?: 0.0
+                    lastSignature = signature
+                    val nowMs = System.currentTimeMillis()
+                    val forceOcr = finishCandidate != null || lastOcrAt == 0L ||
+                        nowMs - lastOcrAt >= 24_000
+                    if (!forceOcr && motion > MOTION_SKIP_THRESHOLD) {
+                        bitmap.recycle()
+                        seenNonResultScreen = true
+                        val spentSkip = System.currentTimeMillis() - loopStart
+                        sleepInterruptible(
+                            ((config.slowIntervalMs ?: config.intervalMs) - spentSkip)
+                                .coerceAtLeast(400), generation
+                        )
+                        continue
+                    }
+                    lastOcrAt = nowMs
+                    // OCR on a downscaled copy: relative coordinates are
+                    // unaffected, ML Kit cost drops a lot vs 2780px wide.
+                    val ocrBitmap = downscaleForOcr(bitmap)
                     val result = try {
-                        ocr.recognize(bitmap, config)
+                        ocr.recognize(ocrBitmap, config)
                     } finally {
+                        if (ocrBitmap !== bitmap) ocrBitmap.recycle()
                         bitmap.recycle()
                     }
                     consecutiveErrors = 0
@@ -440,6 +511,42 @@ class MatchForegroundService : Service() {
         }
     }
 
+    /** 64x36 grayscale thumbnail signature for cheap motion detection. */
+    private fun screenSignature(bitmap: Bitmap): ByteArray {
+        val thumb = Bitmap.createScaledBitmap(bitmap, 64, 36, true)
+        try {
+            val pixels = IntArray(64 * 36)
+            thumb.getPixels(pixels, 0, 64, 0, 0, 64, 36)
+            return ByteArray(pixels.size) { i ->
+                val c = pixels[i]
+                val gray = (android.graphics.Color.red(c) * 3 +
+                    android.graphics.Color.green(c) * 6 +
+                    android.graphics.Color.blue(c)) / 10
+                gray.toByte()
+            }
+        } finally {
+            if (thumb !== bitmap) thumb.recycle()
+        }
+    }
+
+    /** Mean absolute per-pixel difference, 0..255. */
+    private fun signatureDiff(a: ByteArray, b: ByteArray): Double {
+        if (a.size != b.size || a.isEmpty()) return 255.0
+        var sum = 0L
+        for (i in a.indices) {
+            sum += kotlin.math.abs((a[i].toInt() and 0xFF) - (b[i].toInt() and 0xFF))
+        }
+        return sum.toDouble() / a.size
+    }
+
+    private fun downscaleForOcr(bitmap: Bitmap): Bitmap {
+        if (bitmap.width <= OCR_MAX_WIDTH) return bitmap
+        val scale = OCR_MAX_WIDTH.toFloat() / bitmap.width
+        return Bitmap.createScaledBitmap(
+            bitmap, OCR_MAX_WIDTH, (bitmap.height * scale).toInt().coerceAtLeast(1), true
+        )
+    }
+
     private fun sleepInterruptible(ms: Long, generation: Int) {
         var remaining = ms
         while (remaining > 0 && watchRunning.get() && generation == watchGeneration) {
@@ -465,6 +572,9 @@ class MatchForegroundService : Service() {
         private const val PREFS = "matchroom_native"
         private const val KEY_PENDING_RESULT = "pending_score_result"
 
+        /** Mean thumbnail diff above this = scene still moving, skip OCR. */
+        private const val MOTION_SKIP_THRESHOLD = 6.0
+        private const val OCR_MAX_WIDTH = 1920
         private const val AUTO_SUBMIT_MAX_RETRIES = 2
         private const val AUTO_SUBMIT_RETRY_DELAY_MS = 2_000L
 

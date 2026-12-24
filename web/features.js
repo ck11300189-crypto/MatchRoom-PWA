@@ -96,12 +96,17 @@ function onState(s){
   const phaseChanged=prevPhase!==phase;
   prevKey=pickKey; prevMap=map; prevPhase=phase;
   if(MR.room&&!MR.me.spectator&&Voice.listen) Voice.listen();
-  if(AB()&&MR.room&&!sessionStarted){sessionStarted=true;bridgeCall(['startMatchSession']);}
+  if(AB()&&MR.room&&!sessionStarted){sessionStarted=true;bridgeCall(['startMatchSession']);ensureDetectReady();}
+  if(!MR.room){sessionStarted=false;watchKey=null;}
+  if(!racing&&watchKey!==null){watchKey=null;bridgeCall(['stopScoreWatch']);}
+  if(racing&&MR.raceTimes[MR.me.id]!==undefined&&watchKey!==null){
+    watchKey=null;bridgeCall(['stopScoreWatch']);}
   const db=$('autoDetectBtn');
   if(db) db.style.display=(autoDetectOn()&&racing&&!MR.me.spectator)?'':'none';
   const wk=phase+'|'+(map||'')+'|'+MR.round;
   if(autoDetectOn()&&racing&&!MR.me.spectator&&AB()&&wk!==watchKey&&MR.raceTimes[MR.me.id]===undefined){
     watchKey=wk;
+    ensureDetectReady();
     bridgeCall(['startScoreWatch'],JSON.stringify(detectConfig()));
   }
   if(AB()){
@@ -601,6 +606,33 @@ function initMic(){
 
 /* ---------- auto-detect ---------- */
 let detectRows=[];
+let lastEnsureAt=0, detectReadyState=null;
+function renderDetectStatus(){
+  const m=detectMethod(), st=detectReadyState;
+  const adbEl=$('adbStatus'), szEl=$('shizukuStatus');
+  if(!st){
+    if(adbEl&&m==='adb'&&autoDetectOn()) adbEl.textContent='自動偵測已開啟，正在檢查連線…';
+    if(szEl&&m==='shizuku'&&autoDetectOn()) szEl.textContent='自動偵測已開啟，正在檢查 Shizuku…';
+    return;
+  }
+  if(m==='adb'&&adbEl) adbEl.textContent=st.ok&&st.method==='adb'
+    ?'ADB 已連線，自動偵測就緒。'
+    :('自動偵測未就緒：'+(st.error||'連不上')+'（配對過不用重配，確認無線偵錯與 Wi-Fi 開著即可）');
+  if(m==='shizuku'&&szEl) szEl.textContent=st.ok&&st.method==='shizuku'
+    ?'Shizuku 已授權，自動偵測就緒。'
+    :('自動偵測未就緒：'+(st.error||'Shizuku 未就緒'));
+}
+/* Reconnect after app restart: pairing/permission survive, the live
+   connection does not. Called on settings init, entering a room and at
+   race start whenever auto-detect is on (deduped to once per 30s). */
+function ensureDetectReady(force){
+  if(!AB()||!autoDetectOn()) return;
+  const now=Date.now();
+  if(!force&&now-lastEnsureAt<30000) return;
+  lastEnsureAt=now;
+  renderDetectStatus();
+  bridgeCall(['ensureDetectReady'],detectMethod());
+}
 function showDetectModal(rows){
   detectRows=rows;
   const MR=window.MR;
@@ -647,7 +679,7 @@ function detectConfig(){
     roomCode:MR.room?MR.room.code:'',playerToken:MR.me.token||'',
     players:[{id:MR.me.id,name:MR.me.name,team:(MR.players.find(p=>p.id===MR.me.id)||{}).team||null,
       gameNickname:gameNick,isSelf:true}],
-    intervalMs:3000,timeoutMs:480000,ttsEnabled:ttsOn(),notifyOnResult:true};
+    intervalMs:6000,slowIntervalMs:8000,fastIntervalMs:3000,timeoutMs:480000,ttsEnabled:ttsOn(),notifyOnResult:true};
 }
 function handleScoreResult(res){
   const MR=window.MR;
@@ -684,8 +716,10 @@ window.MRNative={onEvent:function(type,json){
   if(type==='scoreResult'){ lastPending=typeof json==='string'?json:JSON.stringify(data); handleScoreResult(data); }
   else if(type==='scoreWatchError'){ if(MR)MR.toast(data.error==='needs_pairing'?'自動偵測需要重新配對（設定 → 自動偵測）':'自動偵測錯誤：'+(data.error||'')); }
   else if(type==='adbPairResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'配對成功！接著按「連線」。':'配對失敗：'+(data.error||'請確認配對碼未過期、同一 Wi-Fi'); }
-  else if(type==='adbConnectResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'ADB 連線成功，可以使用自動偵測。':'連線失敗：'+(data.error||'請確認無線偵錯已開啟'); }
-  else if(type==='shizukuPermissionResult'){ const el=$('shizukuStatus'); if(el)el.textContent=data.granted?'Shizuku 已授權，可以使用自動偵測。':'Shizuku 未授權，請在 Shizuku 裡允許 MatchRoom。'; }
+  else if(type==='adbConnectResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'ADB 連線成功，可以使用自動偵測。':'連線失敗：'+(data.error||'請確認無線偵錯已開啟'); if(data.ok){detectReadyState={ok:true,method:'adb'};renderDetectStatus();} }
+  else if(type==='shizukuPermissionResult'){ const el=$('shizukuStatus'); if(el)el.textContent=data.granted?'Shizuku 已授權，可以使用自動偵測。':'Shizuku 未授權，請在 Shizuku 裡允許 MatchRoom。'; if(data.granted)ensureDetectReady(true); }
+  else if(type==='detectReadyResult'){ detectReadyState=data; renderDetectStatus();
+    if(!data.ok&&autoDetectOn()&&MR) MR.toast('自動偵測未就緒：'+(data.error||'連不上')); }
 }};
 function applyDetect(){
   const MR=window.MR, wrap=$('detectRows');
@@ -742,7 +776,8 @@ function initSettings(){
 
   const adt=$('autoDetectToggle');
   if(adt){adt.checked=autoDetectOn();adt.onchange=()=>{setPref('mr_autodetect',adt.checked?'on':'off');
-    if(window.MR) MR.toast(adt.checked?'已開啟自動偵測（比賽中後台自動辨識送出）':'已關閉自動偵測，改手動輸入');};}
+    if(window.MR) MR.toast(adt.checked?'已開啟自動偵測（比賽中後台自動辨識送出）':'已關閉自動偵測，改手動輸入');
+    if(adt.checked) ensureDetectReady(true); else renderDetectStatus();};}
   const ast=$('autoSubmitToggle');
   if(ast){ast.checked=autoSubmitOn();ast.onchange=()=>{setPref('mr_autosubmit',ast.checked?'on':'off');
     if(window.MR) MR.toast(ast.checked?'偵測到成績會自動送出':'偵測到成績會先通知你確認');};}
@@ -750,7 +785,7 @@ function initSettings(){
   if(gn){gn.value=pref('mr_game_nickname','');gn.onchange=()=>setPref('mr_game_nickname',gn.value.trim());}
   const methodSel=$('detectMethod');
   if(methodSel){methodSel.value=detectMethod();
-    methodSel.onchange=()=>{setPref('mr_detect_method',methodSel.value);refreshMethodBox();};}
+    methodSel.onchange=()=>{setPref('mr_detect_method',methodSel.value);refreshMethodBox();detectReadyState=null;ensureDetectReady(true);};}
   function refreshMethodBox(){
     const m=detectMethod();
     if($('adbPairBox')) $('adbPairBox').style.display=m==='adb'?'':'none';
@@ -773,7 +808,7 @@ function initSettings(){
     if(!addr) return setStatus('請填無線偵錯主畫面的 IP:連接埠。');
     setPref('mr_adb_addr',addr);
     setStatus('連線中…');
-    const r=bridgeCall(['connectAdb']);
+    const r=bridgeCall(['connectAdb'],addr);
     if(r===undefined) setStatus('此版本未支援 ADB 連線，請用 Android 版 App。');
   };
   if($('adbConnAddr')) $('adbConnAddr').value=pref('mr_adb_addr','');
@@ -785,12 +820,16 @@ function initSettings(){
     if(st) st.textContent=r&&r.error?('Shizuku 授權失敗：'+r.error):'已向 Shizuku 請求授權，請在彈出視窗選「允許」。';
   };
   if($('undoRoundBtn')) $('undoRoundBtn').onclick=undoRound;
+  // App (re)start: show real connection state and reconnect if needed,
+  // instead of a blank status while the toggle still shows on.
+  renderDetectStatus();
+  ensureDetectReady(true);
   if($('autoDetectBtn')) $('autoDetectBtn').onclick=runDetect;
   if($('detectCancel')) $('detectCancel').onclick=()=>{$('detectModal').style.display='none';};
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.4.3';
+const APP_VERSION='1.4.4';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){

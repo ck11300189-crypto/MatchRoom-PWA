@@ -154,16 +154,75 @@ class AndroidBridge(activity: Activity, webView: WebView) {
     @JavascriptInterface
     fun cancelPairingNotification() = notify.cancelPairingNotification()
 
-    /** Async: emits adbConnectResult. */
+    /**
+     * Async: emits adbConnectResult. [address] is the user-entered
+     * "host:port" from settings (may be empty for mDNS auto-connect).
+     * Previously the address typed in settings was saved by JS but never
+     * passed here, so manual connect silently did an mDNS attempt instead.
+     */
     @JavascriptInterface
-    fun connectAdb() {
+    fun connectAdb(address: String) {
         executor.execute {
-            val state = adb.connect(8_000)
+            val parts = address.trim().split(":")
+            val port = parts.getOrNull(1)?.toIntOrNull() ?: -1
+            val state = if (parts.size == 2 && port in 1..65535) {
+                adb.connectManual(parts[0], port)
+            } else {
+                adb.connect(8_000)
+            }
             emitEvent(
                 "adbConnectResult",
                 JSONObject().apply {
                     put("ok", state == AdbBridge.State.READY)
+                    put("error", if (state == AdbBridge.State.READY) JSONObject.NULL
+                        else adb.lastError ?: state.name)
                     put("adb", adb.stateJson())
+                }
+            )
+        }
+    }
+
+    /**
+     * Async: make sure the chosen capture route is usable again after an
+     * app restart. ADB: reconnect with the stored pairing (mDNS, then the
+     * saved manual address). Shizuku: only report running/permission state
+     * (permission must be granted by the user in Shizuku's dialog).
+     * Emits detectReadyResult {ok, method, adb, shizuku, error}.
+     * JS calls this on app start (settings init), entering a room and at
+     * race start whenever auto-detect is on, so a restart no longer leaves
+     * detection silently dead while the toggle still shows on.
+     */
+    @JavascriptInterface
+    fun ensureDetectReady(method: String) {
+        executor.execute {
+            val useShizuku = method == ScreenshotCapture.SOURCE_SHIZUKU ||
+                (method == ScreenshotCapture.SOURCE_AUTO &&
+                    shizuku.isRunning() && shizuku.permissionGranted())
+            val ok: Boolean
+            val error: String?
+            if (useShizuku) {
+                ok = shizuku.isRunning() && shizuku.permissionGranted()
+                error = when {
+                    ok -> null
+                    !shizuku.isRunning() -> "Shizuku 未啟動，請先啟動 Shizuku（重開機後需重新啟動）"
+                    else -> "Shizuku 未授權，請按「向 Shizuku 請求授權」"
+                }
+            } else {
+                val state = adb.connect(8_000)
+                ok = state == AdbBridge.State.READY
+                error = if (ok) null else when (state) {
+                    AdbBridge.State.NEEDS_PAIRING -> "需要重新配對無線偵錯（設定 → 自動偵測）"
+                    else -> adb.lastError ?: "ADB 連不上，請確認無線偵錯與 Wi-Fi 已開啟"
+                }
+            }
+            emitEvent(
+                "detectReadyResult",
+                JSONObject().apply {
+                    put("ok", ok)
+                    put("method", if (useShizuku) "shizuku" else "adb")
+                    put("error", error ?: JSONObject.NULL)
+                    put("adb", adb.stateJson())
+                    put("shizuku", shizuku.stateJson())
                 }
             )
         }

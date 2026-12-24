@@ -82,18 +82,94 @@ class AdbBridge private constructor(context: Context) {
         if (!supported) return State.UNSUPPORTED.also { lastState = it }
         synchronized(lock) {
             if (isConnected) return State.READY.also { lastState = it }
-            return try {
+            // autoConnect discovers adbd via mDNS; after an app restart the
+            // connection is gone and some devices filter multicast unless a
+            // lock is held (pairing already held one, connect did not), so
+            // reconnect silently failed and detection never came back.
+            val multicastLock = acquireMulticastLock()
+            try {
                 val ok = manager.autoConnect(appContext, timeoutMs)
-                lastError = null
-                (if (ok || isConnected) State.READY else State.OFF).also { lastState = it }
+                if (ok || isConnected) {
+                    lastError = null
+                    return State.READY.also { lastState = it }
+                }
             } catch (e: AdbPairingRequiredException) {
                 lastError = e.message
-                State.NEEDS_PAIRING.also { lastState = it }
+                return State.NEEDS_PAIRING.also { lastState = it }
             } catch (e: Exception) {
                 lastError = e.message ?: e.javaClass.simpleName
-                State.OFF.also { lastState = it }
+            } finally {
+                releaseMulticastLock(multicastLock)
             }
+            // mDNS found nothing: fall back to the last manually entered
+            // wireless-debugging address, if the user saved one.
+            val saved = savedConnectAddress()
+            if (saved != null) {
+                val state = connectToLocked(saved.first, saved.second)
+                if (state == State.READY) return state
+            }
+            if (lastError == null) {
+                lastError = if (wirelessDebuggingOn()) "找不到無線偵錯服務（mDNS），請確認 Wi-Fi 與無線偵錯已開啟"
+                    else "無線偵錯未開啟"
+            }
+            return State.OFF.also { lastState = it }
         }
+    }
+
+    /** Manual connect to a user-entered host:port; remembered for reconnect. */
+    fun connectManual(host: String, port: Int): State {
+        if (!supported) return State.UNSUPPORTED.also { lastState = it }
+        if (!isPrivateOrLoopback(host) || port !in 1..65535) {
+            lastError = "連線位址不正確"
+            return State.ERROR.also { lastState = it }
+        }
+        synchronized(lock) {
+            if (isConnected) return State.READY.also { lastState = it }
+            val state = connectToLocked(host.trim(), port)
+            if (state == State.READY) saveConnectAddress(host.trim(), port)
+            return state
+        }
+    }
+
+    private fun connectToLocked(host: String, port: Int): State = try {
+        val ok = manager.connect(host, port)
+        if (ok || isConnected) {
+            lastError = null
+            State.READY.also { lastState = it }
+        } else {
+            lastError = "連線 $host:$port 失敗，請確認無線偵錯主畫面的 IP:連接埠"
+            State.OFF.also { lastState = it }
+        }
+    } catch (e: AdbPairingRequiredException) {
+        lastError = e.message
+        State.NEEDS_PAIRING.also { lastState = it }
+    } catch (e: Exception) {
+        lastError = e.message ?: e.javaClass.simpleName
+        State.OFF.also { lastState = it }
+    }
+
+    fun savedConnectAddress(): Pair<String, Int>? {
+        val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val host = prefs.getString(KEY_CONN_HOST, null) ?: return null
+        val port = prefs.getInt(KEY_CONN_PORT, -1)
+        return if (port in 1..65535) host to port else null
+    }
+
+    private fun saveConnectAddress(host: String, port: Int) {
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_CONN_HOST, host).putInt(KEY_CONN_PORT, port).apply()
+    }
+
+    private fun acquireMulticastLock(): WifiManager.MulticastLock? = try {
+        appContext.getSystemService(WifiManager::class.java)
+            ?.createMulticastLock("matchroom-adb-mdns")?.apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+    } catch (_: Throwable) { null }
+
+    private fun releaseMulticastLock(lock: WifiManager.MulticastLock?) {
+        try { if (lock?.isHeld == true) lock.release() } catch (_: Throwable) { }
     }
 
     /**
@@ -230,14 +306,7 @@ class AdbBridge private constructor(context: Context) {
                 latch.countDown()
             }
         }
-        // Some devices filter multicast unless a lock is held.
-        val wifi = appContext.getSystemService(WifiManager::class.java)
-        val multicastLock = try {
-            wifi?.createMulticastLock("matchroom-adb-mdns")?.apply {
-                setReferenceCounted(false)
-                acquire()
-            }
-        } catch (_: Throwable) { null }
+        val multicastLock = acquireMulticastLock()
         try {
             mdns.start()
             latch.await(timeoutMs, TimeUnit.MILLISECONDS)
@@ -245,7 +314,7 @@ class AdbBridge private constructor(context: Context) {
             Thread.currentThread().interrupt()
         } finally {
             try { mdns.stop() } catch (_: Throwable) { }
-            try { if (multicastLock?.isHeld == true) multicastLock.release() } catch (_: Throwable) { }
+            releaseMulticastLock(multicastLock)
         }
         val host = hostRef.get()?.hostAddress ?: return null
         val port = portRef.get()
@@ -259,6 +328,7 @@ class AdbBridge private constructor(context: Context) {
         put("connected", isConnected)
         put("wirelessDebuggingOn", wirelessDebuggingOn())
         put("pairedBefore", hasPairedBefore())
+        put("savedAddress", savedConnectAddress()?.let { "${it.first}:${it.second}" } ?: JSONObject.NULL)
         put("lastError", lastError ?: JSONObject.NULL)
     }
 
@@ -321,6 +391,8 @@ class AdbBridge private constructor(context: Context) {
     companion object {
         private const val PREFS = "matchroom_native"
         private const val KEY_PAIRED = "adb_paired"
+        private const val KEY_CONN_HOST = "adb_conn_host"
+        private const val KEY_CONN_PORT = "adb_conn_port"
         private const val MAX_CAPTURE_BYTES = 32 * 1024 * 1024
 
         @Volatile private var instance: AdbBridge? = null

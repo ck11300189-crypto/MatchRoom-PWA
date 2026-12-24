@@ -1,1 +1,1 @@
-{"version": "1.4.3", "changelog": "修好更新下載連結：在 App 裡點下載會直接跳手機預設瀏覽器下載，不再卡在內建預覽頁按不動。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.3/MatchRoom-v1.4.3.apk"}
+{"version": "1.4.4", "changelog": "修好自動偵測重開 App 後失效（自動重連已配對無線偵錯／檢查 Shizuku，連不上明確顯示原因），並降低偵測發熱：拉長截圖間隔、比賽移動畫面不跑 OCR、辨識降解析度、填完即停。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.4.4/MatchRoom-v1.4.4.apk"}
