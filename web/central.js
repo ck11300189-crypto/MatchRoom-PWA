@@ -334,12 +334,15 @@ async function loadDeviceStats(){
     const s=await rpc("admin_device_stats",{});
     const dist=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])
       .map(([k,v])=>`${escHtml(k||"未知")}：${v}`).join("、")||"—";
+    const rows=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])
+      .map(([k,v])=>`<div class="scoreline"><span>${escHtml(k||"未知")}</span><b>${v} 台</b></div>`).join("")
+      ||'<small class="muted">—</small>';
     el.innerHTML=
       `<div class="scoreline"><span>總裝置數</span><b>${s.total??0} 台</b></div>
        <div class="scoreline"><span>今日活躍</span><b>${s.today??0} 台</b></div>
        <div class="scoreline"><span>近 7 天活躍</span><b>${s.last_7d??0} 台</b></div>
        <div class="scoreline"><span>平台分布</span><b>${dist(s.by_platform)}</b></div>
-       <div class="scoreline"><span>版本分布</span><b>${dist(s.by_version)}</b></div>
+       <details class="dist-fold"><summary>版本分布（${Object.keys(s.by_version||{}).length} 個版本）</summary>${rows(s.by_version)}</details>
        <small class="muted">匿名隨機裝置 ID 統計，網頁版與 App 各算一台。</small>`;
   }catch(e){el.innerHTML='<small class="muted">裝置統計尚未啟用（需先執行 migration_1.4.5.sql）。</small>'}
 }
