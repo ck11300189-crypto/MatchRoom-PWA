@@ -82,7 +82,7 @@
 <section id="settings" class="screen settings-cards">
 <div class="pagehead"><button class="back" id="settingsBack">←</button><h2>設定</h2></div>
 <div class="panel"><h3>語言</h3><label>介面語言</label><select id="langSelect"><option value="auto">跟隨系統</option><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="zh-Hans">简体中文</option><option value="vi">Tiếng Việt</option></select></div>
-<div class="panel"><h3>通知</h3><label class="checkrow"><input type="checkbox" id="notifyToggle" checked> 系統通知（輪到選圖／開打播報）</label><label class="checkrow"><input type="checkbox" id="ttsToggle" checked> 語音播報（TTS）</label><label class="checkrow"><input type="checkbox" id="queenVoiceToggle"> 冰之女皇語音（沉穩女聲、整句播報）</label><button class="secondary" id="queenVoiceTest">試聽女皇語音</button><button class="secondary" id="notifyPermBtn">允許通知權限</button><p class="muted" id="notifyHint"></p></div>
+<div class="panel"><h3>通知</h3><label class="checkrow"><input type="checkbox" id="notifyToggle" checked> 系統通知（輪到選圖／開打播報）</label><label class="checkrow"><input type="checkbox" id="ttsToggle" checked> 語音播報（TTS）</label><label class="checkrow"><input type="checkbox" id="queenVoiceToggle"> 冰之女皇語音（預生成整句音檔、清冷沉穩）</label><button class="secondary" id="queenVoiceTest">試聽女皇語音</button><button class="secondary" id="notifyPermBtn">允許通知權限</button><p class="muted" id="notifyHint"></p></div>
 <div class="panel"><h3>浮窗（Android）</h3>
 <label class="checkrow"><input type="checkbox" id="overlayToggle"> 開啟浮窗（預設關閉）</label>
 <p class="muted">在 App 裡可直接拖曳浮窗、雙指拉大小；切到遊戲後自動穿透，不會誤觸。</p>
@@ -122,7 +122,7 @@
 <div class="panel"><h3>外觀</h3><label>主題</label><div class="theme-row"><button type="button" class="theme-card" data-theme-pick="original"><span class="theme-swatch sw-original"></span><b>原主題</b><small>淺色液態玻璃</small></button><button type="button" class="theme-card" data-theme-pick="tsaritsa"><span class="theme-swatch sw-tsaritsa">❄</span><b>冰之女皇</b><small>至冬霜雪 · Beta</small></button></div><label class="checkrow"><input type="checkbox" id="glassToggle" checked> 液態玻璃效果（毛玻璃面板與動畫；關閉後為實色面板）</label></div>
 <div class="panel"><h3>意見反饋</h3><p class="muted">遇到 Bug 或有功能想法都可以告訴我們，會自動附上 App 版本與平台方便排查。</p><label>類型</label><select id="feedbackType"><option value="bug">Bug 回報</option><option value="feature">功能建議</option><option value="other">其他</option></select><label>內容</label><textarea id="feedbackContent" rows="4" maxlength="2000" placeholder="描述你遇到的問題或想要的功能…"></textarea><label>暱稱／聯絡方式（選填）</label><input id="feedbackNickname" maxlength="50" placeholder="方便回覆時聯絡你，可不填"><button class="primary" id="feedbackSubmit">送出反饋</button></div>
 <div class="panel"><h3>App 更新</h3><p class="muted" id="updateStatus">檢查中…</p></div>
-<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.6.1-beta · 雲端多人競技賽事管理工具</p></div>
+<div class="panel"><h3>關於 MatchRoom</h3><p class="muted">MatchRoom 1.6.2-beta · 雲端多人競技賽事管理工具</p></div>
 </section>
 <section id="admin" class="screen">
 <div class="pagehead"><button class="back" id="adminBack">←</button><h2>中央管理員控制台</h2></div>
@@ -177,6 +177,7 @@
 <script src="auth.js"></script>
 <script src="app.js"></script>
 <script src="central.js"></script>
+<script src="queen-voice.js"></script>
 <script src="features.js"></script>
 <script src="templates.js"></script>
 <!-- PWA Service Worker 註冊（子任務 C 新增）：僅在 http(s) 下註冊，

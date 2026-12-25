@@ -19,9 +19,33 @@ const autoSubmitOn=()=>pref('mr_autosubmit','on')==='on';
 const detectMethod=()=>pref('mr_detect_method','adb'); // adb | shizuku
 
 /* ---------- notifications ---------- */
+function speakQueenMapName(name){
+  const r=bridgeCall(['speak'],name,'queen');
+  if(r!==undefined) return;
+  try{const u=new SpeechSynthesisUtterance(name);u.pitch=0.82;u.rate=0.92;u.lang='zh-TW';speechSynthesis.speak(u);}catch(e){}
+}
+let queenAudio=null;
+function playQueenClip(key,after){
+  try{
+    const src=window.MRQueenVoice&&MRQueenVoice[key]; if(!src) return false;
+    if(queenAudio){queenAudio.pause();}
+    queenAudio=new Audio(src);
+    if(after) queenAudio.onended=after;
+    queenAudio.play().catch(()=>{if(after)after();});
+    return true;
+  }catch(e){return false;}
+}
 function speak(text,forceQueen){
   if(!ttsOn()&&!forceQueen) return;
   const queen=forceQueen||queenVoiceOn();
+  if(queen){
+    // 預生成整句音檔優先：試聽／選圖／開打整句播放，不逐字跑 TTS
+    if(/以冰雪之名/.test(text)&&playQueenClip('test')) return;
+    if(/輪到你選圖/.test(text)&&playQueenClip('pick')) return;
+    if(/對決開始/.test(text)&&playQueenClip('start')) return;
+    const m=text.match(/下一張圖[:：]\s*(.+)/);
+    if(m&&playQueenClip('nextmap',()=>speakQueenMapName(m[1]))) return;
+  }
   const r=bridgeCall(['speak'],text,queen?'queen':'normal');
   if(r!==undefined) return;
   try{
@@ -945,7 +969,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.6.1-beta';
+const APP_VERSION='1.6.2-beta';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){
