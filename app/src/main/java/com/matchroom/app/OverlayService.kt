@@ -137,7 +137,7 @@ class OverlayService : Service() {
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         val text = OutlineTextView(this).apply {
-            typeface = Typeface.MONOSPACE
+            typeface = GTypeface.MONOSPACE
             includeFontPadding = false
             setPadding(dp(7), dp(5), dp(7), dp(5))
             minWidth = dp(130)
