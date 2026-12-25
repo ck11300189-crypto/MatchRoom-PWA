@@ -5,6 +5,7 @@ import android.content.*
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
 import android.os.*
+import android.content.pm.ServiceInfo
 import android.view.*
 import android.widget.TextView
 import kotlin.math.max
@@ -57,8 +58,8 @@ class OverlayService : Service() {
             val p = paint
             val orig = p.color
             p.style = Paint.Style.STROKE
-            p.strokeWidth = max(0.6f, textSize / 16f)
-            p.color = Color.argb(110, 0, 0, 0)
+            p.strokeWidth = max(1.2f, textSize / 9f)
+            p.color = Color.argb(215, 0, 0, 0)
             super.onDraw(canvas)
             p.style = Paint.Style.FILL
             p.color = fillColor
@@ -68,9 +69,29 @@ class OverlayService : Service() {
     }
 
     override fun onBind(intent: Intent?) = null
+    // 不自動重啟：服務被系統殺掉時不要自己復活，避免「開浮窗就瘋狂閃退」迴圈
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
     override fun onCreate() {
         super.onCreate()
-        try { startForeground(2001, Notification.Builder(this, "matchroom_map_updates").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MatchRoom 浮窗").setContentText("浮窗運行中").build()) } catch (_: Throwable) {}
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                val nm = getSystemService(NotificationManager::class.java)
+                if (nm.getNotificationChannel("matchroom_map_updates") == null)
+                    nm.createNotificationChannel(NotificationChannel(
+                        "matchroom_map_updates", "MatchRoom 選圖通知", NotificationManager.IMPORTANCE_HIGH))
+            }
+            val notif = Notification.Builder(this, "matchroom_map_updates")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("MatchRoom 浮窗").setContentText("浮窗運行中").build()
+            // Android 14+ 必須明確帶前景服務類型，否則 startForeground 會丟例外被系統殺掉
+            if (Build.VERSION.SDK_INT >= 34)
+                startForeground(2001, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(2001, notif)
+        } catch (e: Throwable) {
+            fpsDiag = "前景服務啟動失敗：" + (e.message ?: e.javaClass.simpleName)
+            // 已用 startForegroundService 啟動卻沒成功 startForeground 會被系統殺 App，先停服務保 App
+            stopSelf(); return
+        }
         try { initOverlay() } catch (e: Throwable) { fpsDiag = "浮窗啟動失敗：" + (e.message ?: e.javaClass.simpleName); stopSelf() }
     }
     private fun initOverlay() {
@@ -82,6 +103,10 @@ class OverlayService : Service() {
             typeface = Typeface.MONOSPACE
             includeFontPadding = false
             setPadding(dp(5), dp(3), dp(5), dp(3))
+            minWidth = dp(96)
+            // 先給初始文字：空字串時 WRAP_CONTENT 寬高為 0，看起來像浮窗沒出現
+            text = "#FPS   --\n#GPU   --%\n#TEMP  --°C\n#RAM   --%"
+            setShadowLayer(3f, 0f, 1f, Color.argb(220, 0, 0, 0))
         }
         tv = text
         params = WindowManager.LayoutParams(
@@ -92,11 +117,17 @@ class OverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.getInt("x", dp(16)); y = prefs.getInt("y", dp(80))
+            // 夾回畫面內：舊位置若被拖出畫面外，浮窗會「有開但看不到」
+            val dm = resources.displayMetrics
+            x = prefs.getInt("x", dp(16)).coerceIn(0, max(0, dm.widthPixels - dp(110)))
+            y = prefs.getInt("y", dp(80)).coerceIn(0, max(0, dm.heightPixels - dp(90)))
             scalePct = prefs.getInt("scale", scalePct)
         }
         applyStyle()
-        try { wm.addView(text, params) } catch (_: Throwable) { stopSelf(); return }
+        try { wm.addView(text, params) } catch (e: Throwable) {
+            fpsDiag = "浮窗加入畫面失敗：" + (e.message ?: e.javaClass.simpleName); stopSelf(); return
+        }
+        fpsDiag = "浮窗已開啟"
         applyTouchMode()
 
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0
@@ -167,7 +198,8 @@ class OverlayService : Service() {
         text.textSize = 9f * scale
         text.setLineSpacing(0f, linePct.coerceIn(80, 160) / 100f)
         text.fillColor = parseColor(); text.setTextColor(text.fillColor); text.invalidate()
-        val a = alphaPct.coerceIn(0, 80) * 255 / 100
+        // 背景濃度下限 22%：白字＋全透明在淺色設定頁完全看不見，會以為浮窗沒開
+        val a = max(alphaPct.coerceIn(0, 80), 22) * 255 / 100
         val density = resources.displayMetrics.density
         text.background = GradientDrawable().apply {
             cornerRadius = 6f * density

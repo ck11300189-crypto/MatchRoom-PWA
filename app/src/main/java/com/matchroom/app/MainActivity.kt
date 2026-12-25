@@ -175,18 +175,36 @@ class MainActivity : Activity() {
         fun consumePendingCallback(): String = ""
         @JavascriptInterface
         fun setOverlay(enabled: Boolean, alphaPct: Int, color: String,
-                       scalePct: Int, linePct: Int, refreshMs: Int, dragMode: Boolean) {
+                       scalePct: Int, linePct: Int, refreshMs: Int, dragMode: Boolean): String {
             OverlayService.alphaPct = alphaPct; OverlayService.colorName = color
             OverlayService.scalePct = scalePct; OverlayService.linePct = linePct
             OverlayService.refreshMs = refreshMs // dragMode 由前台/背景決定，不用設定開關
             try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {}
-            runOnUiThread {
-                if (enabled) {
-                    if (!Settings.canDrawOverlays(this@MainActivity)) {
-                        try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:" + packageName))) } catch (_: Exception) {}
-                    } else try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(Intent(this@MainActivity, OverlayService::class.java)) else startService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
-                } else try { stopService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
+            if (!enabled) {
+                try { stopService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
+                return "off"
+            }
+            // 測試版與正式版是不同 App，浮窗權限要各自允許；沒權限就開系統設定頁並回報前端提示
+            if (!Settings.canDrawOverlays(this@MainActivity)) {
+                OverlayService.fpsDiag = "尚未允許「顯示在其他應用程式上層」，請在系統設定允許後回來再開一次"
+                runOnUiThread {
+                    try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + packageName))) } catch (_: Exception) {}
+                }
+                return "need_permission"
+            }
+            return try {
+                if (Build.VERSION.SDK_INT >= 26)
+                    startForegroundService(Intent(this@MainActivity, OverlayService::class.java))
+                else startService(Intent(this@MainActivity, OverlayService::class.java))
+                "starting"
+            } catch (e: Throwable) {
+                // 前景服務啟動被擋時退回一般服務，浮窗至少要出現；錯誤寫進診斷不再靜默
+                try { startService(Intent(this@MainActivity, OverlayService::class.java)); "starting_fallback" }
+                catch (e2: Throwable) {
+                    OverlayService.fpsDiag = "浮窗啟動失敗：" + (e2.message ?: e2.javaClass.simpleName)
+                    "error:" + (e2.message ?: e2.javaClass.simpleName)
+                }
             }
         }
         @JavascriptInterface
