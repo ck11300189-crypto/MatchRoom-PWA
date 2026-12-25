@@ -217,3 +217,10 @@ details ol{padding-left:20px;line-height:1.7}
 .mr-dialog-body{font-size:15px;line-height:1.65;color:#334155;max-height:46vh;overflow:auto;word-break:break-word}
 .mr-dialog-actions{display:flex;gap:10px;margin-top:20px}
 .mr-dialog-actions button{flex:1;padding:13px 0;border-radius:14px;font-size:16px;font-weight:600}
+
+.flat-btn{width:100%;margin-top:8px;border-radius:10px;padding:10px}
+.wheel{width:200px;height:200px;border-radius:50%;margin:6px auto;position:relative;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.wheel-pointer{font-size:22px;line-height:1}
+.wheel-label{position:absolute;left:50%;top:50%;margin:-10px 0 0 -24px;width:48px;text-align:center;font-weight:700;font-size:14px;color:#222}
+.wheel-title{font-weight:700;margin-top:6px}
+.wheel-result{font-weight:700;margin:8px 0}
