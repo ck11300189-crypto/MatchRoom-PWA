@@ -224,3 +224,5 @@ details ol{padding-left:20px;line-height:1.7}
 .wheel-label{position:absolute;left:50%;top:50%;margin:-10px 0 0 -24px;width:48px;text-align:center;font-weight:700;font-size:14px;color:#222}
 .wheel-title{font-weight:700;margin-top:6px}
 .wheel-result{font-weight:700;margin:8px 0}
+
+.settings-fold summary{font-weight:700;cursor:pointer;padding:4px 0}
