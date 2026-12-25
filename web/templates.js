@@ -117,7 +117,7 @@ function syncOverlayLabels(){
     ["overlayRefreshVal","overlayRefresh","ms"],["overlayAlphaVal","overlayAlpha","%"]];
   for(const [a,b,u] of m){const el=$(a),src=$(b);if(el&&src)el.textContent=src.value+u}
 }
-function applyOverlaySettings(){
+function applyOverlaySettings(announce){
   syncOverlayLabels();
   const on=!!$("overlayToggle")?.checked, drag=!!$("overlayDrag")?.checked;
   const alpha=parseInt($("overlayAlpha")?.value||"0",10);
@@ -131,8 +131,17 @@ function applyOverlaySettings(){
   localStorage.setItem("mr_overlay_line",String(line));
   localStorage.setItem("mr_overlay_refresh",String(refresh));
   localStorage.setItem("mr_overlay_color2",color);
-  if(window.AndroidAuth&&AndroidAuth.setOverlay)
-    AndroidAuth.setOverlay(on,alpha,color,scale,line,refresh,drag);
+  if(window.AndroidAuth&&AndroidAuth.setOverlay){
+    let st="";try{st=AndroidAuth.setOverlay(on,alpha,color,scale,line,refresh,drag)||""}catch(e){st="error:"+e.message}
+    if(announce&&on){
+      if(st==="need_permission")toast("請先允許「顯示在其他應用程式上層」，允許後回來再開一次浮窗");
+      else if(String(st).startsWith("error"))toast("浮窗啟動失敗："+String(st).slice(6));
+      else toast("浮窗開啟中（畫面左上角）");
+      setTimeout(()=>{const el=$("overlayDiag");
+        if(el&&window.AndroidAuth&&AndroidAuth.getOverlayDiag){
+          try{el.textContent="浮窗診斷："+AndroidAuth.getOverlayDiag()}catch(e){}}},700);
+    }
+  }
   else if(on)toast("浮窗是 Android 版功能");
 }
 function pushOverlayItems(){
@@ -210,7 +219,7 @@ function init(){ foldSettings();
       pushOverlayItems();
     }
     if(["overlayToggle","overlayDrag","overlayAlpha","overlayColor","overlayScale","overlayLine","overlayRefresh"].includes(e.target.id)){
-      applyOverlaySettings();
+      applyOverlaySettings(e.target.id==="overlayToggle");
     }
   });
   const q=new URLSearchParams(location.search).get("room");

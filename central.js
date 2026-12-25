@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.5.11";
+const APP_VERSION="1.5.12";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -343,6 +343,7 @@ async function loadDeviceStats(){
   const el=$("adminDeviceStats");if(!el)return;
   try{
     const s=await rpc("admin_device_stats",{});
+    if(s&&s.by_version)for(const k of Object.keys(s.by_version))if(/-test/.test(k))delete s.by_version[k];
     const dist=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])
       .map(([k,v])=>`${escHtml(k||"未知")}：${v}`).join("、")||"—";
     const rows=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])

@@ -1,1 +1,1 @@
-{"version": "1.5.11", "changelog": "裝置統計去重：Android 重裝不重複計、測試版不計入統計。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.11/MatchRoom-v1.5.11.apk"}
+{"version": "1.5.12", "changelog": "修浮窗開啟沒反應：前景服務類型、浮窗可見性與位置夾限，開啟會提示狀態；裝置統計排除測試版。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.12/MatchRoom-v1.5.12.apk"}
