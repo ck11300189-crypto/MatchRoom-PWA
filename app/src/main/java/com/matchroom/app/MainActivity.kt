@@ -7,6 +7,8 @@ import android.app.NotificationManager
 import android.app.Notification
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.net.Uri
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.PermissionRequest
@@ -150,6 +152,23 @@ class MainActivity : Activity() {
         fun openUrl(url: String) = openExternal(url)
         @JavascriptInterface
         fun consumePendingCallback(): String = ""
+        @JavascriptInterface
+        @JavascriptInterface
+        fun setOverlay(enabled: Boolean, alphaPct: Int) {
+            OverlayService.alphaPct = alphaPct
+            runOnUiThread {
+                if (enabled) {
+                    if (!Settings.canDrawOverlays(this@MainActivity)) {
+                        try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + packageName))) } catch (_: Exception) {}
+                    } else startService(Intent(this@MainActivity, OverlayService::class.java))
+                } else stopService(Intent(this@MainActivity, OverlayService::class.java))
+            }
+        }
+        @JavascriptInterface
+        fun updateOverlay(score: String, speaking: String) {
+            OverlayService.scoreLine = score; OverlayService.speakingLine = speaking
+        }
         @JavascriptInterface
         fun shareText(text: String) {
             runOnUiThread {
