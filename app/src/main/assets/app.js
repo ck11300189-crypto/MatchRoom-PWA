@@ -508,6 +508,16 @@ $("timeTrialToggle")?.addEventListener("change",async e=>{
   if(roomState?.status==="active"){e.target.checked=!!timeTrialEnabled;return toast("比賽開始後不能修改計時挑戰賽")}
   timeTrialEnabled=e.target.checked;await pushState();toast(timeTrialEnabled?"已開啟計時挑戰賽":"已關閉計時挑戰賽");
 });
+/* 主題切換：原主題（預設保留）／冰之女皇，localStorage 記憶 */
+(function(){
+  const apply=t=>{document.body.classList.toggle("theme-tsaritsa",t==="tsaritsa");
+    document.querySelectorAll("[data-theme-pick]").forEach(b=>b.classList.toggle("active",b.dataset.themePick===t));};
+  apply(localStorage.getItem("mr_theme")==="tsaritsa"?"tsaritsa":"original");
+  document.querySelectorAll("[data-theme-pick]").forEach(b=>b.addEventListener("click",()=>{
+    const t=b.dataset.themePick;localStorage.setItem("mr_theme",t);apply(t);
+    toast(t==="tsaritsa"?"已切換：冰之女皇 ❄":"已切換：原主題");
+  }));
+})();
 /* 液態玻璃開關：localStorage 記憶，預設開啟 */
 (function(){
   const apply=on=>{document.body.classList.toggle("no-glass",!on);const t=$("glassToggle");if(t)t.checked=on;};

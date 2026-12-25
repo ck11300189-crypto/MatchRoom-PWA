@@ -255,3 +255,93 @@ header{height:auto;min-height:68px;padding-top:env(safe-area-inset-top,0px)}
 #settings input[type=range]{padding:6px 0}
 .screen.active #settings .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.92)}
 #settings .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.92)}
+
+/* 主題選擇卡（原主題／冰之女皇） */
+.theme-row{display:flex;gap:10px;margin:4px 0 10px}
+.theme-card{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:18px;background:rgba(255,255,255,.55);border:2px solid rgba(160,175,205,.4);color:var(--text);text-align:left}
+.theme-card small{color:var(--muted);font-weight:500}
+.theme-card.active{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,122,255,.18)}
+.theme-swatch{width:100%;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:#eaf7ff;text-shadow:0 1px 6px rgba(80,180,255,.9)}
+.sw-original{background:linear-gradient(140deg,#a8d4ff,#f3c6e8 55%,#c9bcff)}
+.sw-tsaritsa{background:radial-gradient(120px 60px at 20% 0%,rgba(140,220,255,.65),transparent 70%),linear-gradient(150deg,#123a63,#0a1f3d 60%,#061426)}
+
+/* ===== 冰之女皇主題（至冬霜雪）Beta：body.theme-tsaritsa ===== */
+body.theme-tsaritsa{
+ --text:#eaf4ff;--muted:#9db8d6;--blue:#6fd3ff;--cyan:#9be9ff;
+ --glass:rgba(16,42,76,.55);--glass-strong:rgba(20,52,92,.68);
+ --glass-line:rgba(150,215,255,.35);--glass-hi:rgba(220,245,255,.5);
+ --shadow:0 14px 36px rgba(2,10,28,.5),0 2px 10px rgba(2,10,28,.4);
+ background:
+ radial-gradient(2px 2px at 12% 18%,rgba(255,255,255,.9),transparent 60%),
+ radial-gradient(2px 2px at 78% 8%,rgba(255,255,255,.75),transparent 60%),
+ radial-gradient(1.5px 1.5px at 34% 42%,rgba(210,240,255,.8),transparent 60%),
+ radial-gradient(2px 2px at 62% 64%,rgba(255,255,255,.65),transparent 60%),
+ radial-gradient(1.5px 1.5px at 90% 38%,rgba(210,240,255,.7),transparent 60%),
+ radial-gradient(1.5px 1.5px at 22% 82%,rgba(255,255,255,.6),transparent 60%),
+ radial-gradient(700px 460px at 8% -10%,rgba(80,180,255,.38),transparent 62%),
+ radial-gradient(620px 460px at 100% 6%,rgba(120,140,255,.30),transparent 62%),
+ radial-gradient(760px 560px at 50% 116%,rgba(40,200,230,.24),transparent 65%),
+ linear-gradient(168deg,#0d2c52,#081c38 55%,#050f22);
+ background-attachment:fixed;color:var(--text)}
+body.theme-tsaritsa header{background:rgba(8,26,52,.62);border-bottom:1px solid rgba(150,215,255,.28);box-shadow:0 1px 0 rgba(120,200,255,.12)}
+body.theme-tsaritsa .mark{background:linear-gradient(145deg,#bfeaff,#3fa9e0 55%,#14507e);color:#06263f;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 6px 18px rgba(80,190,255,.45);font-size:0}
+body.theme-tsaritsa .mark::after{content:"❄";font-size:20px}
+body.theme-tsaritsa .brand small{color:var(--muted)}
+body.theme-tsaritsa .eyebrow{color:#8fdcff}
+body.theme-tsaritsa .hero h1 em{background:linear-gradient(100deg,#aee9ff,#5fc4ff,#c9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .notice,body.theme-tsaritsa .team{
+ background:linear-gradient(150deg,rgba(120,200,255,.16),rgba(20,52,92,.42) 48%,rgba(90,170,240,.14)),var(--glass);
+ border:1px solid var(--glass-line)}
+body.theme-tsaritsa #settings .panel{background:rgba(13,38,70,.88)}
+body.theme-tsaritsa label{color:#c7def5}
+body.theme-tsaritsa input,body.theme-tsaritsa select,body.theme-tsaritsa textarea{background:rgba(8,28,56,.62);border-color:rgba(140,205,255,.35);color:var(--text)}
+body.theme-tsaritsa input::placeholder,body.theme-tsaritsa textarea::placeholder{color:#6f8fb5}
+body.theme-tsaritsa input:focus,body.theme-tsaritsa select:focus,body.theme-tsaritsa textarea:focus{border-color:rgba(140,225,255,.8);background:rgba(10,36,70,.85);box-shadow:0 0 0 4px rgba(110,210,255,.2)}
+body.theme-tsaritsa input[type=checkbox]{accent-color:#38bdf8}
+body.theme-tsaritsa .primary{background:linear-gradient(160deg,#7fdcff,#1d9be0 55%,#0d6fb4);color:#04263f;border-color:rgba(220,248,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 10px 26px rgba(50,170,240,.4)}
+body.theme-tsaritsa .secondary,body.theme-tsaritsa .teamadd,body.theme-tsaritsa .chat-tabs button,body.theme-tsaritsa .car-tabs button{background:rgba(18,50,90,.6);border-color:var(--glass-line);color:#aee6ff}
+body.theme-tsaritsa .chat-tabs button.active{background:linear-gradient(160deg,#7fdcff,#1d9be0);color:#04263f}
+body.theme-tsaritsa .car-tabs button.active{background:linear-gradient(160deg,#e8f7ff,#8fd8ff);color:#06304f}
+body.theme-tsaritsa .notice,body.theme-tsaritsa .chatmsg{color:#dcefff}
+body.theme-tsaritsa .pill{background:rgba(110,210,255,.16);border-color:rgba(140,225,255,.4);color:#bfeaff}
+body.theme-tsaritsa .teamA h3{color:#7fdcff}body.theme-tsaritsa .teamB h3{color:#ffb3c8}
+body.theme-tsaritsa .player,body.theme-tsaritsa .scoreline,body.theme-tsaritsa .admin-row{border-bottom-color:rgba(140,205,255,.18)}
+body.theme-tsaritsa .chatmessages{background:rgba(8,28,56,.55);border-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa .captainBtn{background:rgba(110,210,255,.16);color:#bfeaff;border-color:rgba(140,225,255,.4)}
+body.theme-tsaritsa .map-action,body.theme-tsaritsa .map-tier-title,body.theme-tsaritsa .tt-map{color:#8fdcff}
+body.theme-tsaritsa .draftstep,body.theme-tsaritsa .map-library-item{background:rgba(14,44,80,.55);border-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa .draftstep b{color:#eaf4ff}
+body.theme-tsaritsa .draftstep.current{background:rgba(70,180,255,.2);border-color:rgba(140,225,255,.65)}
+body.theme-tsaritsa .draftstep.current b{color:#bfeaff}
+body.theme-tsaritsa .captain-prompt{background:rgba(14,44,80,.55);border-color:rgba(140,205,255,.3);color:#c7def5}
+body.theme-tsaritsa .captain-prompt.active{background:rgba(70,180,255,.18);color:#d9f3ff}
+body.theme-tsaritsa .google-login{background:rgba(230,246,255,.94);color:#0b2a47;border-color:rgba(160,220,255,.5)}
+body.theme-tsaritsa .car-item{background:rgba(16,48,88,.6);border-color:rgba(140,205,255,.32);color:var(--text)}
+body.theme-tsaritsa .car-item.selected{outline-color:#7fdcff;background:rgba(90,200,255,.2)}
+body.theme-tsaritsa .map-card.selected{border-color:#7fdcff;box-shadow:0 0 0 3px rgba(127,220,255,.35)}
+body.theme-tsaritsa .map-cover{background:linear-gradient(135deg,#16406e,#0a2547);border-color:rgba(160,220,255,.45)}
+body.theme-tsaritsa #timeTrialPanel{background:linear-gradient(140deg,rgba(90,200,250,.28),rgba(40,110,200,.22)),var(--glass);border-color:rgba(160,220,255,.45)}
+body.theme-tsaritsa .tpl-card{background:rgba(16,48,88,.6);border-color:var(--glass-line);color:var(--text)}
+body.theme-tsaritsa .bottom-nav{background:rgba(8,28,56,.72);border-color:var(--glass-line)}
+body.theme-tsaritsa .bottom-nav button.active{color:#aee9ff;background:rgba(110,210,255,.18)}
+body.theme-tsaritsa .theme-card{background:rgba(14,44,80,.6);border-color:rgba(140,205,255,.35);color:var(--text)}
+body.theme-tsaritsa .theme-card.active{border-color:#7fdcff;box-shadow:0 0 0 3px rgba(127,220,255,.3)}
+body.theme-tsaritsa .mr-dialog-card{background:rgba(13,40,74,.92);border-color:rgba(160,220,255,.45);color:#eaf4ff}
+body.theme-tsaritsa .mr-dialog-body{color:#b9d4ee}
+body.theme-tsaritsa .mr-dialog-badge{background:linear-gradient(135deg,#7fdcff,#1d7fc4);color:#04263f}
+body.theme-tsaritsa .modal-card{background:#0d2c52;color:var(--text)}
+body.theme-tsaritsa .toast{background:rgba(220,245,255,.94);color:#06304f}
+body.theme-tsaritsa .chat-tag{background:rgba(110,210,255,.2);color:#bfeaff}
+body.theme-tsaritsa .chat-tag.team{background:rgba(255,214,120,.22);color:#ffe1a1}
+body.theme-tsaritsa details{border-top-color:rgba(140,205,255,.25)}
+body.theme-tsaritsa .split span{background:rgba(140,205,255,.3)}
+/* 冰之女皇＋關閉液態玻璃：實色深藍面板 */
+body.theme-tsaritsa.no-glass{background:#081c38}
+body.theme-tsaritsa.no-glass header{background:#0a2547;border-bottom-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa.no-glass .panel,body.theme-tsaritsa.no-glass .scoreboard,body.theme-tsaritsa.no-glass .notice,body.theme-tsaritsa.no-glass .team,body.theme-tsaritsa.no-glass #settings .panel{background:#0e3058;border-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa.no-glass input,body.theme-tsaritsa.no-glass select,body.theme-tsaritsa.no-glass textarea{background:#0a2547;border-color:rgba(140,205,255,.35);color:var(--text)}
+body.theme-tsaritsa.no-glass .secondary,body.theme-tsaritsa.no-glass .teamadd,body.theme-tsaritsa.no-glass .chat-tabs button,body.theme-tsaritsa.no-glass .car-tabs button{background:#123a63;color:#aee6ff}
+body.theme-tsaritsa.no-glass .chat-tabs button.active{background:#1d9be0;color:#04263f}
+body.theme-tsaritsa.no-glass .car-tabs button.active{background:#8fd8ff;color:#06304f}
+body.theme-tsaritsa.no-glass .car-item,body.theme-tsaritsa.no-glass .draftstep,body.theme-tsaritsa.no-glass .map-library-item,body.theme-tsaritsa.no-glass .captain-prompt,body.theme-tsaritsa.no-glass .chatmessages{background:#0a2547}
+body.theme-tsaritsa.no-glass .toast{background:#eaf7ff;color:#06304f}
