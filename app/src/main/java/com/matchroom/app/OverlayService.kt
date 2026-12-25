@@ -27,7 +27,7 @@ class OverlayService : Service() {
         @Volatile var scalePct: Int = 100
         @Volatile var linePct: Int = 100
         @Volatile var refreshMs: Int = 1000
-        @Volatile var dragMode: Boolean = false
+        @Volatile var dragMode: Boolean = true // App 前台可拖曳/雙指縮放，背景穿透（MainActivity 切換）
         @Volatile var showScore = true
         @Volatile var showFps = true
         @Volatile var showTemp = true
@@ -57,8 +57,8 @@ class OverlayService : Service() {
             val p = paint
             val orig = p.color
             p.style = Paint.Style.STROKE
-            p.strokeWidth = max(1f, textSize / 9f)
-            p.color = Color.argb(170, 0, 0, 0)
+            p.strokeWidth = max(0.6f, textSize / 16f)
+            p.color = Color.argb(110, 0, 0, 0)
             super.onDraw(canvas)
             p.style = Paint.Style.FILL
             p.color = fillColor
@@ -89,24 +89,37 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
             x = prefs.getInt("x", dp(16)); y = prefs.getInt("y", dp(80))
+            scalePct = prefs.getInt("scale", scalePct)
         }
         applyStyle(); applyTouchMode()
         try { wm.addView(text, params) } catch (_: Exception) { stopSelf(); return }
 
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0
+        var pinchDist = 0f; var pinchScale = 100
+        fun dist(e: MotionEvent): Float {
+            if (e.pointerCount < 2) return 0f
+            val dx = e.getX(0) - e.getX(1); val dy = e.getY(0) - e.getY(1)
+            return kotlin.math.sqrt(dx * dx + dy * dy)
+        }
         text.setOnTouchListener { _, e ->
             if (!dragMode) return@setOnTouchListener false
             val p = params ?: return@setOnTouchListener false
-            when (e.action) {
+            when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; startX = p.x; startY = p.y; true }
+                MotionEvent.ACTION_POINTER_DOWN -> { pinchDist = dist(e); pinchScale = scalePct; true }
                 MotionEvent.ACTION_MOVE -> {
-                    p.x = startX + (e.rawX - downX).toInt()
-                    p.y = startY + (e.rawY - downY).toInt()
-                    try { wm.updateViewLayout(text, p) } catch (_: Exception) {}
+                    if (e.pointerCount >= 2 && pinchDist > 0f) {
+                        scalePct = (pinchScale * dist(e) / pinchDist).toInt().coerceIn(50, 250)
+                        applyStyle()
+                    } else if (e.pointerCount == 1) {
+                        p.x = startX + (e.rawX - downX).toInt()
+                        p.y = startY + (e.rawY - downY).toInt()
+                        try { wm.updateViewLayout(text, p) } catch (_: Exception) {}
+                    }
                     true
                 }
-                MotionEvent.ACTION_UP -> {
-                    prefs.edit().putInt("x", p.x).putInt("y", p.y).apply(); true
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+                    prefs.edit().putInt("x", p.x).putInt("y", p.y).putInt("scale", scalePct).apply(); true
                 }
                 else -> false
             }
@@ -146,15 +159,14 @@ class OverlayService : Service() {
     private fun applyStyle() {
         val text = tv ?: return
         val scale = scalePct.coerceIn(50, 200) / 100f
-        text.textSize = 11f * scale
+        text.textSize = 9f * scale
         text.setLineSpacing(0f, linePct.coerceIn(80, 160) / 100f)
-        text.fillColor = parseColor()
+        text.fillColor = parseColor(); text.setTextColor(text.fillColor); text.invalidate()
         val a = alphaPct.coerceIn(0, 80) * 255 / 100
         val density = resources.displayMetrics.density
         text.background = GradientDrawable().apply {
             cornerRadius = 6f * density
-            setColor(Color.argb(if (dragMode) max(a, 60) else a, 10, 14, 24))
-            if (dragMode) setStroke(max(1, density.toInt()), Color.argb(200, 120, 200, 255))
+            setColor(Color.argb(a, 10, 14, 24))
         }
     }
 
@@ -338,7 +350,6 @@ class OverlayService : Service() {
         if (showRam) lines.add(row("#RAM", ram))
         if (showWatts) lines.add(row("#PWR", watts))
         if (showSpeaking && speakingLine.isNotEmpty()) lines.add(row("#MIC", speakingLine))
-        if (dragMode) lines.add("拖曳中，調完回設定關閉")
         val newText = lines.joinToString("\n")
         if (text.text.toString() != newText) text.text = newText
     }
