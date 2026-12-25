@@ -408,3 +408,16 @@ body.theme-tsaritsa.no-glass .panel,body.theme-tsaritsa.no-glass .scoreboard,bod
 body.theme-tsaritsa.no-glass input,body.theme-tsaritsa.no-glass select,body.theme-tsaritsa.no-glass textarea{background:#fff;color:var(--text)}
 body.theme-tsaritsa.no-glass .car-item,body.theme-tsaritsa.no-glass .draftstep,body.theme-tsaritsa.no-glass .map-library-item,body.theme-tsaritsa.no-glass .captain-prompt,body.theme-tsaritsa.no-glass .chatmessages{background:#fff}
 .sw-tsaritsa{background:radial-gradient(120px 60px at 20% 0%,rgba(90,175,235,.7),transparent 70%),linear-gradient(150deg,#dff3ff,#a8dcf8 60%,#7cc3ee)}
+
+/* ===== 冰之女皇 v3：冰晶圖案背景（雪花冰晶紋＋切面稜光，淺色保留） ===== */
+body.theme-tsaritsa{
+ background-image:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%237cc4ee' stroke-opacity='.34' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='translate(45 45)'%3E%3Cpath d='M0-26V26M-22-13L22 13M22-13L-22 13M0-26l-7 8M0-26l7 8M0 26l-7-8M0 26l7-8M-22-13l10 1M-22-13l3 9M22 13l-10-1M22 13l-3-9M22-13l-10 1M22-13l-3 9M-22 13l10-1M-22 13l3-9'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3Cg transform='translate(135 135) scale(.62)' stroke-opacity='.26'%3E%3Cpath d='M0-26V26M-22-13L22 13M22-13L-22 13M0-26l-7 8M0-26l7 8M0 26l-7-8M0 26l7-8'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3Cpath d='M150 18l10 22-14 4zM18 150l22-8 2 15z' fill='%23a8dcf7' fill-opacity='.20' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+ radial-gradient(760px 480px at 8% -10%,rgba(160,225,255,.55),transparent 62%),
+ radial-gradient(640px 460px at 100% 4%,rgba(200,190,255,.35),transparent 62%),
+ radial-gradient(780px 560px at 50% 116%,rgba(170,240,255,.45),transparent 65%),
+ linear-gradient(168deg,#f4fbff,#dff1fd 48%,#c9e6fa);
+ background-size:180px 180px,auto,auto,auto,auto;
+ background-attachment:fixed,fixed,fixed,fixed,fixed}
+body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .notice,body.theme-tsaritsa .team{
+ box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(170,220,250,.35)}
