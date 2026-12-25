@@ -1,1 +1,1 @@
-{"version": "1.5.0", "changelog": "新增賽制模板（轉盤滴血賽，含轉盤抽名次動畫、參數可自訂另存）、個人主頁戰績、房間分享連結。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.0/MatchRoom-v1.5.0.apk"}
+{"version": "1.5.1", "changelog": "浮窗修正：開關移到設定、文字穿透觸控可點到後面、小把手拖移/縮放、文字描邊可選顏色、不切字，幀數需連 ADB 才顯示真實值。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.1/MatchRoom-v1.5.1.apk"}

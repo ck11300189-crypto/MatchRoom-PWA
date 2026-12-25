@@ -152,8 +152,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun consumePendingCallback(): String = ""
         @JavascriptInterface
-        fun setOverlay(enabled: Boolean, alphaPct: Int) {
-            OverlayService.alphaPct = alphaPct
+        fun setOverlay(enabled: Boolean, alphaPct: Int, color: String) {
+            OverlayService.alphaPct = alphaPct; OverlayService.colorName = color
             runOnUiThread {
                 if (enabled) {
                     if (!Settings.canDrawOverlays(this@MainActivity)) {

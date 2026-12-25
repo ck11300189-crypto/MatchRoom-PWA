@@ -49,15 +49,9 @@ function renderProfile(){
     carRows=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5)
       .map(([id,n])=>`<div class="scoreline"><span>車輛 ${esc(id).slice(0,8)}</span><b>選過 ${n} 次</b></div>`).join("");}catch(e){}
   const fixedName=localStorage.getItem("mr_fixed_name")||"";
-  const ovOn=localStorage.getItem("mr_overlay_on")==="1";
-  const ovAlpha=parseInt(localStorage.getItem("mr_overlay_alpha")||"15",10);
   el.innerHTML=`<h3>固定名字</h3>
     <div class="joinrow"><input id="fixedNameInput" maxlength="16" placeholder="之後開房/加入都用這個名字" value="${esc(fixedName)}">
     <button class="secondary" id="saveFixedName">儲存</button></div>
-    <h3>浮窗（Android）</h3>
-    <label class="checkrow"><input type="checkbox" id="overlayToggle" ${ovOn?"checked":""}> 開啟浮窗（比分／幀數／溫度／RAM／瓦數／講話者，小條狀可拖、可拉角縮放）</label>
-    <label>浮窗背景透明度（越小越透明）</label>
-    <input type="range" id="overlayAlpha" min="0" max="80" value="${ovAlpha}" style="width:100%">
     <div class="scoreline"><span>總場次</span><b>${matches}</b></div>
     <div class="scoreline"><span>勝場</span><b>${wins}</b></div>
     <div class="scoreline"><span>勝率</span><b>${matches?Math.round(wins/matches*100):0}%</b></div>
@@ -144,6 +138,9 @@ function foldSettings(){
   });
 }
 function init(){ foldSettings();
+  const _ov=$("overlayToggle");if(_ov)_ov.checked=localStorage.getItem("mr_overlay_on")==="1";
+  const _oa=$("overlayAlpha");if(_oa)_oa.value=localStorage.getItem("mr_overlay_alpha")||"15";
+  const _oc=$("overlayColor");if(_oc)_oc.value=localStorage.getItem("mr_overlay_color")||"white";
   const tb=$("templateBtn");if(tb)tb.onclick=()=>{renderTemplatePanel();screen("templates")};
   const pb=$("profileBtn");if(pb)pb.onclick=()=>{renderProfile();screen("profile")};
   const back1=$("templatesBack");if(back1)back1.onclick=()=>screen("home");
@@ -157,10 +154,10 @@ function init(){ foldSettings();
       localStorage.setItem("mr_fixed_name",v);const n=$("nickname");if(n&&v)n.value=v;toast("已固定名字："+v)}
   });
   document.addEventListener("change",e=>{
-    if(e.target.id==="overlayToggle"||e.target.id==="overlayAlpha"){
-      const on=$("overlayToggle")?.checked,alpha=parseInt($("overlayAlpha")?.value||"15",10);
-      localStorage.setItem("mr_overlay_on",on?"1":"0");localStorage.setItem("mr_overlay_alpha",String(alpha));
-      if(window.AndroidAuth&&AndroidAuth.setOverlay)AndroidAuth.setOverlay(!!on,alpha);
+    if(e.target.id==="overlayToggle"||e.target.id==="overlayAlpha"||e.target.id==="overlayColor"){
+      const on=$("overlayToggle")?.checked,alpha=parseInt($("overlayAlpha")?.value||"15",10),color=$("overlayColor")?.value||"white";
+      localStorage.setItem("mr_overlay_on",on?"1":"0");localStorage.setItem("mr_overlay_alpha",String(alpha));localStorage.setItem("mr_overlay_color",color);
+      if(window.AndroidAuth&&AndroidAuth.setOverlay)AndroidAuth.setOverlay(!!on,alpha,color);
       else if(on)toast("浮窗是 Android 版功能");
     }
   });
