@@ -23,6 +23,7 @@ OPTIONAL_FILES=(
   central.js
   features.js
   i18n.js
+  templates.js
 )
 
 # 先確認來源齊全，缺檔就停下來，不要同步到一半。
