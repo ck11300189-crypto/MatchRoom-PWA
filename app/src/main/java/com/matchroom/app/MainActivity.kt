@@ -58,11 +58,11 @@ class MainActivity : Activity() {
                 }
                 return false
             }
-            override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 // WebView 渲染程序崩潰（設定頁大量毛玻璃捲動曾閃退）：
                 // 不要讓整個 App 跟著死，重建 WebView 回首頁。
-                try { view?.destroy() } catch (_: Throwable) {}
-                try { recreate() } catch (_: Throwable) {}
+                try { view.destroy() } catch (_: Throwable) {}
+                try { this@MainActivity.recreate() } catch (_: Throwable) {}
                 return true
             }
             override fun onPageFinished(view: WebView?, url: String?) {
