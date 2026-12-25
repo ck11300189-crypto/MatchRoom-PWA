@@ -226,3 +226,17 @@ details ol{padding-left:20px;line-height:1.7}
 .wheel-result{font-weight:700;margin:8px 0}
 
 .settings-fold summary{font-weight:700;cursor:pointer;padding:4px 0}
+
+/* 1.6.0-test 介面改版（配色不變） */
+body{padding-bottom:96px}.home-card{border-radius:28px;padding:20px}
+.create-big{font-size:20px;padding:20px;border-radius:22px;text-align:left}
+.create-big small{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:4px}
+.tpl-row{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+.tpl-card{flex:0 0 31%;min-width:104px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid var(--glass-line);color:var(--text);text-align:left}
+.tpl-card span{font-size:22px}.tpl-card small{color:var(--muted)}
+.bottom-nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:flex;justify-content:space-around;padding:8px;border-radius:26px;background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--glass-line);box-shadow:var(--shadow)}
+.bottom-nav button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);padding:6px 14px;border-radius:18px}
+.bottom-nav button.active{color:var(--blue);background:rgba(0,122,255,.12)}
+.room-score-card{display:flex;align-items:center;justify-content:space-between;text-align:center}
+.rsc-mid strong{display:block;font-size:34px;letter-spacing:2px}.rsc-mid small{color:var(--muted)}
+.settings-cards .panel{border-radius:26px}.qr-card{text-align:center}.qr-card img{border-radius:16px;background:#fff;padding:8px}

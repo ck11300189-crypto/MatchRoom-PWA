@@ -188,6 +188,16 @@ function init(){ foldSettings();
   const back2=$("profileBack");if(back2)back2.onclick=()=>screen("home");
   const sh=$("shareRoomBtn");if(sh)sh.onclick=shareRoom;
   const sh2=$("shareRoomBtn2");if(sh2)sh2.onclick=shareRoom;
+  const nav=(id,fn)=>{const e=$(id);if(e)e.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.remove("active"));e.classList.add("active");fn()}};
+  nav("navHome",()=>screen(room?"room":"home"));
+  nav("navTemplates",()=>{renderTemplatePanel();screen("templates")});
+  nav("navProfile",()=>{renderProfile();screen("profile")});
+  nav("navSettings",()=>screen("settings"));
+  const pc=$("tplProfileCard");if(pc)pc.onclick=()=>{renderProfile();screen("profile")};
+  const sc=$("tplSettingsCard");if(sc)sc.onclick=()=>screen("settings");
+  const qr=$("qrRoomBtn");if(qr)qr.onclick=()=>{if(!room)return toast("尚未加入房間");const url="https://ck11300189-crypto.github.io/MatchRoom-PWA/?room="+room.code;$("qrImg").src="https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=8&data="+encodeURIComponent(url);$("qrCodeText").textContent="房號 "+room.code+" · "+url;$("qrModal").style.display="flex";};
+  const qc=$("qrClose");if(qc)qc.onclick=()=>$("qrModal").style.display="none";
+  setInterval(()=>{const el=$("roomScoreLine");if(el&&typeof scores!=="undefined")el.textContent=(scores.A||0)+" : "+(scores.B||0)+(scores.C?" : "+scores.C:"")},1000);
   const fixed=localStorage.getItem("mr_fixed_name");
   if(fixed){const n=$("nickname");if(n)n.value=fixed;}
   document.addEventListener("click",e=>{
