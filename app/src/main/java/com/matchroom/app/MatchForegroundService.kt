@@ -708,11 +708,11 @@ class MatchForegroundService : Service() {
     }
 
     companion object {
-        const val ACTION_START_SESSION = "com.matchroom.app.START_SESSION"
-        const val ACTION_START_WATCH = "com.matchroom.app.START_WATCH"
-        const val ACTION_STOP_WATCH = "com.matchroom.app.STOP_WATCH"
-        const val ACTION_STOP_SESSION = "com.matchroom.app.STOP_SESSION"
-        const val ACTION_STOP_ALL = "com.matchroom.app.STOP_ALL"
+        const val ACTION_START_SESSION = "com.matchroom.app.test.START_SESSION"
+        const val ACTION_START_WATCH = "com.matchroom.app.test.START_WATCH"
+        const val ACTION_STOP_WATCH = "com.matchroom.app.test.STOP_WATCH"
+        const val ACTION_STOP_SESSION = "com.matchroom.app.test.STOP_SESSION"
+        const val ACTION_STOP_ALL = "com.matchroom.app.test.STOP_ALL"
         const val EXTRA_CONFIG_JSON = "config_json"
 
         private const val PREFS = "matchroom_native"

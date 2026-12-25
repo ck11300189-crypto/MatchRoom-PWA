@@ -292,7 +292,7 @@ class NotifyBridge private constructor(context: Context) {
         const val ID_PAIRING = 4104
         const val ID_SESSION = 4105
 
-        const val ACTION_PAIRING_CODE = "com.matchroom.app.ACTION_PAIRING_CODE"
+        const val ACTION_PAIRING_CODE = "com.matchroom.app.test.ACTION_PAIRING_CODE"
         const val KEY_PAIRING_CODE = "pairing_code"
 
         @Volatile private var instance: NotifyBridge? = null

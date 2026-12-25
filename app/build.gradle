@@ -9,7 +9,7 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.matchroom.app'
+        applicationId 'com.matchroom.app.test'
         minSdk 24
         targetSdk 35
         versionCode 38

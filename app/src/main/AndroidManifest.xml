@@ -15,7 +15,7 @@
     </queries>
     <application android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher"
         android:allowBackup="false"
-        android:label="MatchRoom"
+        android:label="MatchRoom 測試版"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
@@ -31,7 +31,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="matchroom" android:host="auth" android:pathPrefix="/callback" />
+                <data android:scheme="matchroom-test" android:host="auth" android:pathPrefix="/callback" />
             </intent-filter>
         </activity>
         <service android:name=".MatchForegroundService" android:exported="false"
