@@ -146,6 +146,9 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() { super.onResume(); OverlayService.dragMode = true; OverlayService.onStyleChanged?.invoke() }
+    override fun onPause() { OverlayService.dragMode = false; OverlayService.onStyleChanged?.invoke(); super.onPause() }
+
     inner class AndroidAuthBridge {
         @JavascriptInterface
         fun openUrl(url: String) = openExternal(url)
@@ -156,7 +159,7 @@ class MainActivity : Activity() {
                        scalePct: Int, linePct: Int, refreshMs: Int, dragMode: Boolean) {
             OverlayService.alphaPct = alphaPct; OverlayService.colorName = color
             OverlayService.scalePct = scalePct; OverlayService.linePct = linePct
-            OverlayService.refreshMs = refreshMs; OverlayService.dragMode = dragMode
+            OverlayService.refreshMs = refreshMs // dragMode 由前台/背景決定，不用設定開關
             OverlayService.onStyleChanged?.invoke()
             runOnUiThread {
                 if (enabled) {

@@ -204,6 +204,10 @@ function init(){ foldSettings();
     if(e.target.id==="saveFixedName"){const v=$("fixedNameInput").value.trim();
       localStorage.setItem("mr_fixed_name",v);const n=$("nickname");if(n&&v)n.value=v;toast("已固定名字："+v)}
   });
+  document.addEventListener("click",e=>{
+    const sw=e.target.closest&&e.target.closest(".ovColorSwatch");
+    if(sw){const c=$("overlayColor");if(c)c.value=sw.dataset.color;applyOverlaySettings()}
+  });
   document.addEventListener("input",e=>{
     if(["overlayAlpha","overlayColor","overlayScale","overlayLine","overlayRefresh"].includes(e.target.id))
       applyOverlaySettings();
