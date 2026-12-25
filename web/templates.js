@@ -48,7 +48,17 @@ function renderProfile(){
   try{const counts=JSON.parse(localStorage.getItem("mr_car_use_counts")||"{}");
     carRows=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5)
       .map(([id,n])=>`<div class="scoreline"><span>車輛 ${esc(id).slice(0,8)}</span><b>選過 ${n} 次</b></div>`).join("");}catch(e){}
-  el.innerHTML=`<div class="scoreline"><span>總場次</span><b>${matches}</b></div>
+  const fixedName=localStorage.getItem("mr_fixed_name")||"";
+  const ovOn=localStorage.getItem("mr_overlay_on")==="1";
+  const ovAlpha=parseInt(localStorage.getItem("mr_overlay_alpha")||"15",10);
+  el.innerHTML=`<h3>固定名字</h3>
+    <div class="joinrow"><input id="fixedNameInput" maxlength="16" placeholder="之後開房/加入都用這個名字" value="${esc(fixedName)}">
+    <button class="secondary" id="saveFixedName">儲存</button></div>
+    <h3>浮窗（Android）</h3>
+    <label class="checkrow"><input type="checkbox" id="overlayToggle" ${ovOn?"checked":""}> 開啟浮窗（比分／幀數／溫度／RAM／瓦數／講話者，小條狀可拖、可拉角縮放）</label>
+    <label>浮窗背景透明度（越小越透明）</label>
+    <input type="range" id="overlayAlpha" min="0" max="80" value="${ovAlpha}" style="width:100%">
+    <div class="scoreline"><span>總場次</span><b>${matches}</b></div>
     <div class="scoreline"><span>勝場</span><b>${wins}</b></div>
     <div class="scoreline"><span>勝率</span><b>${matches?Math.round(wins/matches*100):0}%</b></div>
     <h3>每圖最佳成績</h3>${best.length?best.map(([m,ms])=>`<div class="scoreline"><span>${esc(m)}</span><b>${formatTime(ms)}</b></div>`).join(""):'<p class="muted">尚無紀錄，打完一場就會開始累積。</p>'}
@@ -106,7 +116,14 @@ async function shareRoom(){
   if(navigator.clipboard){await navigator.clipboard.writeText(url);toast("已複製房間連結")}
   else toast(url);
 }
-function onState(s){
+function pushOverlay(s){
+  if(!(window.AndroidAuth&&AndroidAuth.updateOverlay))return;
+  let score="MatchRoom";
+  if(s&&s.templateMode&&s.wheelState){score=players.map(p=>p.name+" "+((s.wheelState.hp||{})[p.id]??s.templateMode.hp)).join("  ")}
+  else if(s&&room){score=teamList().map(t=>t+" "+teamTotal(t)).join(" : ")+(currentMap?"  "+currentMap:"")}
+  try{AndroidAuth.updateOverlay(score,window.__mrSpeaking||"")}catch(e){}
+}
+function onState(s){ pushOverlay(s);
   renderWheel(s);
   if(s&&s.status==="finished"&&room){
     const won=s.templateMode?s.templateWinnerId===me.id:(s.winner&&me.team===s.winner);
@@ -120,6 +137,20 @@ function init(){
   const back2=$("profileBack");if(back2)back2.onclick=()=>screen("home");
   const sh=$("shareRoomBtn");if(sh)sh.onclick=shareRoom;
   const sh2=$("shareRoomBtn2");if(sh2)sh2.onclick=shareRoom;
+  const fixed=localStorage.getItem("mr_fixed_name");
+  if(fixed){const n=$("nickname");if(n)n.value=fixed;}
+  document.addEventListener("click",e=>{
+    if(e.target.id==="saveFixedName"){const v=$("fixedNameInput").value.trim();
+      localStorage.setItem("mr_fixed_name",v);const n=$("nickname");if(n&&v)n.value=v;toast("已固定名字："+v)}
+  });
+  document.addEventListener("change",e=>{
+    if(e.target.id==="overlayToggle"||e.target.id==="overlayAlpha"){
+      const on=$("overlayToggle")?.checked,alpha=parseInt($("overlayAlpha")?.value||"15",10);
+      localStorage.setItem("mr_overlay_on",on?"1":"0");localStorage.setItem("mr_overlay_alpha",String(alpha));
+      if(window.AndroidAuth&&AndroidAuth.setOverlay)AndroidAuth.setOverlay(!!on,alpha);
+      else if(on)toast("浮窗是 Android 版功能");
+    }
+  });
   const q=new URLSearchParams(location.search).get("room");
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){const inp=$("roomCodeInput");if(inp)inp.value=q.toUpperCase();
     toast("已帶入房號 "+q.toUpperCase()+"，輸入暱稱後按加入");}
