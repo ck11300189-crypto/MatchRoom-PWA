@@ -613,6 +613,7 @@ const Voice={
       const p=MR.players.find(x=>x.id===id);
       rows.push({name:p?p.name:'玩家',level:this.remoteLevels[id]||0});
     }
+    window.__mrSpeaking=rows.filter(r=>r.level>0.08).map(r=>'🎤 '+r.name).join('  ');if(window.MRTemplates)MRTemplates.onState(MR.roomState);
     const key=rows.map(r=>r.name).join('|');
     if(box._key!==key){
       box._key=key;
