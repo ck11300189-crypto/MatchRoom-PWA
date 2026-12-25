@@ -160,9 +160,11 @@ class OverlayService : Service() {
             alpha = 1f
             // 夾回畫面內：舊位置若被拖出畫面外，浮窗會「有開但看不到」
             val dm = resources.displayMetrics
-            x = prefs.getInt("x", dp(16)).coerceIn(0, max(0, dm.widthPixels - dp(110)))
-            y = prefs.getInt("y", dp(80)).coerceIn(0, max(0, dm.heightPixels - dp(90)))
-            scalePct = prefs.getInt("scale", scalePct)
+            // 舊版可能把 x/y/scale 存成 Float，getInt 會丟 ClassCastException 讓浮窗啟動失敗；統一用 Number 轉換
+            fun prefInt(key: String, def: Int): Int = (prefs.all[key] as? Number)?.toInt() ?: def
+            x = prefInt("x", dp(16)).coerceIn(0, max(0, dm.widthPixels - dp(110)))
+            y = prefInt("y", dp(80)).coerceIn(0, max(0, dm.heightPixels - dp(90)))
+            scalePct = prefInt("scale", scalePct)
         }
         applyStyle()
         try { wm.addView(text, params) } catch (e: Throwable) {
@@ -247,8 +249,8 @@ class OverlayService : Service() {
         text.textSize = 9f * scale
         text.setLineSpacing(0f, linePct.coerceIn(80, 160) / 100f)
         text.fillColor = parseColor(); text.setTextColor(text.fillColor); text.invalidate()
-        // 背景濃度下限 22%：白字＋全透明在淺色設定頁完全看不見，會以為浮窗沒開
-        val a = max(alphaPct.coerceIn(0, 90), 55) * 255 / 100
+        // 背景濃度照設定值（還原原本邏輯，不強制下限）
+        val a = alphaPct.coerceIn(0, 90) * 255 / 100
         val density = resources.displayMetrics.density
         text.background = GradientDrawable().apply {
             cornerRadius = 6f * density
