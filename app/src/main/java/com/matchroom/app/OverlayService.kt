@@ -70,6 +70,10 @@ class OverlayService : Service() {
     override fun onBind(intent: Intent?) = null
     override fun onCreate() {
         super.onCreate()
+        try { startForeground(2001, Notification.Builder(this, "matchroom_map_updates").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MatchRoom 浮窗").setContentText("浮窗運行中").build()) } catch (_: Throwable) {}
+        try { initOverlay() } catch (e: Throwable) { fpsDiag = "浮窗啟動失敗：" + (e.message ?: e.javaClass.simpleName); stopSelf() }
+    }
+    private fun initOverlay() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val prefs = getSharedPreferences("overlay", MODE_PRIVATE)
         val density = resources.displayMetrics.density
@@ -91,8 +95,9 @@ class OverlayService : Service() {
             x = prefs.getInt("x", dp(16)); y = prefs.getInt("y", dp(80))
             scalePct = prefs.getInt("scale", scalePct)
         }
-        applyStyle(); applyTouchMode()
-        try { wm.addView(text, params) } catch (_: Exception) { stopSelf(); return }
+        applyStyle()
+        try { wm.addView(text, params) } catch (_: Throwable) { stopSelf(); return }
+        applyTouchMode()
 
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0
         var pinchDist = 0f; var pinchScale = 100

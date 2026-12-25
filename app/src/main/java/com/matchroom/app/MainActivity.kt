@@ -185,7 +185,7 @@ class MainActivity : Activity() {
                     if (!Settings.canDrawOverlays(this@MainActivity)) {
                         try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + packageName))) } catch (_: Exception) {}
-                    } else try { startService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
+                    } else try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(Intent(this@MainActivity, OverlayService::class.java)) else startService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
                 } else try { stopService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
             }
         }

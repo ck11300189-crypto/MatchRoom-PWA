@@ -39,7 +39,7 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keep match session alive for race notifications and poll screenshots for score OCR while the game is in the foreground" />
         </service>
-        <service android:name=".OverlayService" android:exported="false" />
+        <service android:name=".OverlayService" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Floating score and performance overlay while racing" /></service>
         <receiver android:name=".PairingCodeReceiver" android:exported="false" />
         <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
