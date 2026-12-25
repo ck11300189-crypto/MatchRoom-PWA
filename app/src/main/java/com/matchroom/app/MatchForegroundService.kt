@@ -470,6 +470,7 @@ class MatchForegroundService : Service() {
                     // was seen in the foreground and a start was detected.
                     // Picking the last map without Shizuku/ADB ready, or
                     // never switching to the game, must stay silent.
+                    if (sawGameForeground && raceStartAt > 0) OverlayService.showResult(this, false)
                     if (config.notifyOnResult && sawGameForeground && raceStartAt > 0) {
                         notify.notifySimple(
                             config.string("watchTimeoutTitle", "未偵測到成績"),
@@ -546,10 +547,12 @@ class MatchForegroundService : Service() {
                         config.ttsEnabled
                     )
                 }
+                OverlayService.showResult(this, true)
                 AndroidBridge.emitEvent("scoreResult", json)
                 return
             }
             // Fall through to the confirmation flow, with the reason shown.
+            OverlayService.showResult(this, false)
             json.put("autoSubmitted", false)
             json.put("autoSubmitError", autoSubmitError)
             storePendingResult(this, json.toString())

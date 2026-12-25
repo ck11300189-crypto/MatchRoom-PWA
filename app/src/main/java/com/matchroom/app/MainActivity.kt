@@ -180,6 +180,8 @@ class MainActivity : Activity() {
             OverlayService.scalePct = scalePct; OverlayService.linePct = linePct
             OverlayService.refreshMs = refreshMs // dragMode 由前台/背景決定，不用設定開關
             try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {}
+            try { this@MainActivity.getSharedPreferences("overlay", android.content.Context.MODE_PRIVATE).edit()
+                .putBoolean("enabled", enabled).apply() } catch (_: Throwable) {}
             if (!enabled) {
                 try { stopService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
                 return "off"

@@ -8,6 +8,13 @@ import android.os.*
 import android.content.pm.ServiceInfo
 import android.view.*
 import android.widget.TextView
+import android.widget.Toast
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.graphics.Typeface as GTypeface
+import android.provider.Settings
 import kotlin.math.max
 import kotlin.math.min
 
@@ -37,6 +44,24 @@ class OverlayService : Service() {
         @Volatile var showGpu = true
         @Volatile var showSpeaking = true
         @Volatile var fpsDiag: String = "浮窗未開啟或尚未讀取"
+        @Volatile var isRunning: Boolean = false
+        // 自動輸入結果行：成功綠色「成功輸入」、失敗紅色「輸入失敗」，顯示 10 秒
+        @Volatile var resultOk: Boolean? = null
+        @Volatile var resultUntil: Long = 0L
+        fun showResult(ctx: Context, ok: Boolean) {
+            resultOk = ok
+            resultUntil = SystemClock.elapsedRealtime() + 10_000
+            try { onStyleChanged?.invoke() } catch (_: Throwable) {}
+            // 浮窗開關是開的但服務不在跑（被系統殺掉等）時，順手把浮窗拉起來顯示結果
+            try {
+                val enabled = ctx.getSharedPreferences("overlay", Context.MODE_PRIVATE)
+                    .getBoolean("enabled", false)
+                if (!isRunning && enabled && Settings.canDrawOverlays(ctx)) {
+                    val i = Intent(ctx, OverlayService::class.java)
+                    if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+                }
+            } catch (_: Throwable) {}
+        }
     }
     private lateinit var wm: WindowManager
     private var tv: OutlineTextView? = null
@@ -73,26 +98,38 @@ class OverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
+        // 先把浮窗加到畫面，再升級前景服務。舊版前景服務一丟例外就 stopSelf，
+        // 使用者只看到「浮窗開啟」toast、浮窗永遠不出現，也不知道原因。
+        try { initOverlay() } catch (e: Throwable) {
+            fpsDiag = "浮窗啟動失敗：" + (e.message ?: e.javaClass.simpleName)
+            toast(fpsDiag); stopSelf(); return
+        }
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 val nm = getSystemService(NotificationManager::class.java)
-                if (nm.getNotificationChannel("matchroom_map_updates") == null)
+                if (nm.getNotificationChannel("matchroom_overlay") == null)
                     nm.createNotificationChannel(NotificationChannel(
-                        "matchroom_map_updates", "MatchRoom 選圖通知", NotificationManager.IMPORTANCE_HIGH))
+                        "matchroom_overlay", "MatchRoom 浮窗", NotificationManager.IMPORTANCE_LOW))
             }
-            val notif = Notification.Builder(this, "matchroom_map_updates")
+            val notif = Notification.Builder(this, "matchroom_overlay")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("MatchRoom 浮窗").setContentText("浮窗運行中").build()
-            // Android 14+ 必須明確帶前景服務類型，否則 startForeground 會丟例外被系統殺掉
+                .setContentTitle("MatchRoom 浮窗").setContentText("浮窗運行中")
+                .setOngoing(true).build()
             if (Build.VERSION.SDK_INT >= 34)
                 startForeground(2001, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(2001, notif)
         } catch (e: Throwable) {
+            // 用 startForegroundService 啟動卻沒成功 startForeground，5 秒後系統會殺 App；
+            // 先把原因講清楚再停服務保 App，不再靜默消失。
             fpsDiag = "前景服務啟動失敗：" + (e.message ?: e.javaClass.simpleName)
-            // 已用 startForegroundService 啟動卻沒成功 startForeground 會被系統殺 App，先停服務保 App
+            toast(fpsDiag)
             stopSelf(); return
         }
-        try { initOverlay() } catch (e: Throwable) { fpsDiag = "浮窗啟動失敗：" + (e.message ?: e.javaClass.simpleName); stopSelf() }
+        toast("浮窗已開啟（左上角）")
+    }
+    private fun toast(msg: String) {
+        handler.post { try { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() } catch (_: Throwable) {} }
     }
     private fun initOverlay() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -102,21 +139,25 @@ class OverlayService : Service() {
         val text = OutlineTextView(this).apply {
             typeface = Typeface.MONOSPACE
             includeFontPadding = false
-            setPadding(dp(5), dp(3), dp(5), dp(3))
-            minWidth = dp(96)
+            setPadding(dp(7), dp(5), dp(7), dp(5))
+            minWidth = dp(130)
+            minHeight = dp(56)
+            visibility = View.VISIBLE
+            alpha = 1f
             // 先給初始文字：空字串時 WRAP_CONTENT 寬高為 0，看起來像浮窗沒出現
             text = "#FPS   --\n#GPU   --%\n#TEMP  --°C\n#RAM   --%"
             setShadowLayer(3f, 0f, 1f, Color.argb(220, 0, 0, 0))
         }
         tv = text
         params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(150),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
+            alpha = 1f
             // 夾回畫面內：舊位置若被拖出畫面外，浮窗會「有開但看不到」
             val dm = resources.displayMetrics
             x = prefs.getInt("x", dp(16)).coerceIn(0, max(0, dm.widthPixels - dp(110)))
@@ -129,6 +170,14 @@ class OverlayService : Service() {
         }
         fpsDiag = "浮窗已開啟"
         applyTouchMode()
+        text.post {
+            fpsDiag = "浮窗已開啟 ${text.width}x${text.height} @${params?.x},${params?.y}"
+            if (text.width == 0 || text.height == 0) {
+                // 量測為 0 就強制固定尺寸再更新一次，避免有開但看不到
+                params?.width = dp(150); params?.height = dp(72)
+                try { wm.updateViewLayout(text, params) } catch (_: Throwable) {}
+            }
+        }
 
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0
         var pinchDist = 0f; var pinchScale = 100
@@ -199,11 +248,12 @@ class OverlayService : Service() {
         text.setLineSpacing(0f, linePct.coerceIn(80, 160) / 100f)
         text.fillColor = parseColor(); text.setTextColor(text.fillColor); text.invalidate()
         // 背景濃度下限 22%：白字＋全透明在淺色設定頁完全看不見，會以為浮窗沒開
-        val a = max(alphaPct.coerceIn(0, 80), 22) * 255 / 100
+        val a = max(alphaPct.coerceIn(0, 90), 55) * 255 / 100
         val density = resources.displayMetrics.density
         text.background = GradientDrawable().apply {
             cornerRadius = 6f * density
             setColor(Color.argb(a, 10, 14, 24))
+            setStroke(max(1, (1f * density).toInt()), Color.argb(200, 255, 255, 255))
         }
     }
 
@@ -387,11 +437,24 @@ class OverlayService : Service() {
         if (showRam) lines.add(row("#RAM", ram))
         if (showWatts) lines.add(row("#PWR", watts))
         if (showSpeaking && speakingLine.isNotEmpty()) lines.add(row("#MIC", speakingLine))
+        val ok = resultOk
+        val showResult = ok != null && SystemClock.elapsedRealtime() < resultUntil
+        if (showResult) lines.add(if (ok == true) "● 成功輸入" else "● 輸入失敗")
         val newText = lines.joinToString("\n")
-        if (text.text.toString() != newText) text.text = newText
+        if (text.text.toString() != newText) {
+            if (showResult) {
+                val span = SpannableString(newText)
+                val start = newText.lastIndexOf("\n") + 1
+                val color = if (ok == true) Color.rgb(46, 230, 110) else Color.rgb(255, 70, 70)
+                span.setSpan(ForegroundColorSpan(color), start, newText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                span.setSpan(StyleSpan(GTypeface.BOLD), start, newText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                text.text = span
+            } else text.text = newText
+        }
     }
 
     override fun onDestroy() {
+        isRunning = false
         running = false; onSpeakingChanged = null; onStyleChanged = null
         handler.removeCallbacks(tick)
         tv?.let { try { wm.removeView(it) } catch (_: Exception) {} }

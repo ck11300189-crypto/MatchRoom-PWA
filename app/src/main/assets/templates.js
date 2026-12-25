@@ -138,8 +138,9 @@ function applyOverlaySettings(announce){
       else if(String(st).startsWith("error"))toast("浮窗啟動失敗："+String(st).slice(6));
       else toast("浮窗開啟中（畫面左上角）");
       setTimeout(()=>{const el=$("overlayDiag");
-        if(el&&window.AndroidAuth&&AndroidAuth.getOverlayDiag){
-          try{el.textContent="浮窗診斷："+AndroidAuth.getOverlayDiag()}catch(e){}}},700);
+        if(window.AndroidAuth&&AndroidAuth.getOverlayDiag){
+          try{const d=AndroidAuth.getOverlayDiag();if(el)el.textContent="浮窗診斷："+d;
+            if(/失敗|尚未允許/.test(d))toast(d.split("；").pop())}catch(e){}}},1200);
     }
   }
   else if(on)toast("浮窗是 Android 版功能");
