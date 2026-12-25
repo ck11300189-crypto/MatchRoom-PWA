@@ -1,1 +1,1 @@
-{"version": "1.5.8", "changelog": "修復設定頁滑到浮窗區閃退（WebView 渲染崩潰自動重建、浮窗橋接全面防護）；設定摺疊區與頂欄重疊修正。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.8/MatchRoom-v1.5.8.apk"}
+{"version": "1.5.9", "changelog": "裝置統計去重：Android 重裝不重複計、測試版不計入統計。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.9/MatchRoom-v1.5.9.apk"}

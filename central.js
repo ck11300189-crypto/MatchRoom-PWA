@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.5.8";
+const APP_VERSION="1.5.9";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -270,9 +270,16 @@ async function checkUpdate(){
   }catch(e){el.textContent=`目前版本 v${APP_VERSION}（更新檢查暫時無法連線）`}
 }
 
-/* ---------- 匿名裝置 ID（統計與反饋共用） ---------- */
+/* ---------- 匿名裝置 ID（統計與反饋共用） ----------
+   Android：原生橋接回傳 Android ID 的 SHA-256 雜湊，重裝不變、去重；
+   網頁：沿用 localStorage 隨機 ID。舊隨機 ID 僅供後端合併刪除。 */
+function legacyDeviceId(){return localStorage.getItem("mr_device_id")||null}
 function deviceId(){
-  let id=localStorage.getItem("mr_device_id");
+  try{
+    const stable=window.AndroidAuth&&AndroidAuth.getStableDeviceId&&AndroidAuth.getStableDeviceId();
+    if(stable)return stable;
+  }catch(e){}
+  let id=legacyDeviceId();
   if(!id){id=(crypto.randomUUID?crypto.randomUUID():"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,12));
     localStorage.setItem("mr_device_id",id);}
   return id;
@@ -315,17 +322,21 @@ async function loadFeedback(){
   }catch(e){el.innerHTML='<small class="muted">反饋尚未啟用（需先執行 migration_1.4.7.sql）。</small>'}
 }
 
-/* ---------- 匿名裝置統計（隨機 ID，每天最多回報一次；版本變更立刻回報，不收集個人資料） ---------- */
+/* ---------- 匿名裝置統計（穩定 ID 去重，每天最多回報一次；版本/ID 變更立刻回報） ----------
+   測試版（-test）完全不回報，不計入裝置統計。 */
 async function reportDevice(){
   try{
+    if(/-test\b/.test(APP_VERSION))return;
     const id=deviceId();
+    const legacy=legacyDeviceId();
     const today=new Date().toLocaleDateString("en-CA");
     const reported=localStorage.getItem("mr_device_reported")||"";
-    const [reportedDate,reportedVersion]=reported.split("|");
-    if(reportedDate===today&&reportedVersion===APP_VERSION)return;
+    const [reportedDate,reportedVersion,reportedId]=reported.split("|");
+    if(reportedDate===today&&reportedVersion===APP_VERSION&&reportedId===id)return;
     await rpc("report_device",{p_device_id:id,
-      p_platform:(window.AndroidAuth?"android":"web"),p_version:APP_VERSION});
-    localStorage.setItem("mr_device_reported",today+"|"+APP_VERSION);
+      p_platform:(window.AndroidAuth?"android":"web"),p_version:APP_VERSION,
+      p_legacy_device_id:(legacy&&legacy!==id)?legacy:null});
+    localStorage.setItem("mr_device_reported",today+"|"+APP_VERSION+"|"+id);
   }catch(e){/* 統計未啟用或離線時默默略過，下次開啟再試 */}
 }
 async function loadDeviceStats(){
@@ -343,7 +354,7 @@ async function loadDeviceStats(){
        <div class="scoreline"><span>近 7 天活躍</span><b>${s.last_7d??0} 台</b></div>
        <div class="scoreline"><span>平台分布</span><b>${dist(s.by_platform)}</b></div>
        <details class="dist-fold"><summary>版本分布（${Object.keys(s.by_version||{}).length} 個版本）</summary>${rows(s.by_version)}</details>
-       <small class="muted">匿名隨機裝置 ID 統計，網頁版與 App 各算一台。</small>`;
+       <small class="muted">匿名裝置 ID 統計（Android 重裝不重複計、測試版不計），網頁版與 App 各算一台。</small>`;
   }catch(e){el.innerHTML='<small class="muted">裝置統計尚未啟用（需先執行 migration_1.4.5.sql）。</small>'}
 }
 
