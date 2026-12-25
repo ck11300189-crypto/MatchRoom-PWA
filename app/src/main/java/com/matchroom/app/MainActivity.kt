@@ -152,7 +152,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun consumePendingCallback(): String = ""
         @JavascriptInterface
-        @JavascriptInterface
         fun setOverlay(enabled: Boolean, alphaPct: Int) {
             OverlayService.alphaPct = alphaPct
             runOnUiThread {
