@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.4.9";
+const APP_VERSION="1.5.0";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -61,7 +61,7 @@ async function loadCars(){
 }
 async function refreshCarPanel(){
   const panel=$("carPanel");if(!panel)return;
-  const racing=["initial_maps","score_map_active","three_map_active"].includes(matchPhase);
+  const racing=["initial_maps","score_map_active","three_map_active","template_active"].includes(matchPhase);
   const show=!!carModeEnabled&&racing&&!!room&&!me.spectator;
   panel.style.display=show?"":"none";
   if(!show)return;
@@ -84,7 +84,8 @@ function renderCarPanel(){
   $("carClassTabs").innerHTML=classes.map(c=>`<button type="button" class="car-tab${c===carClassFilter?" active":""}" data-car-class="${c}">${c==="S"?"S 聯賽":c}</button>`).join("");
   $("carClassTabs").querySelectorAll("[data-car-class]").forEach(b=>b.onclick=()=>{carClassFilter=b.dataset.carClass;renderCarPanel()});
   const useCounts=carUseCounts();
-  const list=(carCatalog||[]).filter(c=>c.car_class===carClassFilter)
+  const banCls=(typeof templateMode!=="undefined"&&templateMode&&wheelState&&wheelState.banPlayerId===me.id)?templateMode.banClass:null;
+  const list=(carCatalog||[]).filter(c=>c.car_class===carClassFilter&&c.car_class!==banCls)
     .map((c,i)=>[c,i]).sort((a,b)=>((useCounts[b[0].id]||0)-(useCounts[a[0].id]||0))||(a[1]-b[1])).map(x=>x[0]);
   $("carList").innerHTML=list.map(c=>{
     const used=carUsed.has(c.id)&&(!myPick||myPick.car_id!==c.id);
