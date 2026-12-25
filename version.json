@@ -1,1 +1,1 @@
-{"version": "1.5.16", "changelog": "修浮窗幀率無數值（新版 SurfaceFlinger 圖層清單格式）與瓦數顯示 0（電流單位判斷＋備援讀取）。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.16/MatchRoom-v1.5.16.apk"}
+{"version": "1.5.17", "changelog": "浮窗移除 GPU 行；幀數改逐一試所有遊戲圖層＋framestats 備援。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.17/MatchRoom-v1.5.17.apk"}

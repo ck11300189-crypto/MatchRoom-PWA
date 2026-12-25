@@ -1,1 +1,1 @@
-{"version": "1.5.14", "changelog": "修浮窗仍不出現：先加浮窗再升級前景服務、固定尺寸強背景白邊、失敗直接提示原因；自動輸入成功浮窗綠色「成功輸入」、失敗紅色「輸入失敗」。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.14/MatchRoom-v1.5.14.apk"}
+{"version": "1.5.17", "changelog": "浮窗移除 GPU 行；幀數改逐一試所有遊戲圖層＋framestats 備援。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.17/MatchRoom-v1.5.17.apk"}

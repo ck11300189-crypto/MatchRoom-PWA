@@ -218,7 +218,6 @@ class MainActivity : Activity() {
                 OverlayService.showTemp = o.optBoolean("temp", true)
                 OverlayService.showRam = o.optBoolean("ram", true)
                 OverlayService.showWatts = o.optBoolean("watts", true)
-                OverlayService.showGpu = o.optBoolean("gpu", true)
                 OverlayService.showSpeaking = o.optBoolean("speaking", true)
                 OverlayService.onSpeakingChanged?.invoke()
             } catch (_: Exception) {}

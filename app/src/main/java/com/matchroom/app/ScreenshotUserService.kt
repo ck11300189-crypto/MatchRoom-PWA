@@ -74,6 +74,10 @@ class ScreenshotUserService : IScreenshotService.Stub() {
             }
             2 -> arrayOf("dumpsys", "SurfaceFlinger", "--list")
             4 -> arrayOf("dumpsys", "battery")
+            5 -> {
+                if (arg !in GAME_PACKAGES) return "ERR bad pkg"
+                arrayOf("dumpsys", "gfxinfo", arg!!, "framestats")
+            }
             3 -> {
                 val layer = arg ?: return "ERR no layer"
                 if (layer.length > 300 || layer.contains('\n')) return "ERR bad layer"
@@ -88,9 +92,14 @@ class ScreenshotUserService : IScreenshotService.Stub() {
             if (what == 2) {
                 // 新版 SF 清單是整份 RequestedLayerState dump，遊戲圖層可能在
                 // 200k 截斷之後；先濾出含遊戲包名的行再回傳，找不到才回開頭診斷
-                val hits = text.lines().filter { line -> GAME_PACKAGES.any { line.contains(it) } }
-                if (hits.isNotEmpty()) hits.joinToString("\n").take(200_000)
-                else text.take(2_000)
+                // 直接抽 name="..." 裡含遊戲包名的圖層名回傳，避免整份 dump 截斷
+                val names = Regex("name=\"([^\"]+)\"").findAll(text).map { it.groupValues[1] }
+                    .filter { n -> GAME_PACKAGES.any { n.contains(it) } }.distinct().toList()
+                if (names.isNotEmpty()) names.joinToString("\n") { "name=\"$it\"" }
+                else {
+                    val hits = text.lines().filter { line -> GAME_PACKAGES.any { line.contains(it) } }
+                    if (hits.isNotEmpty()) hits.joinToString("\n").take(200_000) else text.take(2_000)
+                }
             } else text.take(200_000)
         } catch (e: Exception) { "ERR " + (e.message ?: e.javaClass.simpleName) }
     }
