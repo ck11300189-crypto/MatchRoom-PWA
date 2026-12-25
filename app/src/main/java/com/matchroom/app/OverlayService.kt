@@ -69,6 +69,7 @@ class OverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var gameFps: Int = -1
     @Volatile private var gpuPct: Int = -1
+    @Volatile private var wattsText: String = "--W"
     @Volatile private var running = true
     private val tick = object : Runnable {
         override fun run() {
@@ -270,6 +271,7 @@ class OverlayService : Service() {
     private fun fpsLoop() {
         var lastFrames = -1L; var lastAt = 0L
         while (running) {
+            var shellForWatts: ((Int, String) -> String)? = null
             try {
                 val adb = AdbBridge.get(this)
                 val shizuku = ShizukuBridge.get(this)
@@ -299,6 +301,7 @@ class OverlayService : Service() {
                             "Shizuku 運行 ${shizuku.isRunning()}／授權 ${shizuku.permissionGranted()}"
                     gpuPct = -1
                 } else {
+                    shellForWatts = shell
                     val (fps, diag) = readFps(shell, lastFrames, lastAt)
                     gameFps = fps.first; lastFrames = fps.second; lastAt = fps.third
                     fpsDiag = "路線 $route｜$diag"
@@ -308,6 +311,7 @@ class OverlayService : Service() {
                 gameFps = -1
                 fpsDiag = "讀取例外：" + (e.message ?: e.javaClass.simpleName)
             }
+            try { wattsText = readWatts(shellForWatts) } catch (_: Throwable) {}
             try { Thread.sleep(2000) } catch (_: Throwable) { return }
         }
     }
@@ -316,6 +320,7 @@ class OverlayService : Service() {
         1 -> adb.execText("dumpsys gfxinfo $arg")
         2 -> adb.execText("dumpsys SurfaceFlinger --list")
         3 -> adb.execText("dumpsys SurfaceFlinger --latency '" + arg.replace("'", "'\\''") + "'")
+        4 -> adb.execText("dumpsys battery")
         else -> "ERR bad what"
     }
 
@@ -323,23 +328,25 @@ class OverlayService : Service() {
     private fun readFps(shell: (Int, String) -> String,
                         lastFrames: Long, lastAt: Long): Pair<Triple<Int, Long, Long>, String> {
         val now = SystemClock.elapsedRealtime()
-        // 1) SurfaceFlinger 圖層
-        if (cachedLayer == null || now - layerAt > 30_000) {
+        var gfxDiag = ""
+        // 1) SurfaceFlinger 圖層（找不到不要直接放棄，往下走 gfxinfo 備援；
+        //    新版 Android --list 格式變成 RequestedLayerState{... name="..."}，
+        //    pickLayer 會把 name="..." 抽出來比對）
+        if (cachedLayer == null && now - layerAt > 10_000 || cachedLayer != null && now - layerAt > 30_000) {
             val list = shell(2, "")
             cachedLayer = pickLayer(list)
             layerAt = now
-            if (cachedLayer == null) {
-                val snippet = list.replace("\n", " ").take(100)
-                return Triple(-1, -1L, 0L) to
-                    "SurfaceFlinger 圖層清單找不到遊戲包名（遊戲開了嗎？）清單開頭：$snippet"
-            }
+            if (cachedLayer == null)
+                gfxDiag = "SF 圖層找不到遊戲包名，清單開頭：" + list.replace("\n", " ").take(80)
         }
-        val layer = cachedLayer!!
-        val lat = shell(3, layer)
-        val sfFps = parseLatencyFps(lat)
-        if (sfFps >= 0) return Triple(sfFps, lastFrames, lastAt) to "圖層 $layer｜SF 計幀 $sfFps"
+        val layer = cachedLayer
+        if (layer != null) {
+            val lat = shell(3, layer)
+            val sfFps = parseLatencyFps(lat)
+            if (sfFps >= 0) return Triple(sfFps, lastFrames, lastAt) to "圖層 $layer｜SF 計幀 $sfFps"
+            gfxDiag = "SF 無新幀（圖層 $layer）"
+        }
         // 2) gfxinfo 備援
-        var gfxDiag = "SF 無新幀（圖層 $layer）"
         for (pkg in ScreenshotCapture.GAME_PACKAGES) {
             val out = shell(1, pkg)
             val total = Regex("Total frames rendered:\\s*(\\d+)").find(out)
@@ -350,16 +357,19 @@ class OverlayService : Service() {
                 return Triple(fps, total, now) to
                     "$gfxDiag｜gfxinfo $pkg 總幀 $total（差分 ${if (fps >= 0) fps else "計算中"}）"
             }
-            gfxDiag += "｜gfxinfo $pkg 無總幀：" + out.replace("\n", " ").take(80)
+            gfxDiag += "｜gfxinfo $pkg 無總幀：" + out.replace("\n", " ").take(60)
         }
         cachedLayer = null
         return Triple(-1, -1L, 0L) to gfxDiag
     }
 
     private fun pickLayer(list: String): String? {
-        val lines = list.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        // 舊格式：一行一個圖層名；新格式：RequestedLayerState{... name="圖層名" ...}
+        val names = mutableListOf<String>()
+        for (m in Regex("name=\"([^\"]+)\"").findAll(list)) names.add(m.groupValues[1])
+        names.addAll(list.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.contains("{") })
         for (pkg in ScreenshotCapture.GAME_PACKAGES) {
-            val hits = lines.filter { it.contains(pkg) }
+            val hits = names.filter { it.contains(pkg) }.distinct()
             if (hits.isEmpty()) continue
             return hits.firstOrNull { it.contains("SurfaceView") && it.contains("BLAST") }
                 ?: hits.firstOrNull { it.contains("SurfaceView") }
@@ -415,6 +425,38 @@ class OverlayService : Service() {
         return try { ShizukuBridge.get(this).gpuBusy() } catch (_: Exception) { -1 }
     }
 
+    /** 功耗：BatteryManager 電流單位各廠不一（µA 或 mA），用數量級判斷；
+     *  讀到 0 再退 CURRENT_AVERAGE、再退 shell dumpsys battery。 */
+    private fun readWatts(shell: ((Int, String) -> String)?): String {
+        fun toWatts(curRaw: Long, voltRaw: Long): String? {
+            if (curRaw == 0L || curRaw == Int.MIN_VALUE.toLong() || voltRaw <= 0) return null
+            val amps = if (kotlin.math.abs(curRaw) >= 10_000) kotlin.math.abs(curRaw) / 1e6
+                       else kotlin.math.abs(curRaw) / 1e3
+            val volt = if (voltRaw > 100_000) voltRaw / 1e6 else voltRaw / 1e3
+            val w = amps * volt
+            return if (w > 0.01) "%.2fW".format(w) else null
+        }
+        try {
+            val bm = getSystemService(BATTERY_SERVICE) as BatteryManager
+            val sticky = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val voltRaw = (sticky?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0).toLong()
+            for (prop in intArrayOf(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW,
+                                     BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)) {
+                val cur = bm.getIntProperty(prop)
+                if (cur != Int.MIN_VALUE) toWatts(cur.toLong(), voltRaw)?.let { return it }
+            }
+        } catch (_: Throwable) {}
+        if (shell != null) {
+            try {
+                val out = shell(4, "")
+                val cur = Regex("current now:\\s*(-?\\d+)").find(out)?.groupValues?.get(1)?.toLongOrNull()
+                val volt = Regex("voltage:\\s*(\\d+)").find(out)?.groupValues?.get(1)?.toLongOrNull()
+                if (cur != null && volt != null) toWatts(cur, volt)?.let { return it }
+            } catch (_: Throwable) {}
+        }
+        return "--W"
+    }
+
     private fun row(label: String, value: String) = label.padEnd(6) + value
 
     private fun updateText() {
@@ -424,10 +466,7 @@ class OverlayService : Service() {
         val sticky = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val tempRaw = sticky?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
         val temp = if (tempRaw == Int.MIN_VALUE) "--°C" else "%.1f°C".format(tempRaw / 10f)
-        val volt = (sticky?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0) / 1000f
-        val curUa = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-        val watts = if (curUa != Int.MIN_VALUE && curUa != 0 && volt > 0)
-            "%.2fW".format(kotlin.math.abs(curUa) / 1e6f * volt) else "--W"
+        val watts = wattsText
         val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val mi = ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
         val ram = if (mi.totalMem > 0) "${100 - mi.availMem * 100 / mi.totalMem}%" else "--%"

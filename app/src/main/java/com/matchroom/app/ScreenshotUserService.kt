@@ -73,6 +73,7 @@ class ScreenshotUserService : IScreenshotService.Stub() {
                 arrayOf("dumpsys", "gfxinfo", arg!!)
             }
             2 -> arrayOf("dumpsys", "SurfaceFlinger", "--list")
+            4 -> arrayOf("dumpsys", "battery")
             3 -> {
                 val layer = arg ?: return "ERR no layer"
                 if (layer.length > 300 || layer.contains('\n')) return "ERR bad layer"
@@ -84,7 +85,13 @@ class ScreenshotUserService : IScreenshotService.Stub() {
             val process = ProcessBuilder(*cmd).redirectErrorStream(true).start()
             val text = process.inputStream.bufferedReader().use { it.readText() }
             process.waitFor()
-            text.take(200_000)
+            if (what == 2) {
+                // 新版 SF 清單是整份 RequestedLayerState dump，遊戲圖層可能在
+                // 200k 截斷之後；先濾出含遊戲包名的行再回傳，找不到才回開頭診斷
+                val hits = text.lines().filter { line -> GAME_PACKAGES.any { line.contains(it) } }
+                if (hits.isNotEmpty()) hits.joinToString("\n").take(200_000)
+                else text.take(2_000)
+            } else text.take(200_000)
         } catch (e: Exception) { "ERR " + (e.message ?: e.javaClass.simpleName) }
     }
 
