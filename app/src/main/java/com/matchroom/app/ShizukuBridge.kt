@@ -140,6 +140,13 @@ class ShizukuBridge private constructor(context: Context) {
         } catch (_: Exception) { -1 }
     }
 
+    fun shellFixed(what: Int, arg: String): String = synchronized(lock) {
+        try {
+            if (!isRunning() || !permissionGranted()) "ERR shizuku not ready"
+            else ensureService(5_000).shellFixed(what, arg) ?: "ERR empty"
+        } catch (e: Exception) { "ERR " + (e.message ?: e.javaClass.simpleName) }
+    }
+
     fun foregroundPackage(): String = synchronized(lock) {
         if (!isRunning() || !permissionGranted()) return ""
         try { ensureService(5_000).foregroundPackage() ?: "" } catch (_: Exception) { "" }
@@ -193,7 +200,7 @@ class ShizukuBridge private constructor(context: Context) {
             .processNameSuffix("screenshot")
             // daemon=false: do not keep the privileged process alive forever.
             .daemon(false)
-            .version(1)
+            .version(2)
             .tag("matchroom-screenshot")
 
     companion object {

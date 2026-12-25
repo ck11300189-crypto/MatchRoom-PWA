@@ -35,6 +35,7 @@ class OverlayService : Service() {
         @Volatile var showWatts = true
         @Volatile var showGpu = true
         @Volatile var showSpeaking = true
+        @Volatile var fpsDiag: String = "浮窗未開啟或尚未讀取"
     }
     private lateinit var wm: WindowManager
     private var tv: OutlineTextView? = null
@@ -157,34 +158,141 @@ class OverlayService : Service() {
         }
     }
 
-    /** 遊戲幀數：ADB 連線時讀 gfxinfo 總幀差；無連線 -1（顯示 --）。 */
+    /** 遊戲幀數：SurfaceFlinger --latency 實際呈現時間戳（Unity 畫面也算），
+     *  gfxinfo 總幀差備援（只算 HWUI）。路線：已連 ADB → Shizuku →
+     *  配對過就主動重連 ADB（舊版只看 lastState，App 重開後永遠 --）。
+     *  讀不到把原因寫進 fpsDiag，設定頁診斷顯示。 */
+    private var cachedLayer: String? = null
+    private var layerAt = 0L
+    private var lastConnectTry = 0L
+
     private fun fpsLoop() {
         var lastFrames = -1L; var lastAt = 0L
         while (running) {
             try {
                 val adb = AdbBridge.get(this)
-                if (adb.lastState == AdbBridge.State.READY) {
-                    var total = -1L
-                    for (pkg in ScreenshotCapture.GAME_PACKAGES) {
-                        val out = adb.execText("dumpsys gfxinfo $pkg | grep 'Total frames rendered'")
-                        val n = Regex("(\\d+)").find(out)?.groupValues?.get(1)?.toLongOrNull()
-                        if (n != null && n > 0) { total = n; break }
+                val shizuku = ShizukuBridge.get(this)
+                var route = ""
+                var shell: ((Int, String) -> String)? = null
+                if (adb.isConnected) {
+                    route = "ADB"
+                    shell = { what, arg -> adbShell(adb, what, arg) }
+                } else if (shizuku.isRunning() && shizuku.permissionGranted()) {
+                    route = "Shizuku"
+                    shell = { what, arg -> shizuku.shellFixed(what, arg) }
+                } else if (adb.hasPairedBefore() &&
+                    SystemClock.elapsedRealtime() - lastConnectTry > 15_000) {
+                    lastConnectTry = SystemClock.elapsedRealtime()
+                    val st = adb.connect(4_000)
+                    if (st == AdbBridge.State.READY || adb.isConnected) {
+                        route = "ADB（自動重連）"
+                        shell = { what, arg -> adbShell(adb, what, arg) }
+                    } else {
+                        fpsDiag = "ADB 重連失敗（狀態 $st），Shizuku 未就緒"
                     }
-                    val now = SystemClock.elapsedRealtime()
-                    if (total > 0 && lastFrames > 0 && now > lastAt) {
-                        gameFps = ((total - lastFrames) * 1000 / (now - lastAt)).toInt()
-                    }
-                    if (total > 0) { lastFrames = total; lastAt = now } else gameFps = -1
-                } else { gameFps = -1; lastFrames = -1 }
-            } catch (_: Exception) { gameFps = -1 }
-            gpuPct = if (showGpu) readGpuPct() else -1
+                }
+                if (shell == null) {
+                    gameFps = -1; lastFrames = -1
+                    if (fpsDiag.isEmpty() || !fpsDiag.contains("重連失敗"))
+                        fpsDiag = "無可用路線：ADB 未連線（狀態 ${adb.lastState}、配對過 ${adb.hasPairedBefore()}），" +
+                            "Shizuku 運行 ${shizuku.isRunning()}／授權 ${shizuku.permissionGranted()}"
+                    gpuPct = -1
+                } else {
+                    val (fps, diag) = readFps(shell, lastFrames, lastAt)
+                    gameFps = fps.first; lastFrames = fps.second; lastAt = fps.third
+                    fpsDiag = "路線 $route｜$diag"
+                    gpuPct = if (showGpu) readGpuPct(route.startsWith("ADB")) else -1
+                }
+            } catch (e: Exception) {
+                gameFps = -1
+                fpsDiag = "讀取例外：" + (e.message ?: e.javaClass.simpleName)
+            }
             try { Thread.sleep(2000) } catch (_: Exception) { return }
         }
     }
 
+    private fun adbShell(adb: AdbBridge, what: Int, arg: String): String = when (what) {
+        1 -> adb.execText("dumpsys gfxinfo $arg")
+        2 -> adb.execText("dumpsys SurfaceFlinger --list")
+        3 -> adb.execText("dumpsys SurfaceFlinger --latency '" + arg.replace("'", "'\\''") + "'")
+        else -> "ERR bad what"
+    }
+
+    /** 回 (fps, gfxTotal, gfxAt) 與診斷文字。 */
+    private fun readFps(shell: (Int, String) -> String,
+                        lastFrames: Long, lastAt: Long): Pair<Triple<Int, Long, Long>, String> {
+        val now = SystemClock.elapsedRealtime()
+        // 1) SurfaceFlinger 圖層
+        if (cachedLayer == null || now - layerAt > 30_000) {
+            val list = shell(2, "")
+            cachedLayer = pickLayer(list)
+            layerAt = now
+            if (cachedLayer == null) {
+                val snippet = list.replace("\n", " ").take(100)
+                return Triple(-1, -1L, 0L) to
+                    "SurfaceFlinger 圖層清單找不到遊戲包名（遊戲開了嗎？）清單開頭：$snippet"
+            }
+        }
+        val layer = cachedLayer!!
+        val lat = shell(3, layer)
+        val sfFps = parseLatencyFps(lat)
+        if (sfFps >= 0) return Triple(sfFps, lastFrames, lastAt) to "圖層 $layer｜SF 計幀 $sfFps"
+        // 2) gfxinfo 備援
+        var gfxDiag = "SF 無新幀（圖層 $layer）"
+        for (pkg in ScreenshotCapture.GAME_PACKAGES) {
+            val out = shell(1, pkg)
+            val total = Regex("Total frames rendered:\\s*(\\d+)").find(out)
+                ?.groupValues?.get(1)?.toLongOrNull()
+            if (total != null && total > 0) {
+                val fps = if (lastFrames > 0 && now > lastAt && total >= lastFrames)
+                    ((total - lastFrames) * 1000 / (now - lastAt)).toInt() else -1
+                return Triple(fps, total, now) to
+                    "$gfxDiag｜gfxinfo $pkg 總幀 $total（差分 ${if (fps >= 0) fps else "計算中"}）"
+            }
+            gfxDiag += "｜gfxinfo $pkg 無總幀：" + out.replace("\n", " ").take(80)
+        }
+        cachedLayer = null
+        return Triple(-1, -1L, 0L) to gfxDiag
+    }
+
+    private fun pickLayer(list: String): String? {
+        val lines = list.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        for (pkg in ScreenshotCapture.GAME_PACKAGES) {
+            val hits = lines.filter { it.contains(pkg) }
+            if (hits.isEmpty()) continue
+            return hits.firstOrNull { it.contains("SurfaceView") && it.contains("BLAST") }
+                ?: hits.firstOrNull { it.contains("SurfaceView") }
+                ?: hits.firstOrNull { !it.contains("Background") && !it.contains("Bounds") }
+                ?: hits.first()
+        }
+        return null
+    }
+
+    /** --latency 輸出：首行 refresh period，其後每行三個 ns 時間戳
+     *  （desired/actual present/ready）。用 actual present 算最近 1 秒幀率。 */
+    private fun parseLatencyFps(out: String): Int {
+        val stamps = mutableListOf<Long>()
+        for (line in out.lines().drop(1)) {
+            val parts = line.trim().split(Regex("\\s+"))
+            if (parts.size < 2) continue
+            val t = parts[1].toLongOrNull() ?: continue
+            if (t > 0 && t < Long.MAX_VALUE / 2) stamps.add(t)
+        }
+        if (stamps.size < 2) return -1
+        val sorted = stamps.distinct().sorted()
+        val latest = sorted.last()
+        val ageMs = (SystemClock.elapsedRealtimeNanos() - latest) / 1_000_000
+        if (ageMs > 2_000) return -1
+        val window = sorted.filter { it > latest - 1_000_000_000L }
+        if (window.size < 2) return window.size
+        val span = latest - window.first()
+        if (span <= 0) return -1
+        return min(240, ((window.size - 1) * 1_000_000_000L / span).toInt())
+    }
+
     /** GPU 使用率：ADB/Shizuku shell 讀 kgsl busy%（高通）或 devfreq load；
      *  讀不到回 -1 顯示 --，不給假數字。 */
-    private fun readGpuPct(): Int {
+    private fun readGpuPct(viaAdb: Boolean): Int {
         val cmds = listOf(
             "cat /sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",
             "cat /sys/class/kgsl/kgsl-3d0/gpubusy",
@@ -194,13 +302,15 @@ class OverlayService : Service() {
             val v = m.groupValues[1].toIntOrNull() ?: return -1
             return if (v in 0..100) v else -1
         }
-        try {
-            val adb = AdbBridge.get(this)
-            if (adb.lastState == AdbBridge.State.READY) {
-                for (c in cmds) { val v = parse(adb.execText(c)); if (v >= 0) return v }
-                return -1
-            }
-        } catch (_: Exception) {}
+        if (viaAdb) {
+            try {
+                val adb = AdbBridge.get(this)
+                if (adb.isConnected) {
+                    for (c in cmds) { val v = parse(adb.execText(c)); if (v >= 0) return v }
+                    return -1
+                }
+            } catch (_: Exception) {}
+        }
         return try { ShizukuBridge.get(this).gpuBusy() } catch (_: Exception) { -1 }
     }
 

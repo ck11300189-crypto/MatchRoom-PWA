@@ -182,6 +182,15 @@ class MainActivity : Activity() {
             } catch (_: Exception) {}
         }
         @JavascriptInterface
+        fun getOverlayDiag(): String {
+            val adb = AdbBridge.get(this@MainActivity)
+            val shizuku = ShizukuBridge.get(this@MainActivity)
+            return "ADB 狀態 " + adb.lastState + "／已連線 " + adb.isConnected +
+                "／配對過 " + adb.hasPairedBefore() +
+                "；Shizuku 運行 " + shizuku.isRunning() + "／已授權 " + shizuku.permissionGranted() +
+                "；" + OverlayService.fpsDiag
+        }
+        @JavascriptInterface
         fun updateOverlay(score: String, speaking: String) {
             OverlayService.scoreLine = score; OverlayService.speakingLine = speaking; OverlayService.onSpeakingChanged?.invoke()
         }

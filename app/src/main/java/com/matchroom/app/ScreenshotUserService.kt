@@ -66,6 +66,28 @@ class ScreenshotUserService : IScreenshotService.Stub() {
         return -1
     }
 
+    override fun shellFixed(what: Int, arg: String?): String {
+        val cmd = when (what) {
+            1 -> {
+                if (arg !in GAME_PACKAGES) return "ERR bad pkg"
+                arrayOf("dumpsys", "gfxinfo", arg!!)
+            }
+            2 -> arrayOf("dumpsys", "SurfaceFlinger", "--list")
+            3 -> {
+                val layer = arg ?: return "ERR no layer"
+                if (layer.length > 300 || layer.contains('\n')) return "ERR bad layer"
+                arrayOf("dumpsys", "SurfaceFlinger", "--latency", layer)
+            }
+            else -> return "ERR bad what"
+        }
+        return try {
+            val process = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+            val text = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            text.take(200_000)
+        } catch (e: Exception) { "ERR " + (e.message ?: e.javaClass.simpleName) }
+    }
+
     override fun foregroundPackage(): String {
         return try {
             val process = ProcessBuilder("dumpsys", "window", "windows")
@@ -82,6 +104,7 @@ class ScreenshotUserService : IScreenshotService.Stub() {
     }
 
     companion object {
+        private val GAME_PACKAGES = setOf("com.garena.game.fctw", "com.tencent.tmgp.speedmobile")
         fun parseForegroundPackage(dumpsys: String): String {
             val regex = Regex("mCurrentFocus=Window\\{[^}]*\\s([A-Za-z0-9_.]+)/")
             return regex.find(dumpsys)?.groupValues?.get(1) ?: ""

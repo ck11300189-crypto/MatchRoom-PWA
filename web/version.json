@@ -1,1 +1,1 @@
-{"version": "1.5.5", "changelog": "浮窗版面重做：整齊小字排列、完全穿透觸控不誤觸，縮放／行高／刷新／顏色在設定頁調整。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.5/MatchRoom-v1.5.5.apk"}
+{"version": "1.5.6", "changelog": "浮窗版面重做（整齊小字、完全穿透、設定調縮放/顏色）＋修幀率讀不到（自動連 ADB、支援 Shizuku、SurfaceFlinger 計幀），設定頁有浮窗診斷。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.6/MatchRoom-v1.5.6.apk"}

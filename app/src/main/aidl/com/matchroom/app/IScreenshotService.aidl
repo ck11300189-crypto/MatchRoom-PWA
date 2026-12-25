@@ -22,6 +22,9 @@ interface IScreenshotService {
     /** GPU busy percent via sysfs, or -1 if unreadable. */
     int gpuBusy() = 4;
 
+    /** Fixed diagnostics commands: 1=gfxinfo(arg=pkg) 2=SF --list 3=SF --latency(arg=layer). */
+    String shellFixed(int what, String arg) = 5;
+
     /** Required by Shizuku: transaction code 16777114 destroys the service. */
     void destroy() = 16777114;
 }
