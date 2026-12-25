@@ -150,6 +150,18 @@ class MainActivity : Activity() {
         fun openUrl(url: String) = openExternal(url)
         @JavascriptInterface
         fun consumePendingCallback(): String = ""
+        @JavascriptInterface
+        fun shareText(text: String) {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(intent, "分享房間"))
+                } catch (_: Exception) { }
+            }
+        }
     }
 
     inner class MapNotificationBridge {
