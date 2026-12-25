@@ -1,1 +1,1 @@
-{"version": "1.5.4", "changelog": "浮窗每個項目可分開開關，新增 GPU 使用率（需連 ADB／Shizuku）；更新版本後裝置統計立刻回報。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.4/MatchRoom-v1.5.4.apk"}
+{"version": "1.5.5", "changelog": "浮窗版面重做：整齊小字排列、完全穿透觸控不誤觸，縮放／行高／刷新／顏色在設定頁調整。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.5/MatchRoom-v1.5.5.apk"}

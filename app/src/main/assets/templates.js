@@ -112,6 +112,29 @@ async function shareRoom(){
 }
 const OV_KEYS=["Score","Fps","Temp","Ram","Watts","Gpu","Speaking"];
 function overlayItems(){try{return JSON.parse(localStorage.getItem("mr_overlay_items")||"{}")}catch(e){return{}}}
+function syncOverlayLabels(){
+  const m=[["overlayScaleVal","overlayScale","%"],["overlayLineVal","overlayLine","%"],
+    ["overlayRefreshVal","overlayRefresh","ms"],["overlayAlphaVal","overlayAlpha","%"]];
+  for(const [a,b,u] of m){const el=$(a),src=$(b);if(el&&src)el.textContent=src.value+u}
+}
+function applyOverlaySettings(){
+  syncOverlayLabels();
+  const on=!!$("overlayToggle")?.checked, drag=!!$("overlayDrag")?.checked;
+  const alpha=parseInt($("overlayAlpha")?.value||"0",10);
+  const scale=parseInt($("overlayScale")?.value||"100",10);
+  const line=parseInt($("overlayLine")?.value||"100",10);
+  const refresh=parseInt($("overlayRefresh")?.value||"1000",10);
+  const color=$("overlayColor")?.value||"#ffffff";
+  localStorage.setItem("mr_overlay_on",on?"1":"0");
+  localStorage.setItem("mr_overlay_alpha2",String(alpha));
+  localStorage.setItem("mr_overlay_scale",String(scale));
+  localStorage.setItem("mr_overlay_line",String(line));
+  localStorage.setItem("mr_overlay_refresh",String(refresh));
+  localStorage.setItem("mr_overlay_color2",color);
+  if(window.AndroidAuth&&AndroidAuth.setOverlay)
+    AndroidAuth.setOverlay(on,alpha,color,scale,line,refresh,drag);
+  else if(on)toast("浮窗是 Android 版功能");
+}
 function pushOverlayItems(){
   if(window.AndroidAuth&&AndroidAuth.setOverlayItems){
     try{AndroidAuth.setOverlayItems(JSON.stringify(overlayItems()))}catch(e){}
@@ -119,7 +142,7 @@ function pushOverlayItems(){
 }
 function pushOverlay(s){
   if(!(window.AndroidAuth&&AndroidAuth.updateOverlay))return;
-  let score="MatchRoom";
+  let score="";
   if(s&&s.templateMode&&s.wheelState){score=players.map(p=>p.name+" "+((s.wheelState.hp||{})[p.id]??s.templateMode.hp)).join("  ")}
   else if(s&&room){score=teamList().map(t=>t+" "+teamTotal(t)).join(" : ")+(currentMap?"  "+currentMap:"")}
   try{AndroidAuth.updateOverlay(score,window.__mrSpeaking||"")}catch(e){}
@@ -146,11 +169,16 @@ function foldSettings(){
 }
 function init(){ foldSettings();
   const _ov=$("overlayToggle");if(_ov)_ov.checked=localStorage.getItem("mr_overlay_on")==="1";
-  const _oa=$("overlayAlpha");if(_oa)_oa.value=localStorage.getItem("mr_overlay_alpha")||"15";
-  const _oc=$("overlayColor");if(_oc)_oc.value=localStorage.getItem("mr_overlay_color")||"white";
+  const _od=$("overlayDrag");if(_od)_od.checked=false;
+  const _set=(id,key,def)=>{const el=$(id);if(el)el.value=localStorage.getItem(key)||def};
+  _set("overlayAlpha","mr_overlay_alpha2","0");_set("overlayScale","mr_overlay_scale","100");
+  _set("overlayLine","mr_overlay_line","100");_set("overlayRefresh","mr_overlay_refresh","1000");
+  _set("overlayColor","mr_overlay_color2","#ffffff");
+  syncOverlayLabels();
   const _items=overlayItems();
   for(const k of OV_KEYS){const el=$("ovShow"+k);if(el)el.checked=_items[k.toLowerCase()]!==false}
   pushOverlayItems();
+  if(localStorage.getItem("mr_overlay_on")==="1")applyOverlaySettings();
   const tb=$("templateBtn");if(tb)tb.onclick=()=>{renderTemplatePanel();screen("templates")};
   const pb=$("profileBtn");if(pb)pb.onclick=()=>{renderProfile();screen("profile")};
   const back1=$("templatesBack");if(back1)back1.onclick=()=>screen("home");
@@ -163,6 +191,10 @@ function init(){ foldSettings();
     if(e.target.id==="saveFixedName"){const v=$("fixedNameInput").value.trim();
       localStorage.setItem("mr_fixed_name",v);const n=$("nickname");if(n&&v)n.value=v;toast("已固定名字："+v)}
   });
+  document.addEventListener("input",e=>{
+    if(["overlayAlpha","overlayColor","overlayScale","overlayLine","overlayRefresh"].includes(e.target.id))
+      applyOverlaySettings();
+  });
   document.addEventListener("change",e=>{
     if(e.target.id&&e.target.id.startsWith("ovShow")){
       const items=overlayItems();
@@ -170,11 +202,8 @@ function init(){ foldSettings();
       localStorage.setItem("mr_overlay_items",JSON.stringify(items));
       pushOverlayItems();
     }
-    if(e.target.id==="overlayToggle"||e.target.id==="overlayAlpha"||e.target.id==="overlayColor"){
-      const on=$("overlayToggle")?.checked,alpha=parseInt($("overlayAlpha")?.value||"15",10),color=$("overlayColor")?.value||"white";
-      localStorage.setItem("mr_overlay_on",on?"1":"0");localStorage.setItem("mr_overlay_alpha",String(alpha));localStorage.setItem("mr_overlay_color",color);
-      if(window.AndroidAuth&&AndroidAuth.setOverlay)AndroidAuth.setOverlay(!!on,alpha,color);
-      else if(on)toast("浮窗是 Android 版功能");
+    if(["overlayToggle","overlayDrag","overlayAlpha","overlayColor","overlayScale","overlayLine","overlayRefresh"].includes(e.target.id)){
+      applyOverlaySettings();
     }
   });
   const q=new URLSearchParams(location.search).get("room");

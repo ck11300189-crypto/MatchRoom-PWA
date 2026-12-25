@@ -152,8 +152,12 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun consumePendingCallback(): String = ""
         @JavascriptInterface
-        fun setOverlay(enabled: Boolean, alphaPct: Int, color: String) {
+        fun setOverlay(enabled: Boolean, alphaPct: Int, color: String,
+                       scalePct: Int, linePct: Int, refreshMs: Int, dragMode: Boolean) {
             OverlayService.alphaPct = alphaPct; OverlayService.colorName = color
+            OverlayService.scalePct = scalePct; OverlayService.linePct = linePct
+            OverlayService.refreshMs = refreshMs; OverlayService.dragMode = dragMode
+            OverlayService.onStyleChanged?.invoke()
             runOnUiThread {
                 if (enabled) {
                     if (!Settings.canDrawOverlays(this@MainActivity)) {
