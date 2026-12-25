@@ -46,7 +46,7 @@ class OverlayService : Service() {
     @Volatile private var running = true
     private val tick = object : Runnable {
         override fun run() {
-            updateText()
+            try { updateText() } catch (_: Throwable) {}
             handler.postDelayed(this, refreshMs.coerceIn(250, 2000).toLong())
         }
     }
@@ -124,10 +124,10 @@ class OverlayService : Service() {
                 else -> false
             }
         }
-        onSpeakingChanged = { handler.post { updateText() } }
-        onStyleChanged = { handler.post { applyStyle(); applyTouchMode(); updateText() } }
+        onSpeakingChanged = { handler.post { try { updateText() } catch (_: Throwable) {} } }
+        onStyleChanged = { handler.post { try { applyStyle(); applyTouchMode(); updateText() } catch (_: Throwable) {} } }
         handler.post(tick)
-        Thread { fpsLoop() }.start()
+        Thread { try { fpsLoop() } catch (_: Throwable) {} }.start()
     }
 
     /** 預設鎖定：FLAG_NOT_TOUCHABLE 完全穿透；拖曳模式才可觸控。 */
@@ -215,11 +215,11 @@ class OverlayService : Service() {
                     fpsDiag = "路線 $route｜$diag"
                     gpuPct = if (showGpu) readGpuPct(route.startsWith("ADB")) else -1
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 gameFps = -1
                 fpsDiag = "讀取例外：" + (e.message ?: e.javaClass.simpleName)
             }
-            try { Thread.sleep(2000) } catch (_: Exception) { return }
+            try { Thread.sleep(2000) } catch (_: Throwable) { return }
         }
     }
 

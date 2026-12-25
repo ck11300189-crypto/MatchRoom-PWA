@@ -57,6 +57,13 @@ class MainActivity : Activity() {
                 }
                 return false
             }
+            override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                // WebView 渲染程序崩潰（設定頁大量毛玻璃捲動曾閃退）：
+                // 不要讓整個 App 跟著死，重建 WebView 回首頁。
+                try { view?.destroy() } catch (_: Throwable) {}
+                try { recreate() } catch (_: Throwable) {}
+                return true
+            }
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 dispatchPendingAuth()
@@ -146,8 +153,8 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); OverlayService.dragMode = true; OverlayService.onStyleChanged?.invoke() }
-    override fun onPause() { OverlayService.dragMode = false; OverlayService.onStyleChanged?.invoke(); super.onPause() }
+    override fun onResume() { super.onResume(); OverlayService.dragMode = true; try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {} }
+    override fun onPause() { OverlayService.dragMode = false; try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {} super.onPause() }
 
     inner class AndroidAuthBridge {
         @JavascriptInterface
@@ -160,14 +167,14 @@ class MainActivity : Activity() {
             OverlayService.alphaPct = alphaPct; OverlayService.colorName = color
             OverlayService.scalePct = scalePct; OverlayService.linePct = linePct
             OverlayService.refreshMs = refreshMs // dragMode 由前台/背景決定，不用設定開關
-            OverlayService.onStyleChanged?.invoke()
+            try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {}
             runOnUiThread {
                 if (enabled) {
                     if (!Settings.canDrawOverlays(this@MainActivity)) {
                         try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + packageName))) } catch (_: Exception) {}
-                    } else startService(Intent(this@MainActivity, OverlayService::class.java))
-                } else stopService(Intent(this@MainActivity, OverlayService::class.java))
+                    } else try { startService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
+                } else try { stopService(Intent(this@MainActivity, OverlayService::class.java)) } catch (_: Throwable) {}
             }
         }
         @JavascriptInterface
@@ -185,14 +192,14 @@ class MainActivity : Activity() {
             } catch (_: Exception) {}
         }
         @JavascriptInterface
-        fun getOverlayDiag(): String {
+        fun getOverlayDiag(): String = try {
             val adb = AdbBridge.get(this@MainActivity)
             val shizuku = ShizukuBridge.get(this@MainActivity)
-            return "ADB 狀態 " + adb.lastState + "／已連線 " + adb.isConnected +
+            "ADB 狀態 " + adb.lastState + "／已連線 " + adb.isConnected +
                 "／配對過 " + adb.hasPairedBefore() +
                 "；Shizuku 運行 " + shizuku.isRunning() + "／已授權 " + shizuku.permissionGranted() +
                 "；" + OverlayService.fpsDiag
-        }
+        } catch (e: Throwable) { "浮窗診斷讀取失敗：" + (e.message ?: e.javaClass.simpleName) }
         @JavascriptInterface
         fun updateOverlay(score: String, speaking: String) {
             OverlayService.scoreLine = score; OverlayService.speakingLine = speaking; OverlayService.onSpeakingChanged?.invoke()

@@ -1,1 +1,1 @@
-{"version": "1.5.7", "changelog": "浮窗文字更細更小、顏色色票可換、App 內預設可拖曳＋雙指縮放（進遊戲自動穿透）；控制台版本分佈改折疊。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.7/MatchRoom-v1.5.7.apk"}
+{"version": "1.5.8", "changelog": "修復設定頁滑到浮窗區閃退（WebView 渲染崩潰自動重建、浮窗橋接全面防護）；設定摺疊區與頂欄重疊修正。", "downloadUrl": "https://github.com/ck11300189-crypto/MatchRoom-PWA/releases/download/v1.5.8/MatchRoom-v1.5.8.apk"}
