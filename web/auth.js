@@ -6,7 +6,7 @@
   const ready=new Promise(r=>readyResolve=r);
   const enc=s=>new TextEncoder().encode(s);
   const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  const redirectUrl=()=>window.AndroidAuth?'matchroom://auth/callback':(location.origin+location.pathname);
+  const redirectUrl=()=>window.AndroidAuth?'matchroom-test://auth/callback':(location.origin+location.pathname);
   async function makePkce(){const verifier=random(32);localStorage.setItem(VERIFIER_KEY,verifier);const digest=await crypto.subtle.digest('SHA-256',enc(verifier));return {code_challenge:b64url(digest),code_challenge_method:'s256'};}
   function random(n=32){const b=new Uint8Array(n);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
   function save(){if(session)localStorage.setItem(KEY,JSON.stringify(session));else localStorage.removeItem(KEY);}
