@@ -133,6 +133,13 @@ class ShizukuBridge private constructor(context: Context) {
         }
     }
 
+    fun gpuBusy(): Int = synchronized(lock) {
+        try {
+            if (!isRunning() || !permissionGranted()) -1
+            else ensureService(5_000).gpuBusy()
+        } catch (_: Exception) { -1 }
+    }
+
     fun foregroundPackage(): String = synchronized(lock) {
         if (!isRunning() || !permissionGranted()) return ""
         try { ensureService(5_000).foregroundPackage() ?: "" } catch (_: Exception) { "" }

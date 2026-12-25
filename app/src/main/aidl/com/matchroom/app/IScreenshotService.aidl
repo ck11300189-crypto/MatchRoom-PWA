@@ -19,6 +19,9 @@ interface IScreenshotService {
     /** Foreground app package via dumpsys, or empty string. */
     String foregroundPackage() = 3;
 
+    /** GPU busy percent via sysfs, or -1 if unreadable. */
+    int gpuBusy() = 4;
+
     /** Required by Shizuku: transaction code 16777114 destroys the service. */
     void destroy() = 16777114;
 }

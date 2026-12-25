@@ -20,6 +20,13 @@ class OverlayService : Service() {
         @Volatile var onSpeakingChanged: (() -> Unit)? = null
         @Volatile var alphaPct: Int = 15
         @Volatile var colorName: String = "white"
+        @Volatile var showScore = true
+        @Volatile var showFps = true
+        @Volatile var showTemp = true
+        @Volatile var showRam = true
+        @Volatile var showWatts = true
+        @Volatile var showGpu = true
+        @Volatile var showSpeaking = true
     }
     private lateinit var wm: WindowManager
     private var tv: OutlineTextView? = null
@@ -28,6 +35,7 @@ class OverlayService : Service() {
     private var params: WindowManager.LayoutParams? = null
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var gameFps: Int = -1
+    @Volatile private var gpuPct: Int = -1
     @Volatile private var running = true
     private val tick = object : Runnable {
         override fun run() { updateText(); handler.postDelayed(this, 1000) }
@@ -187,8 +195,31 @@ class OverlayService : Service() {
                     if (total > 0) { lastFrames = total; lastAt = now } else gameFps = -1
                 } else { gameFps = -1; lastFrames = -1 }
             } catch (_: Exception) { gameFps = -1 }
+            gpuPct = if (showGpu) readGpuPct() else -1
             try { Thread.sleep(2000) } catch (_: Exception) { return }
         }
+    }
+
+    /** GPU 使用率：ADB/Shizuku shell 讀 kgsl busy%（高通）或 devfreq load；
+     *  讀不到回 -1 顯示 --，不給假數字。 */
+    private fun readGpuPct(): Int {
+        val cmds = listOf(
+            "cat /sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",
+            "cat /sys/class/kgsl/kgsl-3d0/gpubusy",
+            "cat /sys/class/devfreq/*gpu*/load 2>/dev/null | head -1")
+        fun parse(out: String): Int {
+            val m = Regex("(\\d{1,3})").find(out.trim()) ?: return -1
+            val v = m.groupValues[1].toIntOrNull() ?: return -1
+            return if (v in 0..100) v else -1
+        }
+        try {
+            val adb = AdbBridge.get(this)
+            if (adb.lastState == AdbBridge.State.READY) {
+                for (c in cmds) { val v = parse(adb.execText(c)); if (v >= 0) return v }
+                return -1
+            }
+        } catch (_: Exception) {}
+        return try { ShizukuBridge.get(this).gpuBusy() } catch (_: Exception) { -1 }
     }
 
     private fun updateText() {
@@ -206,10 +237,17 @@ class OverlayService : Service() {
         val mi = ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
         val ram = if (mi.totalMem > 0) "RAM ${100 - mi.availMem * 100 / mi.totalMem}%" else "RAM --%"
         val fps = if (gameFps >= 0) "${gameFps}fps" else "--fps"
+        val gpu = if (gpuPct >= 0) "GPU ${gpuPct}%" else "GPU --%"
+        val stats = mutableListOf<String>()
+        if (showFps) stats.add(fps)
+        if (showTemp) stats.add(temp)
+        if (showRam) stats.add(ram)
+        if (showWatts) stats.add(watts)
+        if (showGpu) stats.add(gpu)
         val lines = mutableListOf<String>()
-        if (scoreLine.isNotEmpty()) lines.add(scoreLine)
-        lines.add("$fps  $temp  $ram  $watts")
-        if (speakingLine.isNotEmpty()) lines.add(speakingLine)
+        if (showScore && scoreLine.isNotEmpty()) lines.add(scoreLine)
+        if (stats.isNotEmpty()) lines.add(stats.joinToString("  "))
+        if (showSpeaking && speakingLine.isNotEmpty()) lines.add(speakingLine)
         val newText = lines.joinToString("\n")
         if (text.text.toString() != newText) { text.text = newText; placeHandles() }
     }

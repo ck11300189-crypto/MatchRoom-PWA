@@ -50,6 +50,22 @@ class ScreenshotUserService : IScreenshotService.Stub() {
         return png.copyOfRange(offset, end)
     }
 
+    override fun gpuBusy(): Int {
+        val cmds = listOf(
+            arrayOf("cat", "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage"),
+            arrayOf("cat", "/sys/class/kgsl/kgsl-3d0/gpubusy"))
+        for (cmd in cmds) {
+            try {
+                val process = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+                val text = process.inputStream.bufferedReader().use { it.readText() }
+                process.waitFor()
+                val v = Regex("(\\d{1,3})").find(text.trim())?.groupValues?.get(1)?.toIntOrNull()
+                if (v != null && v in 0..100) return v
+            } catch (_: Exception) {}
+        }
+        return -1
+    }
+
     override fun foregroundPackage(): String {
         return try {
             val process = ProcessBuilder("dumpsys", "window", "windows")

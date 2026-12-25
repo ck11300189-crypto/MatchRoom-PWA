@@ -164,6 +164,20 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface
+        fun setOverlayItems(json: String) {
+            try {
+                val o = org.json.JSONObject(json)
+                OverlayService.showScore = o.optBoolean("score", true)
+                OverlayService.showFps = o.optBoolean("fps", true)
+                OverlayService.showTemp = o.optBoolean("temp", true)
+                OverlayService.showRam = o.optBoolean("ram", true)
+                OverlayService.showWatts = o.optBoolean("watts", true)
+                OverlayService.showGpu = o.optBoolean("gpu", true)
+                OverlayService.showSpeaking = o.optBoolean("speaking", true)
+                OverlayService.onSpeakingChanged?.invoke()
+            } catch (_: Exception) {}
+        }
+        @JavascriptInterface
         fun updateOverlay(score: String, speaking: String) {
             OverlayService.scoreLine = score; OverlayService.speakingLine = speaking; OverlayService.onSpeakingChanged?.invoke()
         }

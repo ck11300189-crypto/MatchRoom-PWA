@@ -110,6 +110,13 @@ async function shareRoom(){
   if(navigator.clipboard){await navigator.clipboard.writeText(url);toast("已複製房間連結")}
   else toast(url);
 }
+const OV_KEYS=["Score","Fps","Temp","Ram","Watts","Gpu","Speaking"];
+function overlayItems(){try{return JSON.parse(localStorage.getItem("mr_overlay_items")||"{}")}catch(e){return{}}}
+function pushOverlayItems(){
+  if(window.AndroidAuth&&AndroidAuth.setOverlayItems){
+    try{AndroidAuth.setOverlayItems(JSON.stringify(overlayItems()))}catch(e){}
+  }
+}
 function pushOverlay(s){
   if(!(window.AndroidAuth&&AndroidAuth.updateOverlay))return;
   let score="MatchRoom";
@@ -141,6 +148,9 @@ function init(){ foldSettings();
   const _ov=$("overlayToggle");if(_ov)_ov.checked=localStorage.getItem("mr_overlay_on")==="1";
   const _oa=$("overlayAlpha");if(_oa)_oa.value=localStorage.getItem("mr_overlay_alpha")||"15";
   const _oc=$("overlayColor");if(_oc)_oc.value=localStorage.getItem("mr_overlay_color")||"white";
+  const _items=overlayItems();
+  for(const k of OV_KEYS){const el=$("ovShow"+k);if(el)el.checked=_items[k.toLowerCase()]!==false}
+  pushOverlayItems();
   const tb=$("templateBtn");if(tb)tb.onclick=()=>{renderTemplatePanel();screen("templates")};
   const pb=$("profileBtn");if(pb)pb.onclick=()=>{renderProfile();screen("profile")};
   const back1=$("templatesBack");if(back1)back1.onclick=()=>screen("home");
@@ -154,6 +164,12 @@ function init(){ foldSettings();
       localStorage.setItem("mr_fixed_name",v);const n=$("nickname");if(n&&v)n.value=v;toast("已固定名字："+v)}
   });
   document.addEventListener("change",e=>{
+    if(e.target.id&&e.target.id.startsWith("ovShow")){
+      const items=overlayItems();
+      for(const k of OV_KEYS){const el=$("ovShow"+k);if(el)items[k.toLowerCase()]=!!el.checked}
+      localStorage.setItem("mr_overlay_items",JSON.stringify(items));
+      pushOverlayItems();
+    }
     if(e.target.id==="overlayToggle"||e.target.id==="overlayAlpha"||e.target.id==="overlayColor"){
       const on=$("overlayToggle")?.checked,alpha=parseInt($("overlayAlpha")?.value||"15",10),color=$("overlayColor")?.value||"white";
       localStorage.setItem("mr_overlay_on",on?"1":"0");localStorage.setItem("mr_overlay_alpha",String(alpha));localStorage.setItem("mr_overlay_color",color);
