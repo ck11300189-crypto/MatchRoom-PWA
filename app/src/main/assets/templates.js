@@ -180,7 +180,7 @@ function init(){ foldSettings();
   pushOverlayItems();
   const _diag=()=>{const el=$("overlayDiag");if(document.hidden||!$("settings").classList.contains("active"))return;if(el&&window.AndroidAuth&&AndroidAuth.getOverlayDiag){
     try{el.textContent="浮窗診斷："+AndroidAuth.getOverlayDiag()}catch(e){}}};
-  _diag();setInterval(_diag,2000);
+  /* diag only on demand: native bridge timer removed (crash) */ document.addEventListener("click",e=>{if(e.target&&e.target.id==="overlayDiag")_diag()});
   if(localStorage.getItem("mr_overlay_on")==="1")applyOverlaySettings();
   const tb=$("templateBtn");if(tb)tb.onclick=()=>{renderTemplatePanel();screen("templates")};
   const pb=$("profileBtn");if(pb)pb.onclick=()=>{renderProfile();screen("profile")};

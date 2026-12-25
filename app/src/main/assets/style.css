@@ -240,10 +240,10 @@ header{height:auto;min-height:68px;padding-top:env(safe-area-inset-top,0px)}
 .settings-fold>summary::-webkit-details-marker{display:none}
 .settings-fold>summary::before{content:"▸ ";color:var(--muted)}
 .settings-fold[open]>summary::before{content:"▾ "}
-#settings .panel{padding:16px 18px 14px}
+#settings .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.92)}
 #settings .panel p.muted{margin:8px 0}
 #settings label{margin:10px 0 6px}
 #settings .checkrow{margin:8px 0}
 #settings input[type=range]{padding:6px 0}
-.screen.active #settings .panel{animation:none}
-#settings .panel{-webkit-backdrop-filter:blur(8px) saturate(150%);backdrop-filter:blur(8px) saturate(150%)}
+.screen.active #settings .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.92)}
+#settings .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.92)}
