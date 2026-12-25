@@ -8,7 +8,6 @@ import android.app.Notification
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.net.Uri
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.PermissionRequest
