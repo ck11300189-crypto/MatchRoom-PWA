@@ -240,3 +240,18 @@ body{padding-bottom:96px}.home-card{border-radius:28px;padding:20px}
 .room-score-card{display:flex;align-items:center;justify-content:space-between;text-align:center}
 .rsc-mid strong{display:block;font-size:34px;letter-spacing:2px}.rsc-mid small{color:var(--muted)}
 .settings-cards .panel{border-radius:26px}.qr-card{text-align:center}.qr-card img{border-radius:16px;background:#fff;padding:8px}
+
+/* 1.5.8 設定頁修正：摺疊區不重疊、頂欄避開狀態列、降低模糊成本防 WebView 渲染崩潰 */
+header{height:auto;min-height:68px;padding-top:env(safe-area-inset-top,0px)}
+.settings-fold{border-top:none;padding:0}
+.settings-fold>summary{font-weight:700;cursor:pointer;padding:2px 0 6px;font-size:15px;list-style:none;line-height:1.4}
+.settings-fold>summary::-webkit-details-marker{display:none}
+.settings-fold>summary::before{content:"▸ ";color:var(--muted)}
+.settings-fold[open]>summary::before{content:"▾ "}
+#settings .panel{padding:16px 18px 14px}
+#settings .panel p.muted{margin:8px 0}
+#settings label{margin:10px 0 6px}
+#settings .checkrow{margin:8px 0}
+#settings input[type=range]{padding:6px 0}
+.screen.active #settings .panel{animation:none}
+#settings .panel{-webkit-backdrop-filter:blur(8px) saturate(150%);backdrop-filter:blur(8px) saturate(150%)}

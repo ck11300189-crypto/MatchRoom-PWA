@@ -178,7 +178,7 @@ function init(){ foldSettings();
   const _items=overlayItems();
   for(const k of OV_KEYS){const el=$("ovShow"+k);if(el)el.checked=_items[k.toLowerCase()]!==false}
   pushOverlayItems();
-  const _diag=()=>{const el=$("overlayDiag");if(el&&window.AndroidAuth&&AndroidAuth.getOverlayDiag){
+  const _diag=()=>{const el=$("overlayDiag");if(document.hidden||!$("settings").classList.contains("active"))return;if(el&&window.AndroidAuth&&AndroidAuth.getOverlayDiag){
     try{el.textContent="浮窗診斷："+AndroidAuth.getOverlayDiag()}catch(e){}}};
   _diag();setInterval(_diag,2000);
   if(localStorage.getItem("mr_overlay_on")==="1")applyOverlaySettings();
