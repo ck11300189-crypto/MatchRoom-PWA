@@ -1,0 +1,129 @@
+/* 1.5.0 賽制模板 / 個人主頁 / 房間分享 */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TKEY="mr_my_templates",SKEY="mr_my_stats";
+let selected=null,lastDrawAt=0,spinning=false;
+function myTemplates(){try{return JSON.parse(localStorage.getItem(TKEY)||"[]")}catch(e){return[]}}
+function saveTemplates(a){try{localStorage.setItem(TKEY,JSON.stringify(a))}catch(e){}}
+function stats(){try{return JSON.parse(localStorage.getItem(SKEY)||"{}")}catch(e){return{}}}
+function saveStats(s){try{localStorage.setItem(SKEY,JSON.stringify(s))}catch(e){}}
+const BUILTIN={type:"wheel",name:"轉盤滴血賽",hp:20,banClass:"T",
+ desc:"每人初始血量，每局隨機地圖；跑完轉盤抽名次（第2名~最後一名），抽到誰扣地圖星數的血；第一名不扣、下一局禁車；血歸零出局，剩2人不用禁車。"};
+function allTemplates(){return [BUILTIN,...myTemplates()]}
+function banLabel(c){return c==="S"?"聯賽車":"T 車"}
+function renderTemplatePanel(){
+  const el=$("templateList");if(!el)return;
+  el.innerHTML=allTemplates().map((t,i)=>`<div class="scoreline"><span><b>${esc(t.name)}</b><small class="muted"> 血量 ${t.hp} · 禁${banLabel(t.banClass)}</small></span>
+    <span><button type="button" class="secondary small" data-tpl-use="${i}">用這個開房</button>
+    <button type="button" class="secondary small" data-tpl-edit="${i}">修改參數</button></span></div>`).join("")
+    +`<p class="muted">${esc(BUILTIN.desc)}</p>
+      <div class="panel" style="margin-top:8px"><h3>AI 自定義賽制（即將推出）</h3>
+      <p class="muted">之後可以用一句話描述你的賽制，AI 會生成專屬規則存成模板。入口先留著，功能開發中。</p>
+      <input id="aiRuleInput" placeholder="例如：比誰更慢，慢超過3秒直接贏" disabled>
+      <button class="secondary" disabled>AI 生成賽制（開發中）</button></div>`;
+  el.querySelectorAll("[data-tpl-use]").forEach(b=>b.onclick=()=>selectTemplate(allTemplates()[+b.dataset.tplUse]));
+  el.querySelectorAll("[data-tpl-edit]").forEach(b=>b.onclick=()=>editTemplate(allTemplates()[+b.dataset.tplEdit]));
+}
+function selectTemplate(t){
+  selected={type:"wheel",name:t.name,hp:t.hp,banClass:t.banClass};
+  const n=$("selectedTemplate");
+  if(n){n.style.display="";n.innerHTML=`已選模板：<b>${esc(t.name)}</b>（血量 ${t.hp}、禁${banLabel(t.banClass)}）圖池／對局數設定不生效，只保留房間名稱。 <button type="button" class="secondary small" id="clearTemplate">取消模板</button>`;
+    $("clearTemplate").onclick=()=>{selected=null;n.style.display="none";toast("已取消模板，回到一般房間")};}
+  screen("home");toast("已選模板「"+t.name+"」，按建立房間開始");
+}
+function editTemplate(t){
+  const name=prompt("模板名稱",t.name);if(name===null)return;
+  const hp=parseInt(prompt("初始血量",t.hp),10);if(!(hp>=1&&hp<=999))return toast("血量要 1～999");
+  const ban=prompt("第一名下一局禁哪種車？輸入 T 或 S（S=聯賽車）",t.banClass);
+  if(ban===null)return;const banClass=String(ban).trim().toUpperCase()==="S"?"S":"T";
+  const arr=myTemplates();arr.push({type:"wheel",name:name.trim()||t.name,hp,banClass});saveTemplates(arr);
+  renderTemplatePanel();renderProfile();toast("已另存模板「"+(name.trim()||t.name)+"」");
+}
+function renderProfile(){
+  const el=$("profileBody");if(!el)return;
+  const s=stats();const matches=s.matches||0,wins=s.wins||0;
+  const best=Object.entries(s.bestByMap||{}).sort((a,b)=>a[1]-b[1]).slice(0,10);
+  let carRows="";
+  try{const counts=JSON.parse(localStorage.getItem("mr_car_use_counts")||"{}");
+    carRows=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5)
+      .map(([id,n])=>`<div class="scoreline"><span>車輛 ${esc(id).slice(0,8)}</span><b>選過 ${n} 次</b></div>`).join("");}catch(e){}
+  el.innerHTML=`<div class="scoreline"><span>總場次</span><b>${matches}</b></div>
+    <div class="scoreline"><span>勝場</span><b>${wins}</b></div>
+    <div class="scoreline"><span>勝率</span><b>${matches?Math.round(wins/matches*100):0}%</b></div>
+    <h3>每圖最佳成績</h3>${best.length?best.map(([m,ms])=>`<div class="scoreline"><span>${esc(m)}</span><b>${formatTime(ms)}</b></div>`).join(""):'<p class="muted">尚無紀錄，打完一場就會開始累積。</p>'}
+    <h3>常用車</h3>${carRows||'<p class="muted">尚無選車紀錄。</p>'}
+    <h3>我的模板</h3>${myTemplates().length?myTemplates().map(t=>`<div class="scoreline"><span>${esc(t.name)}</span><b>血量 ${t.hp} · 禁${banLabel(t.banClass)}</b></div>`).join(""):'<p class="muted">尚無自訂模板，在賽制模板裡修改參數另存。</p>'}`;
+}
+function recordBest(map,ms){if(!map||!(ms>=0))return;const s=stats();s.bestByMap=s.bestByMap||{};
+  if(!s.bestByMap[map]||ms<s.bestByMap[map]){s.bestByMap[map]=ms;saveStats(s)}}
+function recordFinished(key,won){const s=stats();if(s.lastFinishedKey===key)return;
+  s.lastFinishedKey=key;s.matches=(s.matches||0)+1;if(won)s.wins=(s.wins||0)+1;saveStats(s)}
+/* 轉盤動畫：扇形 2~N 名，停在抽中名次 */
+function spinWheel(draw){
+  const wrap=$("wheelWrap");if(!wrap||!draw||spinning)return;
+  const ranks=draw.ranked.length;const segs=[];for(let r=2;r<=ranks;r++)segs.push(r);
+  if(segs.length<2)return;
+  spinning=true;wrap.style.display="";
+  const seg=360/segs.length,target=segs.indexOf(draw.drawRank);
+  const finalRot=360*5+(360-(target*seg+seg/2));
+  const colors=["#f6c453","#7fd1c0","#f28b82","#8ab4f8","#c58af9","#fdd663"];
+  const grad=segs.map((r,i)=>`${colors[i%colors.length]} ${i*seg}deg ${(i+1)*seg}deg`).join(",");
+  wrap.innerHTML=`<div class="wheel-title">轉盤抽名次…</div>
+    <div class="wheel-pointer">▼</div>
+    <div class="wheel" id="wheelDisc" style="background:conic-gradient(${grad})">
+    ${segs.map((r,i)=>`<span class="wheel-label" style="transform:rotate(${i*seg+seg/2}deg) translateY(-78px)">第${r}名</span>`).join("")}</div>
+    <div class="wheel-result" id="wheelResult"></div>`;
+  const disc=$("wheelDisc");
+  requestAnimationFrame(()=>{disc.style.transition="transform 3.2s cubic-bezier(.12,.8,.08,1)";
+    disc.style.transform=`rotate(${finalRot}deg)`;});
+  setTimeout(()=>{spinning=false;
+    const victim=players.find(p=>p.id===draw.victimId);
+    const r=$("wheelResult");if(r)r.textContent=`抽中第 ${draw.drawRank} 名：${victim?victim.name:""} 扣 ${draw.damage} 血（剩 ${draw.victimHp}）`;
+  },3400);
+}
+function renderWheel(s){
+  const panel=$("wheelPanel");if(!panel)return;
+  const tpl=s&&s.templateMode,ws=s&&s.wheelState;
+  if(!tpl){panel.style.display="none";return}
+  panel.style.display="";
+  const hp=(ws&&ws.hp)||{};
+  const banName=ws&&ws.banPlayerId?(players.find(p=>p.id===ws.banPlayerId)||{}).name:null;
+  $("wheelBody").innerHTML=`<p class="muted">${esc(tpl.name)} · 初始血量 ${tpl.hp} · 第一名下一局禁${banLabel(tpl.banClass)}${banName?` · 本局禁車：<b>${esc(banName)}</b>`:""}</p>`
+    +players.map(p=>{const v=hp[p.id];return `<div class="scoreline"><span>${esc(p.name)}${v!==undefined&&v<=0?"（出局）":""}</span><b>${v===undefined?tpl.hp:v} 血</b></div>`}).join("")
+    +((ws&&ws.log)||[]).slice(-5).reverse().map(e=>{
+      const vic=players.find(p=>p.id===e.victimId),fst=players.find(p=>p.id===e.firstId);
+      return `<div class="scoreline"><span>第${e.round}局 ${esc(e.map)}（${e.stars}星）第一 ${esc(fst?fst.name:"")}</span><b>抽中第${e.drawRank}名 ${esc(vic?vic.name:"")} -${e.damage}</b></div>`}).join("");
+  const draw=ws&&ws.lastDraw;
+  if(draw&&draw.at&&draw.at!==lastDrawAt){lastDrawAt=draw.at;spinWheel(draw)}
+}
+async function shareRoom(){
+  if(!room)return toast("尚未加入房間");
+  const url="https://ck11300189-crypto.github.io/MatchRoom-PWA/?room="+room.code;
+  const data={title:"MatchRoom 房間 "+room.code,text:"來打 MatchRoom！房號 "+room.code,url};
+  if(navigator.share){try{await navigator.share(data);return}catch(e){if(e&&e.name==="AbortError")return}}
+  if(window.AndroidAuth&&AndroidAuth.shareText){try{AndroidAuth.shareText(data.text+" "+url);return}catch(e){}}
+  if(navigator.clipboard){await navigator.clipboard.writeText(url);toast("已複製房間連結")}
+  else toast(url);
+}
+function onState(s){
+  renderWheel(s);
+  if(s&&s.status==="finished"&&room){
+    const won=s.templateMode?s.templateWinnerId===me.id:(s.winner&&me.team===s.winner);
+    recordFinished(room.code+"|"+(s.updatedAt||""),!!won);
+  }
+}
+function init(){
+  const tb=$("templateBtn");if(tb)tb.onclick=()=>{renderTemplatePanel();screen("templates")};
+  const pb=$("profileBtn");if(pb)pb.onclick=()=>{renderProfile();screen("profile")};
+  const back1=$("templatesBack");if(back1)back1.onclick=()=>screen("home");
+  const back2=$("profileBack");if(back2)back2.onclick=()=>screen("home");
+  const sh=$("shareRoomBtn");if(sh)sh.onclick=shareRoom;
+  const sh2=$("shareRoomBtn2");if(sh2)sh2.onclick=shareRoom;
+  const q=new URLSearchParams(location.search).get("room");
+  if(q&&/^[A-Za-z0-9]{6}$/.test(q)){const inp=$("roomCodeInput");if(inp)inp.value=q.toUpperCase();
+    toast("已帶入房號 "+q.toUpperCase()+"，輸入暱稱後按加入");}
+}
+window.MRTemplates={get selected(){return selected},onState,recordBest,renderProfile,shareRoom};
+document.addEventListener("DOMContentLoaded",init);
+})();
