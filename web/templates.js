@@ -130,7 +130,20 @@ function onState(s){ pushOverlay(s);
     recordFinished(room.code+"|"+(s.updatedAt||""),!!won);
   }
 }
-function init(){
+function foldSettings(){
+  const sec=$("settings");if(!sec||sec.dataset.folded)return;sec.dataset.folded="1";
+  const keepOpen=["語言","通知","自動偵測成績（Android）"];
+  sec.querySelectorAll(":scope > .panel").forEach(panel=>{
+    const h=panel.querySelector("h3");if(!h)return;
+    const d=document.createElement("details");d.className="settings-fold";
+    if(keepOpen.includes(h.textContent.trim()))d.open=true;
+    const sum=document.createElement("summary");sum.textContent=h.textContent;
+    panel.insertBefore(d,h);d.appendChild(sum);
+    let n=h.nextSibling;h.remove();
+    while(n){const next=n.nextSibling;d.appendChild(n);n=next}
+  });
+}
+function init(){ foldSettings();
   const tb=$("templateBtn");if(tb)tb.onclick=()=>{renderTemplatePanel();screen("templates")};
   const pb=$("profileBtn");if(pb)pb.onclick=()=>{renderProfile();screen("profile")};
   const back1=$("templatesBack");if(back1)back1.onclick=()=>screen("home");
