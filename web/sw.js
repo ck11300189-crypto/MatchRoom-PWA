@@ -15,7 +15,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = '1.6.7-test';
+const CACHE_VERSION = '1.6.8-test';
 const CACHE_NAME = 'matchroom-' + CACHE_VERSION;
 
 const APP_SHELL = [
