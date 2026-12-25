@@ -1,1 +1,1 @@
-{"version": "1.6.8-test", "changelog": "特殊測試版：修浮窗仍不出現；自動輸入成功綠色「成功輸入」、失敗紅色「輸入失敗」。", "downloadUrl": ""}
+{"version": "1.6.9-test", "changelog": "修浮窗啟動失敗（舊版存的浮窗位置型別不符導致 ClassCastException）；背景透明度還原照設定值。", "downloadUrl": ""}
