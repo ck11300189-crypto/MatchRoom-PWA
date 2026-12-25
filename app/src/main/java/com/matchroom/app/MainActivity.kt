@@ -19,6 +19,7 @@ import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import org.json.JSONObject
+import java.security.MessageDigest
 
 class MainActivity : Activity() {
     private val channelId = "matchroom_map_updates"
@@ -157,6 +158,17 @@ class MainActivity : Activity() {
     override fun onPause() { OverlayService.dragMode = false; try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {} super.onPause() }
 
     inner class AndroidAuthBridge {
+        // 穩定裝置識別：Android ID 經 SHA-256 雜湊後回傳（不回傳原值），
+        // 同簽名重裝不變，供裝置統計去重；測試版前端不會回報統計。
+        @JavascriptInterface
+        fun getStableDeviceId(): String = try {
+            val raw = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+            if (raw.isNullOrBlank()) "" else {
+                val digest = MessageDigest.getInstance("SHA-256")
+                    .digest(("matchroom:" + raw).toByteArray(Charsets.UTF_8))
+                "a:" + digest.joinToString("") { "%02x".format(it) }
+            }
+        } catch (_: Throwable) { "" }
         @JavascriptInterface
         fun openUrl(url: String) = openExternal(url)
         @JavascriptInterface
