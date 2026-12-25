@@ -342,7 +342,8 @@ fun stopScoreWatch() = MatchForegroundService.stopWatch(appContext)
     }
 
     @JavascriptInterface
-    fun speak(text: String) = notify.speak(text)
+    fun speak(text: String, style: String) = notify.speak(text, style == "queen")
+    @JavascriptInterface fun speak(text: String) = notify.speak(text)
 
     @JavascriptInterface
     fun stopSpeaking() = notify.stopSpeaking()

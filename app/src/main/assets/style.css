@@ -345,3 +345,66 @@ body.theme-tsaritsa.no-glass .chat-tabs button.active{background:#1d9be0;color:#
 body.theme-tsaritsa.no-glass .car-tabs button.active{background:#8fd8ff;color:#06304f}
 body.theme-tsaritsa.no-glass .car-item,body.theme-tsaritsa.no-glass .draftstep,body.theme-tsaritsa.no-glass .map-library-item,body.theme-tsaritsa.no-glass .captain-prompt,body.theme-tsaritsa.no-glass .chatmessages{background:#0a2547}
 body.theme-tsaritsa.no-glass .toast{background:#eaf7ff;color:#06304f}
+
+/* ===== 冰之女皇 v2：淺色（參考女皇白／冰藍／銀金禮服）＋持續飄雪 ===== */
+body.theme-tsaritsa{
+ --text:#17344f;--muted:#5f7f9c;--blue:#1d8fd1;--cyan:#3fb6e8;
+ --glass:rgba(255,255,255,.62);--glass-strong:rgba(255,255,255,.78);
+ --glass-line:rgba(140,200,240,.55);--glass-hi:rgba(255,255,255,.9);
+ --shadow:0 14px 36px rgba(90,160,210,.25),0 2px 10px rgba(90,160,210,.18);
+ background:
+ radial-gradient(760px 480px at 8% -10%,rgba(160,225,255,.55),transparent 62%),
+ radial-gradient(640px 460px at 100% 4%,rgba(200,190,255,.35),transparent 62%),
+ radial-gradient(780px 560px at 50% 116%,rgba(170,240,255,.45),transparent 65%),
+ linear-gradient(168deg,#f4fbff,#dff1fd 48%,#c9e6fa);
+ color:var(--text)}
+body.theme-tsaritsa::before,body.theme-tsaritsa::after{
+ content:"";position:fixed;inset:-120px 0 0 0;pointer-events:none;z-index:60;
+ background-repeat:repeat;will-change:background-position}
+body.theme-tsaritsa::before{
+ background-image:
+ radial-gradient(2.5px 2.5px at 20px 30px,rgba(255,255,255,.95),transparent 60%),
+ radial-gradient(2px 2px at 90px 80px,rgba(255,255,255,.85),transparent 60%),
+ radial-gradient(3px 3px at 150px 20px,rgba(230,248,255,.9),transparent 60%),
+ radial-gradient(1.8px 1.8px at 60px 140px,rgba(255,255,255,.8),transparent 60%),
+ radial-gradient(2.2px 2.2px at 180px 110px,rgba(255,255,255,.9),transparent 60%);
+ background-size:220px 180px;animation:mr-snow-fall 9s linear infinite}
+body.theme-tsaritsa::after{
+ background-image:
+ radial-gradient(4px 4px at 40px 60px,rgba(255,255,255,.75),transparent 60%),
+ radial-gradient(3.4px 3.4px at 170px 130px,rgba(240,252,255,.7),transparent 60%),
+ radial-gradient(3px 3px at 260px 40px,rgba(255,255,255,.65),transparent 60%);
+ background-size:340px 260px;animation:mr-snow-fall 15s linear infinite}
+@keyframes mr-snow-fall{from{background-position:0 -180px,0 -180px,0 -180px,0 -180px,0 -180px}to{background-position:36px 180px,-24px 180px,48px 180px,-36px 180px,24px 180px}}
+@media (prefers-reduced-motion:reduce){body.theme-tsaritsa::before,body.theme-tsaritsa::after{animation:none}}
+body.theme-tsaritsa header{background:rgba(244,251,255,.72);border-bottom:1px solid rgba(140,200,240,.5)}
+body.theme-tsaritsa .eyebrow,body.theme-tsaritsa .map-action,body.theme-tsaritsa .map-tier-title,body.theme-tsaritsa .tt-map{color:#1d8fd1}
+body.theme-tsaritsa .hero h1 em{background:linear-gradient(100deg,#2aa9e0,#7ccdf5,#b49ae0);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .notice,body.theme-tsaritsa .team{
+ background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(225,244,255,.55) 55%,rgba(255,246,220,.35)),var(--glass);
+ border:1px solid var(--glass-line)}
+body.theme-tsaritsa #settings .panel{background:rgba(248,253,255,.94)}
+body.theme-tsaritsa label{color:#2c4f6e}
+body.theme-tsaritsa input,body.theme-tsaritsa select,body.theme-tsaritsa textarea{background:rgba(255,255,255,.85);border-color:rgba(140,200,240,.6);color:var(--text)}
+body.theme-tsaritsa input::placeholder,body.theme-tsaritsa textarea::placeholder{color:#8fb0c9}
+body.theme-tsaritsa .primary{background:linear-gradient(160deg,#aee6ff,#3fb6e8 55%,#1d8fd1);color:#07304f;border-color:rgba(255,255,255,.8)}
+body.theme-tsaritsa .secondary,body.theme-tsaritsa .teamadd,body.theme-tsaritsa .chat-tabs button,body.theme-tsaritsa .car-tabs button{background:rgba(255,255,255,.7);color:#176a9e}
+body.theme-tsaritsa .notice,body.theme-tsaritsa .chatmsg{color:#24455f}
+body.theme-tsaritsa .pill{background:rgba(140,215,255,.25);color:#176a9e}
+body.theme-tsaritsa .teamA h3{color:#1d8fd1}body.theme-tsaritsa .teamB h3{color:#d16a8c}
+body.theme-tsaritsa .chatmessages{background:rgba(255,255,255,.65)}
+body.theme-tsaritsa .draftstep,body.theme-tsaritsa .map-library-item,body.theme-tsaritsa .captain-prompt{background:rgba(255,255,255,.65);color:#2c4f6e}
+body.theme-tsaritsa .draftstep b{color:#17344f}
+body.theme-tsaritsa .car-item,body.theme-tsaritsa .tpl-card,body.theme-tsaritsa .theme-card{background:rgba(255,255,255,.7);color:var(--text)}
+body.theme-tsaritsa .map-cover{background:linear-gradient(135deg,#bfe6fb,#8fd0f5)}
+body.theme-tsaritsa .bottom-nav{background:rgba(244,251,255,.85)}
+body.theme-tsaritsa .bottom-nav button.active{color:#176a9e;background:rgba(140,215,255,.3)}
+body.theme-tsaritsa .mr-dialog-card,body.theme-tsaritsa .modal-card{background:rgba(248,253,255,.97);color:#17344f}
+body.theme-tsaritsa .mr-dialog-body{color:#5f7f9c}
+body.theme-tsaritsa .toast{background:rgba(23,52,79,.92);color:#eaf7ff}
+body.theme-tsaritsa.no-glass{background:#e3f2fd}
+body.theme-tsaritsa.no-glass header{background:#f4fbff}
+body.theme-tsaritsa.no-glass .panel,body.theme-tsaritsa.no-glass .scoreboard,body.theme-tsaritsa.no-glass .notice,body.theme-tsaritsa.no-glass .team,body.theme-tsaritsa.no-glass #settings .panel{background:#f8fdff}
+body.theme-tsaritsa.no-glass input,body.theme-tsaritsa.no-glass select,body.theme-tsaritsa.no-glass textarea{background:#fff;color:var(--text)}
+body.theme-tsaritsa.no-glass .car-item,body.theme-tsaritsa.no-glass .draftstep,body.theme-tsaritsa.no-glass .map-library-item,body.theme-tsaritsa.no-glass .captain-prompt,body.theme-tsaritsa.no-glass .chatmessages{background:#fff}
+.sw-tsaritsa{background:radial-gradient(120px 60px at 20% 0%,rgba(255,255,255,.9),transparent 70%),linear-gradient(150deg,#dff3ff,#a8dcf8 60%,#7cc3ee)}

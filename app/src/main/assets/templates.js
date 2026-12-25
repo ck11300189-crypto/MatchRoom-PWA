@@ -110,7 +110,7 @@ async function shareRoom(){
   if(navigator.clipboard){await navigator.clipboard.writeText(url);toast("已複製房間連結")}
   else toast(url);
 }
-const OV_KEYS=["Score","Fps","Temp","Ram","Watts","Gpu","Speaking"];
+const OV_KEYS=["Score","Fps","Temp","Ram","Watts","Speaking"];
 function overlayItems(){try{return JSON.parse(localStorage.getItem("mr_overlay_items")||"{}")}catch(e){return{}}}
 function syncOverlayLabels(){
   const m=[["overlayScaleVal","overlayScale","%"],["overlayLineVal","overlayLine","%"],

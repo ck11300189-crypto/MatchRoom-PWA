@@ -13,18 +13,21 @@ function pref(k,d){try{const v=localStorage.getItem(k);return v===null?d:v;}catc
 function setPref(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 const notifyOn=()=>pref('mr_notify','on')==='on';
 const ttsOn=()=>pref('mr_tts','on')==='on';
+const queenVoiceOn=()=>pref('mr_queen_voice','off')==='on';
 const autoDetectOn=()=>pref('mr_autodetect','off')==='on';
 const autoSubmitOn=()=>pref('mr_autosubmit','on')==='on';
 const detectMethod=()=>pref('mr_detect_method','adb'); // adb | shizuku
 
 /* ---------- notifications ---------- */
-function speak(text){
-  if(!ttsOn()) return;
-  const r=bridgeCall(['speak'],text);
+function speak(text,forceQueen){
+  if(!ttsOn()&&!forceQueen) return;
+  const queen=forceQueen||queenVoiceOn();
+  const r=bridgeCall(['speak'],text,queen?'queen':'normal');
   if(r!==undefined) return;
   try{
     if(window.speechSynthesis){
       const u=new SpeechSynthesisUtterance(text);
+      if(queen){u.pitch=0.82;u.rate=0.92;const vs=speechSynthesis.getVoices().filter(v=>/zh|cmn/i.test(v.lang));u.voice=vs.find(v=>/female|woman|mei|yating|hsiao|zira/i.test(v.name))||vs[0]||null;}
       u.lang={en:'en-US',vi:'vi-VN','zh-Hans':'zh-CN','zh-Hant':'zh-TW'}[window.MRI18n?MRI18n.lang:'zh-Hant']||'zh-TW';
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     }
@@ -861,6 +864,8 @@ function initSettings(){
   const nt=$('notifyToggle'),tt=$('ttsToggle');
   if(nt){nt.checked=notifyOn();nt.onchange=()=>setPref('mr_notify',nt.checked?'on':'off');}
   if(tt){tt.checked=ttsOn();tt.onchange=()=>setPref('mr_tts',tt.checked?'on':'off');}
+  const qt=$('queenVoiceToggle'); if(qt){qt.checked=queenVoiceOn();qt.onchange=()=>setPref('mr_queen_voice',qt.checked?'on':'off');}
+  const qtest=$('queenVoiceTest'); if(qtest)qtest.onclick=()=>speak('以冰雪之名，下一場對決，即將開始。',true);
   const permBtn=$('notifyPermBtn'),hint=$('notifyHint');
   function refreshPermHint(){
     if(!hint) return;
@@ -940,7 +945,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.6.0-beta';
+const APP_VERSION='1.6.1-beta';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){

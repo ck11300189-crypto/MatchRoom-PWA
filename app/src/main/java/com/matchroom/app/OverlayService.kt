@@ -23,7 +23,7 @@ import kotlin.math.min
  *  不會誤觸；縮放／行高／刷新／顏色／背景濃度都在設定頁調。
  *  位置調整用設定頁「拖曳模式」開關（預設關＝鎖定穿透），開啟時
  *  整個浮窗可拖、帶淡邊框提示，關掉即恢復穿透。
- *  幀數/GPU 需 ADB/Shizuku，讀不到顯示 --，不給假數字。 */
+ *  幀數需 ADB/Shizuku，讀不到顯示 --，不給假數字。 */
 class OverlayService : Service() {
     companion object {
         @Volatile var scoreLine: String = ""
@@ -41,7 +41,6 @@ class OverlayService : Service() {
         @Volatile var showTemp = true
         @Volatile var showRam = true
         @Volatile var showWatts = true
-        @Volatile var showGpu = true
         @Volatile var showSpeaking = true
         @Volatile var fpsDiag: String = "浮窗未開啟或尚未讀取"
         @Volatile var isRunning: Boolean = false
@@ -68,7 +67,7 @@ class OverlayService : Service() {
     private var params: WindowManager.LayoutParams? = null
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var gameFps: Int = -1
-    @Volatile private var gpuPct: Int = -1
+    @Volatile private var wattsText: String = "--W"
     @Volatile private var running = true
     private val tick = object : Runnable {
         override fun run() {
@@ -145,7 +144,7 @@ class OverlayService : Service() {
             visibility = View.VISIBLE
             alpha = 1f
             // 先給初始文字：空字串時 WRAP_CONTENT 寬高為 0，看起來像浮窗沒出現
-            text = "#FPS   --\n#GPU   --%\n#TEMP  --°C\n#RAM   --%"
+            text = "#FPS   --\n#TEMP  --°C\n#RAM   --%"
             setShadowLayer(3f, 0f, 1f, Color.argb(220, 0, 0, 0))
         }
         tv = text
@@ -263,13 +262,14 @@ class OverlayService : Service() {
      *  gfxinfo 總幀差備援（只算 HWUI）。路線：已連 ADB → Shizuku →
      *  配對過就主動重連 ADB（舊版只看 lastState，App 重開後永遠 --）。
      *  讀不到把原因寫進 fpsDiag，設定頁診斷顯示。 */
-    private var cachedLayer: String? = null
+    private var cachedLayers: List<String> = emptyList()
     private var layerAt = 0L
     private var lastConnectTry = 0L
 
     private fun fpsLoop() {
         var lastFrames = -1L; var lastAt = 0L
         while (running) {
+            var shellForWatts: ((Int, String) -> String)? = null
             try {
                 val adb = AdbBridge.get(this)
                 val shizuku = ShizukuBridge.get(this)
@@ -297,17 +297,17 @@ class OverlayService : Service() {
                     if (fpsDiag.isEmpty() || !fpsDiag.contains("重連失敗"))
                         fpsDiag = "無可用路線：ADB 未連線（狀態 ${adb.lastState}、配對過 ${adb.hasPairedBefore()}），" +
                             "Shizuku 運行 ${shizuku.isRunning()}／授權 ${shizuku.permissionGranted()}"
-                    gpuPct = -1
                 } else {
+                    shellForWatts = shell
                     val (fps, diag) = readFps(shell, lastFrames, lastAt)
                     gameFps = fps.first; lastFrames = fps.second; lastAt = fps.third
                     fpsDiag = "路線 $route｜$diag"
-                    gpuPct = if (showGpu) readGpuPct(route.startsWith("ADB")) else -1
                 }
             } catch (e: Throwable) {
                 gameFps = -1
                 fpsDiag = "讀取例外：" + (e.message ?: e.javaClass.simpleName)
             }
+            try { wattsText = readWatts(shellForWatts) } catch (_: Throwable) {}
             try { Thread.sleep(2000) } catch (_: Throwable) { return }
         }
     }
@@ -316,6 +316,8 @@ class OverlayService : Service() {
         1 -> adb.execText("dumpsys gfxinfo $arg")
         2 -> adb.execText("dumpsys SurfaceFlinger --list")
         3 -> adb.execText("dumpsys SurfaceFlinger --latency '" + arg.replace("'", "'\\''") + "'")
+        4 -> adb.execText("dumpsys battery")
+        5 -> adb.execText("dumpsys gfxinfo $arg framestats")
         else -> "ERR bad what"
     }
 
@@ -323,50 +325,84 @@ class OverlayService : Service() {
     private fun readFps(shell: (Int, String) -> String,
                         lastFrames: Long, lastAt: Long): Pair<Triple<Int, Long, Long>, String> {
         val now = SystemClock.elapsedRealtime()
-        // 1) SurfaceFlinger 圖層
-        if (cachedLayer == null || now - layerAt > 30_000) {
+        var diag = ""
+        // 1) SurfaceFlinger：所有含遊戲包名的圖層都當候選逐一試 --latency，
+        //    舊版只試挑中的一個（常挑到 Background/Bounds 那種沒幀的），永遠 --。
+        if ((cachedLayers.isEmpty() && now - layerAt > 10_000) ||
+            (cachedLayers.isNotEmpty() && now - layerAt > 30_000)) {
             val list = shell(2, "")
-            cachedLayer = pickLayer(list)
+            cachedLayers = pickLayers(list)
             layerAt = now
-            if (cachedLayer == null) {
-                val snippet = list.replace("\n", " ").take(100)
-                return Triple(-1, -1L, 0L) to
-                    "SurfaceFlinger 圖層清單找不到遊戲包名（遊戲開了嗎？）清單開頭：$snippet"
+            if (cachedLayers.isEmpty())
+                diag = "SF 圖層找不到遊戲包名，清單開頭：" + list.replace("\n", " ").take(80)
+        }
+        for (layer in cachedLayers.take(8)) {
+            // --latency 圖層名有時要去掉結尾 #id 才對得上，兩種都試
+            for (name in listOf(layer, layer.substringBeforeLast("#")).distinct()) {
+                val sfFps = parseLatencyFps(shell(3, name))
+                if (sfFps > 0) {
+                    cachedLayers = listOf(layer) + cachedLayers.filter { it != layer }
+                    return Triple(sfFps, lastFrames, lastAt) to "圖層 $name｜SF 計幀 $sfFps"
+                }
             }
         }
-        val layer = cachedLayer!!
-        val lat = shell(3, layer)
-        val sfFps = parseLatencyFps(lat)
-        if (sfFps >= 0) return Triple(sfFps, lastFrames, lastAt) to "圖層 $layer｜SF 計幀 $sfFps"
-        // 2) gfxinfo 備援
-        var gfxDiag = "SF 無新幀（圖層 $layer）"
+        if (cachedLayers.isNotEmpty()) diag = "SF ${cachedLayers.size} 個圖層都無新幀（${cachedLayers.first()}）"
+        // 2) gfxinfo framestats：FrameCompleted 時間戳算最近 1 秒
+        for (pkg in ScreenshotCapture.GAME_PACKAGES) {
+            val fsFps = parseFramestatsFps(shell(5, pkg))
+            if (fsFps > 0) return Triple(fsFps, lastFrames, lastAt) to "$diag｜framestats $pkg $fsFps"
+        }
+        // 3) gfxinfo 總幀差分備援（Unity 畫面不走 HWUI，差分為 0 不算數）
         for (pkg in ScreenshotCapture.GAME_PACKAGES) {
             val out = shell(1, pkg)
             val total = Regex("Total frames rendered:\\s*(\\d+)").find(out)
                 ?.groupValues?.get(1)?.toLongOrNull()
             if (total != null && total > 0) {
-                val fps = if (lastFrames > 0 && now > lastAt && total >= lastFrames)
+                val fps = if (lastFrames > 0 && now > lastAt && total > lastFrames)
                     ((total - lastFrames) * 1000 / (now - lastAt)).toInt() else -1
-                return Triple(fps, total, now) to
-                    "$gfxDiag｜gfxinfo $pkg 總幀 $total（差分 ${if (fps >= 0) fps else "計算中"}）"
+                if (fps > 0) return Triple(fps, total, now) to "$diag｜gfxinfo $pkg 差分 $fps"
+                diag += "｜gfxinfo $pkg 總幀 $total 差分 ${if (fps == 0) "0（非 HWUI）" else "計算中"}"
+                return Triple(-1, total, now) to diag
             }
-            gfxDiag += "｜gfxinfo $pkg 無總幀：" + out.replace("\n", " ").take(80)
+            diag += "｜gfxinfo $pkg 無總幀：" + out.replace("\n", " ").take(60)
         }
-        cachedLayer = null
-        return Triple(-1, -1L, 0L) to gfxDiag
+        cachedLayers = emptyList()
+        return Triple(-1, -1L, 0L) to diag
     }
 
-    private fun pickLayer(list: String): String? {
-        val lines = list.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        for (pkg in ScreenshotCapture.GAME_PACKAGES) {
-            val hits = lines.filter { it.contains(pkg) }
-            if (hits.isEmpty()) continue
-            return hits.firstOrNull { it.contains("SurfaceView") && it.contains("BLAST") }
-                ?: hits.firstOrNull { it.contains("SurfaceView") }
-                ?: hits.firstOrNull { !it.contains("Background") && !it.contains("Bounds") }
-                ?: hits.first()
+    private fun pickLayers(list: String): List<String> {
+        // 舊格式：一行一個圖層名；新格式：RequestedLayerState{... name="圖層名" ...}
+        val names = mutableListOf<String>()
+        for (m in Regex("name=\"([^\"]+)\"").findAll(list)) names.add(m.groupValues[1])
+        names.addAll(list.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.contains("{") })
+        val hits = names.filter { n -> ScreenshotCapture.GAME_PACKAGES.any { n.contains(it) } }.distinct()
+        fun rank(n: String): Int = when {
+            n.contains("SurfaceView") && n.contains("BLAST") -> 0
+            n.contains("SurfaceView") -> 1
+            n.contains("Background") || n.contains("Bounds") -> 3
+            else -> 2
         }
-        return null
+        return hits.sortedBy { rank(it) }
+    }
+
+    /** gfxinfo framestats：CSV，FrameCompleted 在第 14 欄（ns），算最近 1 秒幀率。 */
+    private fun parseFramestatsFps(out: String): Int {
+        val stamps = mutableListOf<Long>()
+        for (line in out.lines()) {
+            val parts = line.trim().split(",")
+            if (parts.size < 14) continue
+            val t = parts[13].trim().toLongOrNull() ?: continue
+            if (t > 0 && t < Long.MAX_VALUE / 2) stamps.add(t)
+        }
+        if (stamps.size < 2) return -1
+        val sorted = stamps.distinct().sorted()
+        val latest = sorted.last()
+        if ((SystemClock.elapsedRealtimeNanos() - latest) / 1_000_000 > 2_000) return -1
+        val window = sorted.filter { it > latest - 1_000_000_000L }
+        if (window.size < 2) return -1
+        val span = latest - window.first()
+        if (span <= 0) return -1
+        return min(240, ((window.size - 1) * 1_000_000_000L / span).toInt())
     }
 
     /** --latency 輸出：首行 refresh period，其後每行三個 ns 時間戳
@@ -391,28 +427,36 @@ class OverlayService : Service() {
         return min(240, ((window.size - 1) * 1_000_000_000L / span).toInt())
     }
 
-    /** GPU 使用率：ADB/Shizuku shell 讀 kgsl busy%（高通）或 devfreq load；
-     *  讀不到回 -1 顯示 --，不給假數字。 */
-    private fun readGpuPct(viaAdb: Boolean): Int {
-        val cmds = listOf(
-            "cat /sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",
-            "cat /sys/class/kgsl/kgsl-3d0/gpubusy",
-            "cat /sys/class/devfreq/*gpu*/load 2>/dev/null | head -1")
-        fun parse(out: String): Int {
-            val m = Regex("(\\d{1,3})").find(out.trim()) ?: return -1
-            val v = m.groupValues[1].toIntOrNull() ?: return -1
-            return if (v in 0..100) v else -1
+    /** 功耗：BatteryManager 電流單位各廠不一（µA 或 mA），用數量級判斷；
+     *  讀到 0 再退 CURRENT_AVERAGE、再退 shell dumpsys battery。 */
+    private fun readWatts(shell: ((Int, String) -> String)?): String {
+        fun toWatts(curRaw: Long, voltRaw: Long): String? {
+            if (curRaw == 0L || curRaw == Int.MIN_VALUE.toLong() || voltRaw <= 0) return null
+            val amps = if (kotlin.math.abs(curRaw) >= 10_000) kotlin.math.abs(curRaw) / 1e6
+                       else kotlin.math.abs(curRaw) / 1e3
+            val volt = if (voltRaw > 100_000) voltRaw / 1e6 else voltRaw / 1e3
+            val w = amps * volt
+            return if (w > 0.01) "%.2fW".format(w) else null
         }
-        if (viaAdb) {
+        try {
+            val bm = getSystemService(BATTERY_SERVICE) as BatteryManager
+            val sticky = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val voltRaw = (sticky?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0).toLong()
+            for (prop in intArrayOf(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW,
+                                     BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)) {
+                val cur = bm.getIntProperty(prop)
+                if (cur != Int.MIN_VALUE) toWatts(cur.toLong(), voltRaw)?.let { return it }
+            }
+        } catch (_: Throwable) {}
+        if (shell != null) {
             try {
-                val adb = AdbBridge.get(this)
-                if (adb.isConnected) {
-                    for (c in cmds) { val v = parse(adb.execText(c)); if (v >= 0) return v }
-                    return -1
-                }
-            } catch (_: Exception) {}
+                val out = shell(4, "")
+                val cur = Regex("current now:\\s*(-?\\d+)").find(out)?.groupValues?.get(1)?.toLongOrNull()
+                val volt = Regex("voltage:\\s*(\\d+)").find(out)?.groupValues?.get(1)?.toLongOrNull()
+                if (cur != null && volt != null) toWatts(cur, volt)?.let { return it }
+            } catch (_: Throwable) {}
         }
-        return try { ShizukuBridge.get(this).gpuBusy() } catch (_: Exception) { -1 }
+        return "--W"
     }
 
     private fun row(label: String, value: String) = label.padEnd(6) + value
@@ -424,17 +468,13 @@ class OverlayService : Service() {
         val sticky = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val tempRaw = sticky?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
         val temp = if (tempRaw == Int.MIN_VALUE) "--°C" else "%.1f°C".format(tempRaw / 10f)
-        val volt = (sticky?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0) / 1000f
-        val curUa = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-        val watts = if (curUa != Int.MIN_VALUE && curUa != 0 && volt > 0)
-            "%.2fW".format(kotlin.math.abs(curUa) / 1e6f * volt) else "--W"
+        val watts = wattsText
         val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val mi = ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
         val ram = if (mi.totalMem > 0) "${100 - mi.availMem * 100 / mi.totalMem}%" else "--%"
         val lines = mutableListOf<String>()
         if (showScore && scoreLine.isNotEmpty()) lines.add(row("#SCORE", scoreLine))
         if (showFps) lines.add(row("#FPS", if (gameFps >= 0) "$gameFps" else "--"))
-        if (showGpu) lines.add(row("#GPU", if (gpuPct >= 0) "$gpuPct%" else "--%"))
         if (showTemp) lines.add(row("#TEMP", temp))
         if (showRam) lines.add(row("#RAM", ram))
         if (showWatts) lines.add(row("#PWR", watts))
