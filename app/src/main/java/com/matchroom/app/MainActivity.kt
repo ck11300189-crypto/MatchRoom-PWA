@@ -155,7 +155,7 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); OverlayService.dragMode = true; try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {} }
-    override fun onPause() { OverlayService.dragMode = false; try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {} super.onPause() }
+    override fun onPause() { OverlayService.dragMode = false; try { OverlayService.onStyleChanged?.invoke() } catch (_: Throwable) {}; super.onPause() }
 
     inner class AndroidAuthBridge {
         // 穩定裝置識別：Android ID 經 SHA-256 雜湊後回傳（不回傳原值），
