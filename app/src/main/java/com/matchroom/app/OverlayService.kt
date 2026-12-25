@@ -17,6 +17,7 @@ class OverlayService : Service() {
     companion object {
         @Volatile var scoreLine: String = ""
         @Volatile var speakingLine: String = ""
+        @Volatile var onSpeakingChanged: (() -> Unit)? = null
         @Volatile var alphaPct: Int = 15
         @Volatile var colorName: String = "white"
     }
@@ -29,7 +30,7 @@ class OverlayService : Service() {
     @Volatile private var gameFps: Int = -1
     @Volatile private var running = true
     private val tick = object : Runnable {
-        override fun run() { updateText(); handler.postDelayed(this, 500) }
+        override fun run() { updateText(); handler.postDelayed(this, 1000) }
     }
 
     class OutlineTextView(c: Context) : TextView(c) {
@@ -128,6 +129,7 @@ class OverlayService : Service() {
                 else -> false
             }
         }
+        onSpeakingChanged = { handler.post { updateText() } }
         handler.post(tick)
         Thread { fpsLoop() }.start()
     }
@@ -213,7 +215,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
-        running = false
+        running = false; onSpeakingChanged = null
         handler.removeCallbacks(tick)
         listOf(tv, moveHandle, sizeHandle).forEach {
             it?.let { v -> try { wm.removeView(v) } catch (_: Exception) {} }

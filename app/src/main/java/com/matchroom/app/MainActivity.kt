@@ -165,7 +165,7 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface
         fun updateOverlay(score: String, speaking: String) {
-            OverlayService.scoreLine = score; OverlayService.speakingLine = speaking
+            OverlayService.scoreLine = score; OverlayService.speakingLine = speaking; OverlayService.onSpeakingChanged?.invoke()
         }
         @JavascriptInterface
         fun shareText(text: String) {
