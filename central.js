@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.5.3";
+const APP_VERSION="1.5.4";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -315,15 +315,17 @@ async function loadFeedback(){
   }catch(e){el.innerHTML='<small class="muted">反饋尚未啟用（需先執行 migration_1.4.7.sql）。</small>'}
 }
 
-/* ---------- 匿名裝置統計（隨機 ID，每天最多回報一次，不收集個人資料） ---------- */
+/* ---------- 匿名裝置統計（隨機 ID，每天最多回報一次；版本變更立刻回報，不收集個人資料） ---------- */
 async function reportDevice(){
   try{
     const id=deviceId();
     const today=new Date().toLocaleDateString("en-CA");
-    if(localStorage.getItem("mr_device_reported")===today)return;
+    const reported=localStorage.getItem("mr_device_reported")||"";
+    const [reportedDate,reportedVersion]=reported.split("|");
+    if(reportedDate===today&&reportedVersion===APP_VERSION)return;
     await rpc("report_device",{p_device_id:id,
       p_platform:(window.AndroidAuth?"android":"web"),p_version:APP_VERSION});
-    localStorage.setItem("mr_device_reported",today);
+    localStorage.setItem("mr_device_reported",today+"|"+APP_VERSION);
   }catch(e){/* 統計未啟用或離線時默默略過，下次開啟再試 */}
 }
 async function loadDeviceStats(){
