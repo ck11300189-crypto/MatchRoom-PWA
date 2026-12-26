@@ -9,14 +9,17 @@ let mapCovers={},customMaps=[],officialPool="all",officialVersion=null,carModeEn
 let matchPhase="waiting", initialMapIndex=0, currentMap=null, scoreMapPicks=[], tiePickTeam=null, resultMapKey=null;
 let templateMode=null,wheelState=null,templateWinnerId=null;
 let teamCount=2,totalRounds=7,roundHistory=[],nextPickTeam=null,lastRoundTeamPoints={A:0,B:0,C:0},chatScope="all";
-/* 1.7.0 賽制模式：standard 現行／solo_qi7 單挑普通搶七／solo_asia_bo3 單挑亞洲盃Bo3／king2v 2v王圖／points4_king 四人積分王圖加分／speed2v 2v全速對決 */
+/* 賽制模式只新增兩個：solo 單挑搶七／asia 亞洲盃（四人王圖加分在亞洲盃內）。
+   全速對決不是獨立模式，是一般搶七加賽的選圖方式（overtime_pick）。 */
 let matchMode="standard",modeBonus={A:0,B:0},modeWins={A:0,B:0},modeState=null;
-const MATCH_MODES={standard:"一般模式",solo:"單挑 · 搶七",asia:"亞洲盃",king2v:"2v 王圖",points4_king:"四人積分 · 王圖加分",speed2v:"2v 全速對決"};
+const MATCH_MODES={standard:"一般模式",solo:"單挑 · 搶七",asia:"亞洲盃"};
 function modeLabel(){return MATCH_MODES[matchMode]||MATCH_MODES.standard}
-function modeTeamSize(){return matchMode==="solo"?1:["king2v","points4_king","speed2v"].includes(matchMode)?2:0}
+function modeTeamSize(){return matchMode==="solo"?1:0}
+function overtimePicks(){return scoreMapPicks.filter(x=>x.overtime)}
+function hardMapsLeft(used){return mapPool.some(m=>!used.includes(m)&&(Number(mapStars[m])||3)>=5)}
 function asiaActiveIds(){return modeState&&Array.isArray(modeState.activeIds)&&modeState.activeIds.length?modeState.activeIds:players.map(p=>p.id)}
 function playerName(id){return (players.find(p=>p.id===id)||{}).name||"玩家"}
-function draftLength(){return matchMode==="speed2v"?2:6}
+function draftLength(){return 6}
 function teamList(){return teamCount>=3?["A","B","C"]:["A","B"]}
 function mapLabel(m){return window.MRI18n?MRI18n.mapName(m):m}
 const officialMapPreset = [
@@ -35,7 +38,6 @@ const demoMapPreset=Array.from({length:10},(_,i)=>`地圖 ${i+1}`);
    每隊第一次 Ban 限五星以上、第二次 Ban 限五星以下（不含五星）。 */
 function banStep(team,range){return {team,action:"ban",banRange:range,label:`${team} 隊 Ban 圖（${range==="high"?"五星以上":"五星以下"}）`}}
 function draftOrder(){
-  if(matchMode==="speed2v")return [{team:"A",action:"pick",label:"A 隊選圖"},{team:"B",action:"pick",label:"B 隊選圖"}];
   if(timeTrialEnabled&&timeTrial&&timeTrial.winnerTeam){
     const w=timeTrial.winnerTeam,l=w==="A"?"B":"A";
     return [{team:w,action:"pick",label:`${w} 隊選圖`},{team:l,action:"pick",label:`${l} 隊選圖`},
@@ -294,10 +296,12 @@ function renderMapPicker(){
   const select=$("mapSelect"),previous=select.value;
   const banStepNow=matchPhase==="draft"&&next&&next.action==="ban"?next:null;
   window.currentBanStep=banStepNow?{banRange:banStepNow.banRange,relaxed:banRangeRelaxed(banStepNow,used)}:null;
-  select.innerHTML=[7,6,5,4,3,2,1].map(stars=>{const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)===stars&&!used.includes(m)&&banRangeOk(banStepNow,m,used)&&(matchMode!=="speed2v"||stars>=5));return names.length?`<optgroup label="${stars} 星賽道 ${starLabel(stars)}">${names.map(m=>`<option value="${esc(m)}">${esc(mapLabel(m))}</option>`).join("")}</optgroup>`:""}).join("");
+  const hardOnly=matchPhase==="overtime_pick"&&hardMapsLeft(used);
+  select.innerHTML=[7,6,5,4,3,2,1].map(stars=>{const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)===stars&&!used.includes(m)&&banRangeOk(banStepNow,m,used)&&(!hardOnly||stars>=5));return names.length?`<optgroup label="${stars} 星賽道 ${starLabel(stars)}">${names.map(m=>`<option value="${esc(m)}">${esc(mapLabel(m))}</option>`).join("")}</optgroup>`:""}).join("");
   if([...select.options].some(o=>o.value===previous))select.value=previous;
   const mine=players.find(p=>p.id===me.id);let turn=null,canChoose=false,showSelect=false;
   if(matchPhase==="draft"){turn=next;canChoose=!!turn&&!!mine&&mine.team===turn.team&&!!mine.captain;showSelect=!!turn;}
+  else if(matchPhase==="overtime_pick"){const t=overtimePicks().length===0?"A":"B";turn={team:t,action:"pick",label:`全速對決加賽：${t} 隊選圖`};canChoose=!!mine&&mine.team===t&&!!mine.captain;showSelect=true;}
   else if(matchPhase==="score_pick"){const t=trailingTeam();turn=t?{team:t,action:"pick",label:matchMode==="solo"?`${t} 隊（積分少／追平）選圖`:`${t} 隊（目前落後方）選圖`}:null;canChoose=!!t&&!!mine&&mine.team===t&&!!mine.captain;showSelect=!!t;}
   else if(matchPhase==="asia_king_pick"){const picked=modeState&&modeState.kingPicks&&modeState.kingPicks[me.id];turn={team:mine?.team||"A",action:"pick",label:picked?"王圖已選，等待其他人":"選你的王圖"};canChoose=!!mine&&!picked&&!me.spectator;showSelect=true;}
   else if(matchPhase==="asia_pick"){const pid=modeState&&modeState.pickerId;turn={team:mine?.team||"A",action:"pick",label:pid?playerName(pid)+" 選圖":"等待決定選圖者"};canChoose=!!mine&&me.id===pid;showSelect=true;}
@@ -311,7 +315,7 @@ function renderMapPicker(){
     title="計時挑戰賽";hint="雙方各派一人跑同一張隨機圖，兩輪取最快成績決定先選圖隊伍；成績不計入總分。";action="計時挑戰進行中";
   }else if(matchPhase==="draft"){
     title=next?next.label:"開場選圖已完成";
-    hint=matchMode==="speed2v"?(next?`全速對決：打前一隊選一張，只有困難圖（五星以上），不 Ban。可用「刷新難圖」重抽候選。`:"兩隊各選一張完成，依序跑完這兩張。"):next?`開場階段：${order.map(x=>x.label).join(" → ")}。每隊 Ban 圖一張五星以上、一張五星以下。六步完成後，先跑完兩張王圖。${banStepNow&&banRangeRelaxed(banStepNow,used)?"（本步星級區間已無可用圖，放寬為任意圖）":""}`:"六步驟完成。接下來依序跑完兩隊選出的兩張王圖；兩張都跑完前，不會啟動落後方選圖。";
+    hint=next?`開場階段：${order.map(x=>x.label).join(" → ")}。每隊 Ban 圖一張五星以上、一張五星以下。六步完成後，先跑完兩張王圖。${banStepNow&&banRangeRelaxed(banStepNow,used)?"（本步星級區間已無可用圖，放寬為任意圖）":""}`:"六步驟完成。接下來依序跑完兩隊選出的兩張王圖；兩張都跑完前，不會啟動落後方選圖。";
     action=next?(next.action==="pick"?"選擇王圖":"Ban 禁選地圖"):"開場流程完成";
   }else if(matchPhase==="initial_maps"){
     title=`開場王圖 ${initialMapIndex+1}／2`;hint=`目前地圖：${currentMap?mapLabel(currentMap):"待同步"}。先完成這兩張王圖的比賽，之後才開始由落後方選圖。`;action="開場王圖進行中";
@@ -321,6 +325,10 @@ function renderMapPicker(){
     title=turn?turn.label:"亞洲盃選圖";hint="目前積分："+players.map(p=>p.name+" "+(scores[p.id]||0)).join("、")+"。第二名選圖，平分由追平的人選。";action="選擇下一張地圖";
   }else if(matchPhase==="asia_map_active"){
     title="亞洲盃進行中";hint=(modeState&&modeState.stageLabel?modeState.stageLabel+"。":"")+"目前地圖："+(currentMap?mapLabel(currentMap):"待同步")+"。積分："+players.map(p=>p.name+" "+(scores[p.id]||0)).join("、")+"。";action="地圖已鎖定";
+  }else if(matchPhase==="overtime_pick"){
+    title=turn?turn.label:"全速對決加賽選圖";
+    hint=`搶七加賽改打全速對決：打前一隊選一張、只有困難圖（五星以上）${hardOnly?"":"（未用難圖已用完，放寬任意圖）"}，不 Ban，可用「刷新難圖」重抽。兩隊各選一張後依序跑完這兩張。目前比分 A ${teamTotal("A")}：B ${teamTotal("B")}。已選：${overtimePicks().map(x=>x.team+" 隊 "+mapLabel(x.map)).join("、")||"尚未選圖"}。`;
+    action="全速對決：選擇加賽地圖";
   }else if(matchPhase==="score_pick"){
     title=turn?turn.label:"比分及最快衝線紀錄完全相同";
     hint=matchMode==="solo"?`目前比分 A ${teamTotal("A")}：B ${teamTotal("B")}，先到 ${(modeState&&modeState.target)||7} 分。積分少的選圖，平分由追平的人選。`:turn?`目前比分 A ${teamTotal("A")}：B ${teamTotal("B")}。兩張王圖都完成後，才依目前累積總分由落後方隊長選下一張地圖。`:"兩隊總分相同，最快衝線紀錄也相同。請房主指定本次選圖隊伍。";
@@ -338,16 +346,17 @@ function renderMapPicker(){
   $("mapPickTeam").textContent=title;$("mapPickHint").textContent=hint;$("mapPickAction").textContent=action;
   select.style.display=showSelect?"":"none";$("mapSelectLabel").style.display=showSelect?"":"none";$("confirmMapPick").style.display=showSelect?"":"none";
   select.disabled=!canChoose||select.options.length===0;$("confirmMapPick").disabled=!canChoose||select.options.length===0;
-  {const rb=$("refreshHardMap");if(rb){rb.style.display=matchMode==="speed2v"&&matchPhase==="draft"&&showSelect?"":"none";rb.disabled=!canChoose;}}
-  $("confirmMapPick").textContent=matchPhase==="asia_king_pick"?"確認王圖":matchPhase==="asia_pick"?"確認選圖":matchPhase==="three_pick"?"確認選圖":matchPhase==="score_pick"?"確認落後方選圖":(next?.action==="pick"?"確認選王圖":"確認 Ban 圖");
+  {const rb=$("refreshHardMap");if(rb){rb.style.display=matchPhase==="overtime_pick"&&showSelect?"":"none";rb.disabled=!canChoose;}}
+  $("confirmMapPick").textContent=matchPhase==="overtime_pick"?"確認全速對決選圖":matchPhase==="asia_king_pick"?"確認王圖":matchPhase==="asia_pick"?"確認選圖":matchPhase==="three_pick"?"確認選圖":matchPhase==="score_pick"?"確認落後方選圖":(next?.action==="pick"?"確認選王圖":"確認 Ban 圖");
   const status=$("mapDraftStatus");status.innerHTML=order.map((item,i)=>{const x=mapPicks[i];return `<div class="draftstep ${x?"done":""} ${matchPhase==="draft"&&i===step?"current":""}"><span>${i+1}. ${item.label}</span><b>${x?`${esc(x.map)}${x.action==="ban"?" · BAN":""}`:(matchPhase==="draft"&&i===step?"等待操作":"尚未輪到")}</b></div>`}).join("");
   if(teamCount<3&&matchPhase!=="draft")status.innerHTML+=`<div class="draftstep done"><span>開場王圖 1</span><b>${esc(mapPicks[0]?mapLabel(mapPicks[0].map):"未選")}</b></div><div class="draftstep done"><span>開場王圖 2</span><b>${esc(mapPicks[1]?mapLabel(mapPicks[1].map):"未選")}</b></div>`;
   if(teamCount>=3)status.innerHTML="";
-  scoreMapPicks.forEach((x,i)=>{status.innerHTML+=`<div class="draftstep done"><span>${teamCount>=3?(i===0?"房主首圖":`第二名選圖 ${i}`):`落後方選圖 ${i+1}`}（${x.team} 隊）</span><b>${esc(mapLabel(x.map))}</b></div>`;});
+  scoreMapPicks.forEach((x,i)=>{status.innerHTML+=`<div class="draftstep done"><span>${x.overtime?`全速對決加賽選圖（${x.team} 隊）`:teamCount>=3?(i===0?"房主首圖":`第二名選圖 ${i}`):`落後方選圖 ${i+1}（${x.team} 隊）`}</span><b>${esc(mapLabel(x.map))}</b></div>`;});
   const tieControls=$("tieBreakControls");if(tieControls)tieControls.style.display=matchPhase==="score_pick"&&!turn&&isRoomOwner()?"":"none";
   const prompt=$("captainPrompt");if(canChoose){prompt.className="captain-prompt active";prompt.textContent=`隊長提醒：${title}，請從下拉選單操作。提示不會鎖定聊天室或切換畫面。`;}
   else if(matchPhase==="time_trial"){prompt.className="captain-prompt active";prompt.textContent="計時挑戰賽進行中：隊長選跑者、跑者本人填成績。";}
   else if(matchPhase==="draft"&&next){prompt.className="captain-prompt";prompt.textContent=`目前等待 ${next.label}；聊天室可照常使用。`;}
+  else if(matchPhase==="overtime_pick"){prompt.className="captain-prompt";prompt.textContent=turn?`全速對決加賽：目前等待 ${turn.team} 隊隊長選一張困難圖；聊天室可照常使用。`:"全速對決加賽選圖中。";}
   else if(matchPhase==="score_pick"){prompt.className="captain-prompt";prompt.textContent=turn?`目前由 ${turn.team} 隊隊長選圖；聊天室可照常使用。`:"總分與最快紀錄皆相同，等待房主指定選圖隊伍；聊天室可照常使用。";}
   else if(matchPhase==="three_pick"){prompt.className="captain-prompt";prompt.textContent=scoreMapPicks.length===0?"等待房主選首圖；聊天室可照常使用。":(turn?`目前由 ${turn.team} 隊（總分第二名）隊長選圖；聊天室可照常使用。`:"等待決定選圖隊伍。");}
   else{prompt.className="captain-prompt";prompt.textContent="目前階段不需要隊長操作地圖；聊天室可照常使用。";}
@@ -503,7 +512,7 @@ async function kickPlayer(playerId){
 function allScorePlayers(){return [...players,...(Array.isArray(roomState?.departedPlayers)?roomState.departedPlayers:[])];}
 function teamTotal(t){return allScorePlayers().filter(p=>p.team===t).reduce((n,p)=>n+(scores[p.id]||0),0)+(Number(modeBonus?.[t])||0)}
 function renderScores(){$("scoreA").textContent=teamTotal("A");$("scoreB").textContent=teamTotal("B");
-  {const ml=$("matchModeLabel");if(ml)ml.textContent=room?`賽制：${modeLabel()}${matchMode==="solo"?`（先到 ${(modeState&&modeState.target)||7} 分，首圖 ${(modeState&&modeState.firstMap)||"11城"}）`:matchMode==="asia"&&modeState&&modeState.stageLabel?`（${modeState.stageLabel}）`:""}${matchMode==="points4_king"&&(modeBonus.A||modeBonus.B)?`（王圖加分 A +${modeBonus.A}／B +${modeBonus.B}）`:""}`:"";}
+  {const ml=$("matchModeLabel");if(ml)ml.textContent=room?`賽制：${modeLabel()}${matchMode==="solo"?`（先到 ${(modeState&&modeState.target)||7} 分，首圖 ${(modeState&&modeState.firstMap)||"11城"}）`:matchMode==="asia"&&modeState&&modeState.stageLabel?`（${modeState.stageLabel}）`:""}`:"";}
   if($("scoreC"))$("scoreC").textContent=teamTotal("C");
   if($("scoreCBox"))$("scoreCBox").style.display=teamCount>=3?"":"none";
   if($("vsC"))$("vsC").style.display=teamCount>=3?"":"none";
@@ -550,6 +559,17 @@ if($("addTeamBtn"))$("addTeamBtn").onclick=async()=>{if(!isRoomOwner())return to
     scoreMapPicks.push({round,team:mine.team,action:"pick",map:chosen,playerId:me.id,at:Date.now()});
     matchPhase="asia_map_active";currentMap=chosen;
     renderMapPicker();buildResults(false);toast("下一張圖："+chosen);await pushState();
+  }else if(matchPhase==="overtime_pick"){
+    const picks=overtimePicks(),teamName=picks.length===0?"A":"B";
+    if(picks.length>=2)return toast("全速對決兩隊都已選圖");
+    if(mine.team!==teamName||!mine.captain)return toast(`全速對決加賽：目前由 ${teamName} 隊隊長選圖`);
+    const usedMaps=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
+    if(!mapPool.includes(chosen)||usedMaps.includes(chosen))return toast("請選擇尚未使用或 Ban 的地圖");
+    if(hardMapsLeft(usedMaps)&&(Number(mapStars[chosen])||3)<5)return toast("全速對決只有困難圖（五星以上）");
+    scoreMapPicks.push({round:totalRounds+picks.length+1,team:teamName,action:"pick",map:chosen,playerId:me.id,at:Date.now(),overtime:true,speedDuel:true});
+    if(picks.length===0){toast(`全速對決：A 隊選 ${chosen}，接著 B 隊選一張`);}
+    else{matchPhase="score_map_active";currentMap=overtimePicks()[0].map;buildResults(false);toast(`全速對決開始：先跑 A 隊選的 ${currentMap}，再跑 B 隊選的 ${chosen}`);}
+    renderMapPicker();await pushState();
   }else if(matchPhase==="score_pick"){
     const teamName=trailingTeam();if(!teamName)return toast("目前總分與最快衝線紀錄相同，請等待房主指定選圖隊伍");if(mine.team!==teamName||!mine.captain)return toast(`目前由 ${teamName} 隊隊長選圖`);
     if(!mapPool.includes(chosen)||[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)].includes(chosen))return toast("請選擇尚未使用或 Ban 的地圖");
@@ -568,7 +588,7 @@ $("leaveRoom").onclick=exitMatch;$("exitMatch").onclick=exitMatch;
 $("copyCode").onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(room.code).then(()=>toast("已複製房間代碼")).catch(()=>toast(room.code));else toast(room.code)};
 $("settingsBtn").onclick=()=>{renderRoomSettings();screen("settings")};
 $("roomSettingsBtn")?.addEventListener("click",()=>{if(!isRoomOwner())return toast("只有房主可以開啟房間設定");renderRoomSettings();screen("settings")});$("settingsBack").onclick=()=>screen(room?(roomState?.status==="active"||roomState?.status==="finished"?"match":"room"):"home");
-/* 1.7.0 全速對決難圖刷新：隨機抽一張五星以上未用圖當候選，可重複按刷新重抽 */
+/* 全速對決（搶七加賽）難圖刷新：隨機抽一張五星以上未用圖當候選，可重複按刷新重抽 */
 if($("refreshHardMap"))$("refreshHardMap").onclick=()=>{
   const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map),...Object.values((modeState&&modeState.kingPicks)||{})];
   const hard=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=5&&!used.includes(m));

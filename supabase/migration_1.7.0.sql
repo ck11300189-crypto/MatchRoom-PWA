@@ -1,7 +1,10 @@
--- MatchRoom 1.7.0（test 先行）：用戶反饋六項
--- 1 單挑 solo（首圖11城可改、贏+1、積分少選圖、先到目標分預設7）／亞洲盃 asia（四人混戰9局王圖12分→淘汰最低→2,3搶七→勝者vs第1 Bo3搶五）
--- 2 2v王圖 king2v（2v2 現行王圖流程） 3 四人積分王圖加分 points4_king（2v2，王圖勝隊+2）
--- 4 年限車分類 Y（L 系列前端併入 S 聯賽分頁） 5 賽車搜索（前端） 6 2v全速對決 speed2v（一隊一張不Ban、難圖可刷新重抽）
+-- MatchRoom 1.7.0（test 先行）：用戶反饋，賽制只新增兩個
+-- 1 單挑 solo（首圖11城可改、贏+1、積分少選圖、先到目標分預設7）
+-- 2 亞洲盃 asia（四人混戰9局、各自王圖第一12分→淘汰最低→2,3搶七→勝者vs第1 Bo3搶五）
+--    四人積分王圖加分包含在亞洲盃內；沒有 2v 王圖模式。
+-- 3 全速對決不是獨立模式，是一般搶七加賽的選圖方式：進加賽打前一隊選一張、
+--    只有困難圖（五星以上）、難圖可刷新，兩隊各一張依序跑完結束（overtime_pick）。
+-- 4 年限車分類 Y（L 系列前端併入 S 聯賽分頁） 5 賽車搜索（前端）
 -- 以 migration_1.4.0 的 submit/revert/update 為底修改，可重複執行。
 
 -- 年限車分類 Y（12 台依使用者名單）
@@ -132,8 +135,7 @@ begin
     'at', (extract(epoch from clock_timestamp())*1000)::bigint);
   v_history := coalesce(v_state->'roundHistory','[]'::jsonb) || jsonb_build_array(v_entry);
 
-  -- 1.7.0 四人積分王圖加分：開場王圖回合勝隊（本回合隊分較高）+2 隊伍加分；平手不加
-  -- 1.7.0 亞洲盃 Bo3：本回合隊分較高者記 1 勝；平手比本回合最快成績
+  -- 本回合勝隊（隊分較高，平手比本回合最快成績）
   v_round_winner := null;
   if (v_last_points->>'A')::int > (v_last_points->>'B')::int then v_round_winner := 'A';
   elsif (v_last_points->>'B')::int > (v_last_points->>'A')::int then v_round_winner := 'B';
@@ -148,11 +150,6 @@ begin
       elsif v_fb is not null and (v_fa is null or v_fb < v_fa) then v_round_winner := 'B'; end if;
     end;
   end if;
-  if v_mode='points4_king' and v_phase='initial_maps' and v_round_winner is not null then
-    v_bonus := jsonb_set(v_bonus, array[v_round_winner],
-      to_jsonb(coalesce((v_bonus->>v_round_winner)::int,0) + 2), true);
-  end if;
-
   v_state := jsonb_set(v_state,'{modeBonus}',v_bonus,true);
   v_state := jsonb_set(v_state,'{modeWins}',v_wins,true);
   v_state := jsonb_set(v_state,'{scores}',v_scores,true);
@@ -343,8 +340,6 @@ begin
         to_jsonb(coalesce((v_totals->>v_team)::int,0) + coalesce((v_scores->>v_id)::int,0)), true);
     end if;
   end loop;
-  v_totals := jsonb_set(v_totals,'{A}',to_jsonb((v_totals->>'A')::int + coalesce((v_bonus->>'A')::int,0)),true);
-  v_totals := jsonb_set(v_totals,'{B}',to_jsonb((v_totals->>'B')::int + coalesce((v_bonus->>'B')::int,0)),true);
   if v_team_count = 3 then
     select array_agg(x order by x desc) into v_sorted_totals
     from (values ((v_totals->>'A')::int),((v_totals->>'B')::int),((v_totals->>'C')::int)) v(x);
@@ -373,7 +368,6 @@ begin
         and (v_totals->>t)::int = (v_totals->>v_winner)::int
         and nullif(v_best_finish->>t,'')::bigint is not distinct from nullif(v_best_finish->>v_winner,'')::bigint
     ) then v_winner := null; end if;
-    end if;
     v_state := jsonb_set(v_state,'{status}','"finished"'::jsonb,true);
     v_state := jsonb_set(v_state,'{matchPhase}','"finished"'::jsonb,true);
     v_state := jsonb_set(v_state,'{winner}',coalesce(to_jsonb(v_winner),'null'::jsonb),true);
@@ -388,15 +382,22 @@ begin
     if v_initial_index = 0 then
       v_state := jsonb_set(v_state,'{initialMapIndex}','1'::jsonb,true);
       v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(v_state->'mapPicks'->1->>'map'),true);
-    elsif v_mode='speed2v' and v_completed < v_total_rounds then
-      v_state := jsonb_set(v_state,'{matchPhase}','"draft"'::jsonb,true);
-      v_state := jsonb_set(v_state,'{mapPicks}','[]'::jsonb,true);
-      v_state := jsonb_set(v_state,'{initialMapIndex}','0'::jsonb,true);
-      v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
     else
       v_state := jsonb_set(v_state,'{matchPhase}','"score_pick"'::jsonb,true);
       v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
     end if;
+  elsif v_completed = v_total_rounds then
+    -- 搶七加賽改打全速對決：打前一隊選一張困難圖，兩隊各一張
+    v_state := jsonb_set(v_state,'{matchPhase}','"overtime_pick"'::jsonb,true);
+    v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
+  elsif v_completed = v_total_rounds + 1
+        and (select count(*) from jsonb_array_elements(coalesce(v_state->'scoreMapPicks','[]'::jsonb)) e
+             where coalesce((e->>'overtime')::boolean,false)) >= 2 then
+    -- 全速對決第一張跑完，直接跑 B 隊選的第二張，不再落後方選圖
+    v_state := jsonb_set(v_state,'{matchPhase}','"score_map_active"'::jsonb,true);
+    v_state := jsonb_set(v_state,'{currentMap}',to_jsonb((
+      select e->>'map' from jsonb_array_elements(coalesce(v_state->'scoreMapPicks','[]'::jsonb)) e
+      where coalesce((e->>'overtime')::boolean,false) order by (e->>'round')::int desc limit 1)),true);
   else
     v_state := jsonb_set(v_state,'{matchPhase}','"score_pick"'::jsonb,true);
     v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
@@ -529,7 +530,7 @@ begin
     p_state := jsonb_set(p_state,'{modeState}',v_old->'modeState',true);
   end if;
   v_mode := coalesce(v_old->>'matchMode','standard');
-  v_draft_len := case when v_mode='speed2v' then 2 else 6 end;
+  v_draft_len := 6;
   -- roundHistory / lastRoundTeamPoints 僅能由 submit/revert 修改，一般同步保留 DB 值
   p_state := jsonb_set(p_state,'{roundHistory}',coalesce(v_old->'roundHistory','[]'::jsonb),true);
   p_state := jsonb_set(p_state,'{lastRoundTeamPoints}',coalesce(v_old->'lastRoundTeamPoints','{"A":0,"B":0,"C":0}'::jsonb),true);
@@ -546,14 +547,14 @@ begin
     if not coalesce(v_owner,false) then raise exception '只有房主可以修改對局數'; end if;
     if coalesce(v_old->>'status','waiting') <> 'waiting' then raise exception '比賽開始後不能修改對局數'; end if;
   end if;
-  if coalesce(p_state->>'matchMode','standard') not in ('standard','solo','asia','king2v','points4_king','speed2v') then
+  if coalesce(p_state->>'matchMode','standard') not in ('standard','solo','asia') then
     raise exception '賽制模式錯誤';
   end if;
   if coalesce(p_state->>'matchMode','standard') <> v_mode then
     if not coalesce(v_owner,false) then raise exception '只有房主可以修改賽制模式'; end if;
     if coalesce(v_old->>'status','waiting') <> 'waiting' then raise exception '比賽開始後不能修改賽制模式'; end if;
     v_mode := coalesce(p_state->>'matchMode','standard');
-    v_draft_len := case when v_mode='speed2v' then 2 else 6 end;
+    v_draft_len := 6;
   end if;
   if v_team_count >= 3 and coalesce(p_state->'timeTrialEnabled','false'::jsonb)='true'::jsonb then
     raise exception '三隊模式不適用計時挑戰賽';
@@ -592,7 +593,10 @@ begin
                 and coalesce(v_old->>'matchPhase','')='three_pick'
                 and p_state->>'matchPhase'='three_map_active')
        and not (v_mode='asia' and coalesce(v_old->>'matchPhase','') in ('asia_king_pick','asia_pick')
-                and p_state->>'matchPhase' in ('asia_king_pick','asia_map_active')) then
+                and p_state->>'matchPhase' in ('asia_king_pick','asia_map_active'))
+       and not (coalesce(v_old->>'matchPhase','')='overtime_pick'
+                and p_state->>'matchPhase' in ('overtime_pick','score_map_active')
+                and coalesce(p_state->'scoreMapPicks','[]'::jsonb)<>coalesce(v_old->'scoreMapPicks','[]'::jsonb)) then
       raise exception '比賽階段只能由伺服器驗證的選圖流程變更';
     end if;
     if coalesce(p_state->>'tiePickTeam','')<>coalesce(v_old->>'tiePickTeam','') then raise exception '只有房主可以指定完全平手時的選圖隊伍'; end if;
@@ -651,8 +655,7 @@ begin
       elsif p_state->>'matchPhase'<>'draft' then raise exception '比賽必須從開場選圖階段開始'; end if;
       if not exists(select 1 from jsonb_array_elements(p_state->'players') e where e->>'team'='A' and coalesce((e->>'captain')::boolean,false))
         or not exists(select 1 from jsonb_array_elements(p_state->'players') e where e->>'team'='B' and coalesce((e->>'captain')::boolean,false)) then raise exception 'A、B 隊都必須先指定隊長'; end if;
-      declare v_need integer := case when v_mode='solo' then 1
-                                     when v_mode in ('king2v','points4_king','speed2v') then 2 else 0 end;
+      declare v_need integer := case when v_mode='solo' then 1 else 0 end;
       begin
         if v_need > 0 and ((select count(*) from jsonb_array_elements(p_state->'players') e where e->>'team'='A') <> v_need
            or (select count(*) from jsonb_array_elements(p_state->'players') e where e->>'team'='B') <> v_need) then
@@ -673,15 +676,12 @@ begin
       -- 計時挑戰房間：ABABAB（勝隊先選）
       v_expected_team:=case when v_old_count % 2 = 0 then v_old->'timeTrial'->>'winnerTeam'
                             else case when v_old->'timeTrial'->>'winnerTeam'='A' then 'B' else 'A' end end;
-    elsif v_mode='speed2v' then
-      v_expected_team:=case v_old_count when 0 then 'A' when 1 then 'B' end;
     else
       v_expected_team:=case v_old_count when 0 then 'A' when 1 then 'B' when 2 then 'B' when 3 then 'A' when 4 then 'B' when 5 then 'A' end;
     end if;
     v_expected_action:=case when v_old_count<2 then 'pick' else 'ban' end;
     if v_pick_team is distinct from v_expected_team or v_new_pick->>'action' is distinct from v_expected_action then raise exception '開場選圖／Ban 順序錯誤'; end if;
     if v_new_map is null or not exists(select 1 from jsonb_array_elements_text(v_old->'mapPool') as m(value) where m.value=v_new_map) then raise exception '所選地圖不在地圖清單中'; end if;
-    if v_mode='speed2v' and coalesce((v_old->'mapStars'->>v_new_map)::integer,3) < 5 then raise exception '全速對決只有困難圖（五星以上）'; end if;
     if exists(select 1 from jsonb_array_elements(coalesce(v_old->'mapPicks','[]'::jsonb)) e where e->>'map'=v_new_map) then raise exception '地圖已被選擇或 Ban'; end if;
     select exists(select 1 from jsonb_array_elements(v_old->'players') e where e->>'id'=v_member_id and e->>'team'=v_expected_team and coalesce((e->>'captain')::boolean,false)) into v_is_captain;
     if not v_is_captain then raise exception '只有輪到的隊伍隊長可以操作開場選圖／Ban'; end if;
@@ -725,11 +725,45 @@ begin
     if not exists(select 1 from jsonb_array_elements_text(v_old->'mapPool') as m(value) where m.value=v_new_map) then raise exception '所選地圖不在地圖清單中'; end if;
     if exists(select 1 from jsonb_array_elements(coalesce(v_old->'scoreMapPicks','[]'::jsonb)) e where e->>'map'=v_new_map) then raise exception '此地圖已選擇，不能重複'; end if;
     if p_state->>'matchPhase'<>'three_map_active' or p_state->>'currentMap' is distinct from v_new_map then raise exception '選圖完成後必須進入該地圖比賽'; end if;
+  elsif coalesce(v_old->>'matchPhase','')='overtime_pick'
+        and coalesce(p_state->'scoreMapPicks','[]'::jsonb)<>coalesce(v_old->'scoreMapPicks','[]'::jsonb) then
+    -- 全速對決加賽選圖：A 隊先選一張、B 隊再選一張，只有困難圖（未用難圖用完才放寬）
+    v_old_score_count:=jsonb_array_length(coalesce(v_old->'scoreMapPicks','[]'::jsonb));
+    v_new_score_count:=jsonb_array_length(coalesce(p_state->'scoreMapPicks','[]'::jsonb));
+    if v_new_score_count<>v_old_score_count+1 then raise exception '全速對決選圖必須依序操作'; end if;
+    select count(*) into v_old_count from jsonb_array_elements(coalesce(v_old->'scoreMapPicks','[]'::jsonb)) e
+      where coalesce((e->>'overtime')::boolean,false);
+    if v_old_count >= 2 then raise exception '全速對決兩隊都已選圖'; end if;
+    v_expected_team:=case when v_old_count=0 then 'A' else 'B' end;
+    select elem into v_new_pick from jsonb_array_elements(p_state->'scoreMapPicks') with ordinality t(elem,ord) where ord=v_new_score_count;
+    v_new_map:=v_new_pick->>'map';
+    if v_new_pick->>'team' is distinct from v_expected_team or v_new_pick->>'action' is distinct from 'pick'
+       or not coalesce((v_new_pick->>'overtime')::boolean,false) then
+      raise exception '全速對決必須由 % 隊選圖', v_expected_team; end if;
+    if not exists(select 1 from jsonb_array_elements(v_old->'players') e where e->>'id'=v_member_id and e->>'team'=v_expected_team and coalesce((e->>'captain')::boolean,false)) then raise exception '只有 % 隊隊長可以選全速對決加賽圖', v_expected_team; end if;
+    if not exists(select 1 from jsonb_array_elements_text(v_old->'mapPool') as m(value) where m.value=v_new_map) then raise exception '所選地圖不在地圖清單中'; end if;
+    if exists(select 1 from jsonb_array_elements(coalesce(v_old->'mapPicks','[]'::jsonb)) e where e->>'map'=v_new_map)
+      or exists(select 1 from jsonb_array_elements(coalesce(v_old->'scoreMapPicks','[]'::jsonb)) e where e->>'map'=v_new_map) then raise exception '此地圖已選擇或 Ban，不能重複'; end if;
+    if coalesce((v_old->'mapStars'->>v_new_map)::integer,3) < 5
+       and exists(select 1 from jsonb_array_elements_text(v_old->'mapPool') as m(value)
+                  where coalesce((v_old->'mapStars'->>m.value)::integer,3) >= 5
+                    and not exists(select 1 from jsonb_array_elements(coalesce(v_old->'mapPicks','[]'::jsonb)) e where e->>'map'=m.value)
+                    and not exists(select 1 from jsonb_array_elements(coalesce(v_old->'scoreMapPicks','[]'::jsonb)) e where e->>'map'=m.value)) then
+      raise exception '全速對決只有困難圖（五星以上）'; end if;
+    if v_old_count=0 then
+      if p_state->>'matchPhase'<>'overtime_pick' or coalesce(p_state->>'currentMap','')<>'' then raise exception 'A 隊選完後等待 B 隊選圖'; end if;
+    else
+      if p_state->>'matchPhase'<>'score_map_active'
+         or p_state->>'currentMap' is distinct from (
+           select e->>'map' from jsonb_array_elements(coalesce(v_old->'scoreMapPicks','[]'::jsonb)) e
+           where coalesce((e->>'overtime')::boolean,false) limit 1) then
+        raise exception '兩隊選完後先跑 A 隊選的全速對決圖'; end if;
+    end if;
   elsif coalesce(p_state->'scoreMapPicks','[]'::jsonb)<>coalesce(v_old->'scoreMapPicks','[]'::jsonb) then
     v_old_score_count:=jsonb_array_length(coalesce(v_old->'scoreMapPicks','[]'::jsonb));
     v_new_score_count:=jsonb_array_length(coalesce(p_state->'scoreMapPicks','[]'::jsonb));
     if coalesce(v_old->>'matchPhase','')<>'score_pick' or v_new_score_count<>v_old_score_count+1 then raise exception '目前不是落後方選圖階段'; end if;
-    if v_mode not in ('solo','speed2v') and (jsonb_array_length(coalesce(v_old->'mapPicks','[]'::jsonb))<>v_draft_len or coalesce(v_old->>'initialMapIndex','0')::integer<>1) then raise exception '必須先完成兩張開場王圖'; end if;
+    if v_mode <> 'solo' and (jsonb_array_length(coalesce(v_old->'mapPicks','[]'::jsonb))<>v_draft_len or coalesce(v_old->>'initialMapIndex','0')::integer<>1) then raise exception '必須先完成兩張開場王圖'; end if;
     for v_player in select * from jsonb_array_elements(coalesce(v_old->'players','[]'::jsonb)) loop
       if v_player->>'team'='A' then v_a:=v_a+coalesce((v_old->'scores'->>(v_player->>'id'))::numeric,0); elsif v_player->>'team'='B' then v_b:=v_b+coalesce((v_old->'scores'->>(v_player->>'id'))::numeric,0); end if;
     end loop;

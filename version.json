@@ -1,1 +1,1 @@
-{"version": "1.7.2-test", "changelog": "Test：單挑/亞洲盃等特殊賽制入口移到賽制模板頁；AI問具名賽制先查內建賽制庫（亞洲盃不再亂猜），未知賽制由後端AI上網搜尋。需執行 migration_1.7.0.sql。", "downloadUrl": ""}
+{"version": "1.7.3-test", "changelog": "Test：賽制修正——只新增單挑搶七與亞洲盃（四人王圖加分在亞洲盃內），移除2v王圖/四人積分獨立模式；全速對決改為一般搶七加賽選圖（一隊一張困難圖、難圖可刷新）。需執行 migration_1.7.0.sql。", "downloadUrl": ""}

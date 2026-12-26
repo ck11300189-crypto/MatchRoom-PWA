@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.7.2-test";
+const APP_VERSION="1.7.3-test";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -32,7 +32,7 @@ function renderMapGrid(){
   if(!show)return;
   const minStars=Number($("mapStarFilter")?.value||1);
   const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map),...Object.values((typeof modeState!=="undefined"&&modeState&&modeState.kingPicks)||{})];
-  const hardOnly=(typeof matchMode!=="undefined"&&matchMode==="speed2v");
+  const hardOnly=(typeof matchPhase!=="undefined"&&matchPhase==="overtime_pick"&&sortedMaps().some(m=>(Number(mapStars[m])||3)>=5&&!used.includes(m)));
   const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=(hardOnly?5:minStars));
   const ban=window.currentBanStep||null;
   const banOk=m=>!ban||ban.relaxed||(ban.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5);
@@ -60,7 +60,7 @@ const CAR_USE_KEY="mr_car_use_counts";
 function carUseCounts(){try{return JSON.parse(localStorage.getItem(CAR_USE_KEY)||"{}")}catch(e){return{}}}
 function bumpCarUse(id){const m=carUseCounts();m[id]=(m[id]||0)+1;try{localStorage.setItem(CAR_USE_KEY,JSON.stringify(m))}catch(e){}}
 function carRoundKey(){return round+"|"+(currentMap||"")}
-function carSegment(){return round<=7?"main":"overtime"}
+function carSegment(){return round<=(typeof totalRounds!=="undefined"?totalRounds:7)?"main":"overtime"}
 async function loadCars(){
   if(carCatalog)return carCatalog;
   try{carCatalog=await rpc("get_official_cars",{})||[]}catch(e){carCatalog=[]}
