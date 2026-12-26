@@ -2,7 +2,7 @@
 :root{
  --text:#1c1c1e;--muted:#6e6e73;--blue:#007aff;--cyan:#32ade6;--red:#ff3b30;--green:#34c759;
  --glass:rgba(255,255,255,.58);--glass-strong:rgba(255,255,255,.72);
- --glass-line:rgba(255,255,255,.75);--glass-hi:rgba(255,255,255,.95);
+ --glass-line:rgba(110,190,240,.55);--glass-hi:rgba(90,175,235,.75);
  --shadow:0 12px 32px rgba(60,90,160,.14),0 2px 8px rgba(60,90,160,.08);
 }
 *{box-sizing:border-box}
@@ -19,7 +19,7 @@ header{height:68px;padding:0 20px;display:flex;align-items:center;justify-conten
  border-bottom:1px solid rgba(255,255,255,.7);box-shadow:0 1px 0 rgba(120,140,190,.10)}
 .brand{display:flex;gap:11px;align-items:center}.brand b{display:block;font-size:17px;letter-spacing:.3px}.brand small{color:var(--muted);font-size:10px}
 .mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(140deg,#5ac8fa,#007aff 60%,#5856d6);display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 16px rgba(0,122,255,.35)}
+ box-shadow:inset 0 1px 0 rgba(150,215,250,.5),0 6px 16px rgba(0,122,255,.35)}
 .iconbtn,.back{background:transparent;color:var(--blue);border:0;font-size:23px;padding:8px}
 main{max-width:720px;margin:auto;padding:18px}
 .screen{display:none}.screen.active{display:block}
@@ -38,7 +38,7 @@ label{display:block;color:#3a3a3c;font-size:12px;font-weight:600;margin:13px 0 7
 input,select,textarea{width:100%;background:rgba(255,255,255,.62);border:1px solid rgba(160,175,205,.45);color:var(--text);border-radius:14px;padding:13px;font:inherit;outline:none;
  -webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);transition:border-color .18s,box-shadow .18s,background .18s}
 input::placeholder,textarea::placeholder{color:#aeaeb2}
-input:focus,select:focus,textarea:focus{border-color:rgba(0,122,255,.65);background:rgba(255,255,255,.85);box-shadow:0 0 0 4px rgba(0,122,255,.16)}
+input:focus,select:focus,textarea:focus{border-color:rgba(0,122,255,.65);background:rgba(120,195,245,.7);box-shadow:0 0 0 4px rgba(0,122,255,.16)}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);padding:0}
 button{font:inherit;cursor:pointer;border:0;border-radius:16px;padding:12px 15px;font-weight:700;color:var(--text);
  transition:transform .14s ease,box-shadow .18s ease,background .18s ease,opacity .15s}
@@ -92,12 +92,6 @@ details p{color:var(--muted);line-height:1.6}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .scoreline{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(120,140,190,.16);font-size:12px}
 .scoreline>span:last-child{display:flex;align-items:center;gap:5px}.scoreline b{white-space:nowrap}
-.dist-fold{border-top:none;padding:0;font-size:12px}
-.dist-fold summary{cursor:pointer;padding:9px 0;border-bottom:1px solid rgba(120,140,190,.16);list-style:none}
-.dist-fold summary::-webkit-details-marker{display:none}
-.dist-fold summary::after{content:"▸";float:right;color:var(--muted)}
-.dist-fold[open] summary::after{content:"▾"}
-.dist-fold .scoreline{padding-left:14px}
 .captainBtn{float:right;background:rgba(0,122,255,.13);color:#0062d6;border:1px solid rgba(0,122,255,.3);padding:5px 8px;font-size:10px;border-radius:10px;margin-top:-3px}
 .kickBtn{background:rgba(255,59,48,.12);color:#d70015;border:1px solid rgba(255,59,48,.3);padding:5px 8px;font-size:10px;margin-left:5px}
 .kickBtn:active{opacity:.75}
@@ -122,7 +116,7 @@ details p{color:var(--muted);line-height:1.6}
 .map-tier-title small{margin-left:auto;color:var(--muted);font-weight:500}
 .map-item-meta{display:flex;align-items:center;gap:8px;color:#e8930c;white-space:nowrap}
 .teamAssign{width:auto;max-width:100px;padding:5px 7px;font-size:10px;margin-left:5px}
-.google-login{width:100%;background:rgba(255,255,255,.85);color:#1c1c1e;border:1px solid rgba(160,175,205,.45);display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.google-login{width:100%;background:rgba(120,195,245,.7);color:#1c1c1e;border:1px solid rgba(160,175,205,.45);display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
 .google-g{font-size:21px;font-weight:900;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 0 50%,#fbbc05 0 75%,#ea4335 0);background-clip:text;-webkit-background-clip:text;color:transparent}
 #authPanel [hidden]{display:none!important}#authStatus{min-height:18px;margin-bottom:0}
 .text-button{background:transparent;color:var(--blue);padding:8px 0;font-size:12px}
@@ -136,7 +130,7 @@ details p{color:var(--muted);line-height:1.6}
 .map-card.selected{border-color:#ff9500;box-shadow:0 0 0 3px rgba(255,149,0,.28)}
 .map-card:disabled{opacity:.38;cursor:not-allowed}
 .map-cover{position:relative;display:block;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#d7e6ff,#e9e2ff);
- border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 8px 18px rgba(60,90,160,.16)}
+ border:1px solid rgba(140,205,250,.65);box-shadow:inset 0 1px 0 rgba(140,205,250,.65),0 8px 18px rgba(60,90,160,.16)}
 .map-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .map-cover-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#7d94c4}
 .map-stars{position:absolute;left:6px;bottom:4px;color:#ffd60a;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.55)}
@@ -146,7 +140,7 @@ details p{color:var(--muted);line-height:1.6}
 .car-tabs button{padding:6px 12px;border-radius:99px;color:#3a3a3c}
 .car-tabs button.active{background:linear-gradient(160deg,#ffd60a,#ff9500);color:#1c1c1e;border-color:rgba(255,255,255,.6)}
 .car-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:40vh;overflow-y:auto}
-.car-item{padding:10px;border-radius:16px;text-align:left;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);color:var(--text);
+.car-item{padding:10px;border-radius:16px;text-align:left;background:rgba(255,255,255,.55);border:1px solid rgba(110,190,240,.55);color:var(--text);
  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 var(--glass-hi)}
 .car-item.selected{outline:2px solid #ff9500;background:rgba(255,149,0,.16)}
 .admin-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(120,140,190,.18);flex-wrap:wrap}
@@ -157,7 +151,7 @@ details p{color:var(--muted);line-height:1.6}
 #timeTrialPanel{margin:12px 0;padding:14px;border-radius:20px;
  background:linear-gradient(140deg,rgba(90,200,250,.30),rgba(120,170,255,.20)),var(--glass);
  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
- border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow)}
+ border:1px solid rgba(140,205,250,.65);box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow)}
 .tt-map{color:#0071a8;font-weight:800}
 .dnfrow{margin-top:8px;color:#d70015}
 @keyframes glassIn{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
@@ -216,7 +210,7 @@ details ol{padding-left:20px;line-height:1.7}
 /* 自製對話框：淺色液態玻璃 */
 .mr-dialog-backdrop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(30,41,59,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .18s ease}
 .mr-dialog-backdrop.show{opacity:1}
-.mr-dialog-card{width:100%;max-width:400px;background:rgba(255,255,255,.82);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(255,255,255,.9);border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.9);padding:24px 22px 20px;transform:translateY(10px) scale(.97);transition:transform .2s ease;color:#0f172a}
+.mr-dialog-card{width:100%;max-width:400px;background:rgba(255,255,255,.82);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(90,175,235,.7);border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.22),inset 0 1px 0 rgba(90,175,235,.7);padding:24px 22px 20px;transform:translateY(10px) scale(.97);transition:transform .2s ease;color:#0f172a}
 .mr-dialog-backdrop.show .mr-dialog-card{transform:none}
 .mr-dialog-badge{display:inline-block;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;margin-bottom:12px;box-shadow:0 6px 16px rgba(37,99,235,.35)}
 .mr-dialog-title{margin:0 0 10px;font-size:20px;line-height:1.35}
@@ -233,6 +227,20 @@ details ol{padding-left:20px;line-height:1.7}
 
 .settings-fold summary{font-weight:700;cursor:pointer;padding:4px 0}
 
+/* 1.6.1-test 介面改版（配色不變） */
+body{padding-bottom:96px}.home-card{border-radius:28px;padding:20px}
+.create-big{font-size:20px;padding:20px;border-radius:22px;text-align:left}
+.create-big small{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:4px}
+.tpl-row{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+.tpl-card{flex:0 0 31%;min-width:104px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid var(--glass-line);color:var(--text);text-align:left}
+.tpl-card span{font-size:22px}.tpl-card small{color:var(--muted)}
+.bottom-nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:flex;justify-content:space-around;padding:8px;border-radius:26px;background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--glass-line);box-shadow:var(--shadow)}
+.bottom-nav button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);padding:6px 14px;border-radius:18px}
+.bottom-nav button.active{color:var(--blue);background:rgba(0,122,255,.12)}
+.room-score-card{display:flex;align-items:center;justify-content:space-between;text-align:center}
+.rsc-mid strong{display:block;font-size:34px;letter-spacing:2px}.rsc-mid small{color:var(--muted)}
+.settings-cards .panel{border-radius:26px}.qr-card{text-align:center}.qr-card img{border-radius:16px;background:#fff;padding:8px}
+
 /* 1.5.8 設定頁修正：摺疊區不重疊、頂欄避開狀態列、降低模糊成本防 WebView 渲染崩潰 */
 header{height:auto;min-height:68px;padding-top:env(safe-area-inset-top,0px)}
 .settings-fold{border-top:none;padding:0}
@@ -247,3 +255,169 @@ header{height:auto;min-height:68px;padding-top:env(safe-area-inset-top,0px)}
 #settings input[type=range]{padding:6px 0}
 .screen.active #settings .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.92)}
 #settings .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.92)}
+
+/* 主題選擇卡（原主題／冰之女皇） */
+.theme-row{display:flex;gap:10px;margin:4px 0 10px}
+.theme-card{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:18px;background:rgba(255,255,255,.55);border:2px solid rgba(160,175,205,.4);color:var(--text);text-align:left}
+.theme-card small{color:var(--muted);font-weight:500}
+.theme-card.active{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,122,255,.18)}
+.theme-swatch{width:100%;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:#eaf7ff;text-shadow:0 1px 6px rgba(80,180,255,.9)}
+.sw-original{background:linear-gradient(140deg,#a8d4ff,#f3c6e8 55%,#c9bcff)}
+.sw-tsaritsa{background:radial-gradient(120px 60px at 20% 0%,rgba(140,220,255,.65),transparent 70%),linear-gradient(150deg,#123a63,#0a1f3d 60%,#061426)}
+
+/* ===== 冰之女皇主題（至冬霜雪）Beta：body.theme-tsaritsa ===== */
+body.theme-tsaritsa{
+ --text:#eaf4ff;--muted:#9db8d6;--blue:#6fd3ff;--cyan:#9be9ff;
+ --glass:rgba(16,42,76,.55);--glass-strong:rgba(20,52,92,.68);
+ --glass-line:rgba(150,215,255,.35);--glass-hi:rgba(220,245,255,.5);
+ --shadow:0 14px 36px rgba(2,10,28,.5),0 2px 10px rgba(2,10,28,.4);
+ background:
+ radial-gradient(2px 2px at 12% 18%,rgba(90,175,235,.7),transparent 60%),
+ radial-gradient(2px 2px at 78% 8%,rgba(110,190,240,.55),transparent 60%),
+ radial-gradient(1.5px 1.5px at 34% 42%,rgba(210,240,255,.8),transparent 60%),
+ radial-gradient(2px 2px at 62% 64%,rgba(150,215,250,.5),transparent 60%),
+ radial-gradient(1.5px 1.5px at 90% 38%,rgba(210,240,255,.7),transparent 60%),
+ radial-gradient(1.5px 1.5px at 22% 82%,rgba(255,255,255,.6),transparent 60%),
+ radial-gradient(700px 460px at 8% -10%,rgba(80,180,255,.38),transparent 62%),
+ radial-gradient(620px 460px at 100% 6%,rgba(120,140,255,.30),transparent 62%),
+ radial-gradient(760px 560px at 50% 116%,rgba(40,200,230,.24),transparent 65%),
+ linear-gradient(168deg,#0d2c52,#081c38 55%,#050f22);
+ background-attachment:fixed;color:var(--text)}
+body.theme-tsaritsa header{background:rgba(8,26,52,.62);border-bottom:1px solid rgba(150,215,255,.28);box-shadow:0 1px 0 rgba(120,200,255,.12)}
+body.theme-tsaritsa .mark{background:linear-gradient(145deg,#bfeaff,#3fa9e0 55%,#14507e);color:#06263f;box-shadow:inset 0 1px 0 rgba(120,195,245,.7),0 6px 18px rgba(80,190,255,.45);font-size:0}
+body.theme-tsaritsa .mark::after{content:"❄";font-size:20px}
+body.theme-tsaritsa .brand small{color:var(--muted)}
+body.theme-tsaritsa .eyebrow{color:#8fdcff}
+body.theme-tsaritsa .hero h1 em{background:linear-gradient(100deg,#aee9ff,#5fc4ff,#c9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .notice,body.theme-tsaritsa .team{
+ background:linear-gradient(150deg,rgba(120,200,255,.16),rgba(20,52,92,.42) 48%,rgba(90,170,240,.14)),var(--glass);
+ border:1px solid var(--glass-line)}
+body.theme-tsaritsa #settings .panel{background:rgba(13,38,70,.88)}
+body.theme-tsaritsa label{color:#c7def5}
+body.theme-tsaritsa input,body.theme-tsaritsa select,body.theme-tsaritsa textarea{background:rgba(8,28,56,.62);border-color:rgba(140,205,255,.35);color:var(--text)}
+body.theme-tsaritsa input::placeholder,body.theme-tsaritsa textarea::placeholder{color:#6f8fb5}
+body.theme-tsaritsa input:focus,body.theme-tsaritsa select:focus,body.theme-tsaritsa textarea:focus{border-color:rgba(140,225,255,.8);background:rgba(10,36,70,.85);box-shadow:0 0 0 4px rgba(110,210,255,.2)}
+body.theme-tsaritsa input[type=checkbox]{accent-color:#38bdf8}
+body.theme-tsaritsa .primary{background:linear-gradient(160deg,#7fdcff,#1d9be0 55%,#0d6fb4);color:#04263f;border-color:rgba(220,248,255,.6);box-shadow:inset 0 1px 0 rgba(140,205,250,.65),0 10px 26px rgba(50,170,240,.4)}
+body.theme-tsaritsa .secondary,body.theme-tsaritsa .teamadd,body.theme-tsaritsa .chat-tabs button,body.theme-tsaritsa .car-tabs button{background:rgba(18,50,90,.6);border-color:var(--glass-line);color:#aee6ff}
+body.theme-tsaritsa .chat-tabs button.active{background:linear-gradient(160deg,#7fdcff,#1d9be0);color:#04263f}
+body.theme-tsaritsa .car-tabs button.active{background:linear-gradient(160deg,#e8f7ff,#8fd8ff);color:#06304f}
+body.theme-tsaritsa .notice,body.theme-tsaritsa .chatmsg{color:#dcefff}
+body.theme-tsaritsa .pill{background:rgba(110,210,255,.16);border-color:rgba(140,225,255,.4);color:#bfeaff}
+body.theme-tsaritsa .teamA h3{color:#7fdcff}body.theme-tsaritsa .teamB h3{color:#ffb3c8}
+body.theme-tsaritsa .player,body.theme-tsaritsa .scoreline,body.theme-tsaritsa .admin-row{border-bottom-color:rgba(140,205,255,.18)}
+body.theme-tsaritsa .chatmessages{background:rgba(8,28,56,.55);border-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa .captainBtn{background:rgba(110,210,255,.16);color:#bfeaff;border-color:rgba(140,225,255,.4)}
+body.theme-tsaritsa .map-action,body.theme-tsaritsa .map-tier-title,body.theme-tsaritsa .tt-map{color:#8fdcff}
+body.theme-tsaritsa .draftstep,body.theme-tsaritsa .map-library-item{background:rgba(14,44,80,.55);border-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa .draftstep b{color:#eaf4ff}
+body.theme-tsaritsa .draftstep.current{background:rgba(70,180,255,.2);border-color:rgba(140,225,255,.65)}
+body.theme-tsaritsa .draftstep.current b{color:#bfeaff}
+body.theme-tsaritsa .captain-prompt{background:rgba(14,44,80,.55);border-color:rgba(140,205,255,.3);color:#c7def5}
+body.theme-tsaritsa .captain-prompt.active{background:rgba(70,180,255,.18);color:#d9f3ff}
+body.theme-tsaritsa .google-login{background:rgba(230,246,255,.94);color:#0b2a47;border-color:rgba(160,220,255,.5)}
+body.theme-tsaritsa .car-item{background:rgba(16,48,88,.6);border-color:rgba(140,205,255,.32);color:var(--text)}
+body.theme-tsaritsa .car-item.selected{outline-color:#7fdcff;background:rgba(90,200,255,.2)}
+body.theme-tsaritsa .map-card.selected{border-color:#7fdcff;box-shadow:0 0 0 3px rgba(127,220,255,.35)}
+body.theme-tsaritsa .map-cover{background:linear-gradient(135deg,#16406e,#0a2547);border-color:rgba(160,220,255,.45)}
+body.theme-tsaritsa #timeTrialPanel{background:linear-gradient(140deg,rgba(90,200,250,.28),rgba(40,110,200,.22)),var(--glass);border-color:rgba(160,220,255,.45)}
+body.theme-tsaritsa .tpl-card{background:rgba(16,48,88,.6);border-color:var(--glass-line);color:var(--text)}
+body.theme-tsaritsa .bottom-nav{background:rgba(8,28,56,.72);border-color:var(--glass-line)}
+body.theme-tsaritsa .bottom-nav button.active{color:#aee9ff;background:rgba(110,210,255,.18)}
+body.theme-tsaritsa .theme-card{background:rgba(14,44,80,.6);border-color:rgba(140,205,255,.35);color:var(--text)}
+body.theme-tsaritsa .theme-card.active{border-color:#7fdcff;box-shadow:0 0 0 3px rgba(127,220,255,.3)}
+body.theme-tsaritsa .mr-dialog-card{background:rgba(13,40,74,.92);border-color:rgba(160,220,255,.45);color:#eaf4ff}
+body.theme-tsaritsa .mr-dialog-body{color:#b9d4ee}
+body.theme-tsaritsa .mr-dialog-badge{background:linear-gradient(135deg,#7fdcff,#1d7fc4);color:#04263f}
+body.theme-tsaritsa .modal-card{background:#0d2c52;color:var(--text)}
+body.theme-tsaritsa .toast{background:rgba(220,245,255,.94);color:#06304f}
+body.theme-tsaritsa .chat-tag{background:rgba(110,210,255,.2);color:#bfeaff}
+body.theme-tsaritsa .chat-tag.team{background:rgba(255,214,120,.22);color:#ffe1a1}
+body.theme-tsaritsa details{border-top-color:rgba(140,205,255,.25)}
+body.theme-tsaritsa .split span{background:rgba(140,205,255,.3)}
+/* 冰之女皇＋關閉液態玻璃：實色深藍面板 */
+body.theme-tsaritsa.no-glass{background:#081c38}
+body.theme-tsaritsa.no-glass header{background:#0a2547;border-bottom-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa.no-glass .panel,body.theme-tsaritsa.no-glass .scoreboard,body.theme-tsaritsa.no-glass .notice,body.theme-tsaritsa.no-glass .team,body.theme-tsaritsa.no-glass #settings .panel{background:#0e3058;border-color:rgba(140,205,255,.3)}
+body.theme-tsaritsa.no-glass input,body.theme-tsaritsa.no-glass select,body.theme-tsaritsa.no-glass textarea{background:#0a2547;border-color:rgba(140,205,255,.35);color:var(--text)}
+body.theme-tsaritsa.no-glass .secondary,body.theme-tsaritsa.no-glass .teamadd,body.theme-tsaritsa.no-glass .chat-tabs button,body.theme-tsaritsa.no-glass .car-tabs button{background:#123a63;color:#aee6ff}
+body.theme-tsaritsa.no-glass .chat-tabs button.active{background:#1d9be0;color:#04263f}
+body.theme-tsaritsa.no-glass .car-tabs button.active{background:#8fd8ff;color:#06304f}
+body.theme-tsaritsa.no-glass .car-item,body.theme-tsaritsa.no-glass .draftstep,body.theme-tsaritsa.no-glass .map-library-item,body.theme-tsaritsa.no-glass .captain-prompt,body.theme-tsaritsa.no-glass .chatmessages{background:#0a2547}
+body.theme-tsaritsa.no-glass .toast{background:#eaf7ff;color:#06304f}
+
+/* ===== 冰之女皇 v2：淺色（參考女皇白／冰藍／銀金禮服）＋持續飄雪 ===== */
+body.theme-tsaritsa{
+ --text:#17344f;--muted:#5f7f9c;--blue:#1d8fd1;--cyan:#3fb6e8;
+ --glass:rgba(255,255,255,.62);--glass-strong:rgba(255,255,255,.78);
+ --glass-line:rgba(140,200,240,.55);--glass-hi:rgba(90,175,235,.7);
+ --shadow:0 14px 36px rgba(90,160,210,.25),0 2px 10px rgba(90,160,210,.18);
+ background:
+ radial-gradient(760px 480px at 8% -10%,rgba(160,225,255,.55),transparent 62%),
+ radial-gradient(640px 460px at 100% 4%,rgba(200,190,255,.35),transparent 62%),
+ radial-gradient(780px 560px at 50% 116%,rgba(170,240,255,.45),transparent 65%),
+ linear-gradient(168deg,#f4fbff,#dff1fd 48%,#c9e6fa);
+ color:var(--text)}
+body.theme-tsaritsa::before,body.theme-tsaritsa::after{
+ content:"";position:fixed;inset:-120px 0 0 0;pointer-events:none;z-index:60;
+ background-repeat:repeat;will-change:background-position;filter:drop-shadow(0 1px 1px rgba(255,255,255,.9))}
+body.theme-tsaritsa::before{
+ background-image:
+ radial-gradient(3.5px 3.5px at 20px 30px,rgba(90,175,235,.75),transparent 60%),
+ radial-gradient(2px 2px at 90px 80px,rgba(120,195,245,.7),transparent 60%),
+ radial-gradient(3px 3px at 150px 20px,rgba(70,160,225,.7),transparent 60%),
+ radial-gradient(1.8px 1.8px at 60px 140px,rgba(140,205,250,.65),transparent 60%),
+ radial-gradient(2.2px 2.2px at 180px 110px,rgba(90,175,235,.7),transparent 60%);
+ background-size:220px 180px;animation:mr-snow-fall 9s linear infinite}
+body.theme-tsaritsa::after{
+ background-image:
+ radial-gradient(5.5px 5.5px at 40px 60px,rgba(110,190,240,.55),transparent 60%),
+ radial-gradient(3.4px 3.4px at 170px 130px,rgba(80,165,230,.5),transparent 60%),
+ radial-gradient(3px 3px at 260px 40px,rgba(150,215,250,.5),transparent 60%);
+ background-size:340px 260px;animation:mr-snow-fall 15s linear infinite}
+@keyframes mr-snow-fall{from{background-position:0 -180px,0 -180px,0 -180px,0 -180px,0 -180px}to{background-position:36px 180px,-24px 180px,48px 180px,-36px 180px,24px 180px}}
+@media (prefers-reduced-motion:reduce){body.theme-tsaritsa::before,body.theme-tsaritsa::after{animation:none}}
+body.theme-tsaritsa header{background:rgba(244,251,255,.72);border-bottom:1px solid rgba(140,200,240,.5)}
+body.theme-tsaritsa .eyebrow,body.theme-tsaritsa .map-action,body.theme-tsaritsa .map-tier-title,body.theme-tsaritsa .tt-map{color:#1d8fd1}
+body.theme-tsaritsa .hero h1 em{background:linear-gradient(100deg,#2aa9e0,#7ccdf5,#b49ae0);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .notice,body.theme-tsaritsa .team{
+ background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(225,244,255,.55) 55%,rgba(255,246,220,.35)),var(--glass);
+ border:1px solid var(--glass-line)}
+body.theme-tsaritsa #settings .panel{background:rgba(248,253,255,.94)}
+body.theme-tsaritsa label{color:#2c4f6e}
+body.theme-tsaritsa input,body.theme-tsaritsa select,body.theme-tsaritsa textarea{background:rgba(120,195,245,.7);border-color:rgba(140,200,240,.6);color:var(--text)}
+body.theme-tsaritsa input::placeholder,body.theme-tsaritsa textarea::placeholder{color:#8fb0c9}
+body.theme-tsaritsa .primary{background:linear-gradient(160deg,#aee6ff,#3fb6e8 55%,#1d8fd1);color:#07304f;border-color:rgba(140,205,250,.65)}
+body.theme-tsaritsa .secondary,body.theme-tsaritsa .teamadd,body.theme-tsaritsa .chat-tabs button,body.theme-tsaritsa .car-tabs button{background:rgba(255,255,255,.7);color:#176a9e}
+body.theme-tsaritsa .notice,body.theme-tsaritsa .chatmsg{color:#24455f}
+body.theme-tsaritsa .pill{background:rgba(140,215,255,.25);color:#176a9e}
+body.theme-tsaritsa .teamA h3{color:#1d8fd1}body.theme-tsaritsa .teamB h3{color:#d16a8c}
+body.theme-tsaritsa .chatmessages{background:rgba(150,215,250,.5)}
+body.theme-tsaritsa .draftstep,body.theme-tsaritsa .map-library-item,body.theme-tsaritsa .captain-prompt{background:rgba(150,215,250,.5);color:#2c4f6e}
+body.theme-tsaritsa .draftstep b{color:#17344f}
+body.theme-tsaritsa .car-item,body.theme-tsaritsa .tpl-card,body.theme-tsaritsa .theme-card{background:rgba(255,255,255,.7);color:var(--text)}
+body.theme-tsaritsa .map-cover{background:linear-gradient(135deg,#bfe6fb,#8fd0f5)}
+body.theme-tsaritsa .bottom-nav{background:rgba(244,251,255,.85)}
+body.theme-tsaritsa .bottom-nav button.active{color:#176a9e;background:rgba(140,215,255,.3)}
+body.theme-tsaritsa .mr-dialog-card,body.theme-tsaritsa .modal-card{background:rgba(248,253,255,.97);color:#17344f}
+body.theme-tsaritsa .mr-dialog-body{color:#5f7f9c}
+body.theme-tsaritsa .toast{background:rgba(23,52,79,.92);color:#eaf7ff}
+body.theme-tsaritsa.no-glass{background:#e3f2fd}
+body.theme-tsaritsa.no-glass header{background:#f4fbff}
+body.theme-tsaritsa.no-glass .panel,body.theme-tsaritsa.no-glass .scoreboard,body.theme-tsaritsa.no-glass .notice,body.theme-tsaritsa.no-glass .team,body.theme-tsaritsa.no-glass #settings .panel{background:#f8fdff}
+body.theme-tsaritsa.no-glass input,body.theme-tsaritsa.no-glass select,body.theme-tsaritsa.no-glass textarea{background:#fff;color:var(--text)}
+body.theme-tsaritsa.no-glass .car-item,body.theme-tsaritsa.no-glass .draftstep,body.theme-tsaritsa.no-glass .map-library-item,body.theme-tsaritsa.no-glass .captain-prompt,body.theme-tsaritsa.no-glass .chatmessages{background:#fff}
+.sw-tsaritsa{background:radial-gradient(120px 60px at 20% 0%,rgba(90,175,235,.7),transparent 70%),linear-gradient(150deg,#dff3ff,#a8dcf8 60%,#7cc3ee)}
+
+/* ===== 冰之女皇 v3：冰晶圖案背景（雪花冰晶紋＋切面稜光，淺色保留） ===== */
+body.theme-tsaritsa{
+ background-image:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%237cc4ee' stroke-opacity='.34' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='translate(45 45)'%3E%3Cpath d='M0-26V26M-22-13L22 13M22-13L-22 13M0-26l-7 8M0-26l7 8M0 26l-7-8M0 26l7-8M-22-13l10 1M-22-13l3 9M22 13l-10-1M22 13l-3-9M22-13l-10 1M22-13l-3 9M-22 13l10-1M-22 13l3-9'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3Cg transform='translate(135 135) scale(.62)' stroke-opacity='.26'%3E%3Cpath d='M0-26V26M-22-13L22 13M22-13L-22 13M0-26l-7 8M0-26l7 8M0 26l-7-8M0 26l7-8'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3Cpath d='M150 18l10 22-14 4zM18 150l22-8 2 15z' fill='%23a8dcf7' fill-opacity='.20' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+ radial-gradient(760px 480px at 8% -10%,rgba(160,225,255,.55),transparent 62%),
+ radial-gradient(640px 460px at 100% 4%,rgba(200,190,255,.35),transparent 62%),
+ radial-gradient(780px 560px at 50% 116%,rgba(170,240,255,.45),transparent 65%),
+ linear-gradient(168deg,#f4fbff,#dff1fd 48%,#c9e6fa);
+ background-size:180px 180px,auto,auto,auto,auto;
+ background-attachment:fixed,fixed,fixed,fixed,fixed}
+body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .notice,body.theme-tsaritsa .team{
+ box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(170,220,250,.35)}

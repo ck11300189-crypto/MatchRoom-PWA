@@ -63,7 +63,7 @@ class NotifyBridge private constructor(context: Context) {
                     )
                     ttsReady = true
                     synchronized(pendingUtterances) {
-                        pendingUtterances.forEach { speakNow(it) }
+                        pendingUtterances.forEach { speakNow(it.removePrefix("\u0001"), it.startsWith("\u0001")) }
                         pendingUtterances.clear()
                     }
                 }
@@ -71,21 +71,34 @@ class NotifyBridge private constructor(context: Context) {
         }
     }
 
-    fun speak(text: String) {
+    fun speak(text: String, queen: Boolean = false) {
         if (text.isBlank()) return
         ensureTts()
         if (!ttsReady) {
             synchronized(pendingUtterances) {
-                if (pendingUtterances.size < 3) pendingUtterances += text
+                if (pendingUtterances.size < 3) pendingUtterances += (if (queen) "\u0001" else "") + text
             }
             return
         }
-        speakNow(text)
+        speakNow(text, queen)
     }
 
-    private fun speakNow(text: String) {
+    private fun speakNow(text: String, queen: Boolean = false) {
         try {
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "matchroom-${System.currentTimeMillis()}")
+            val engine = tts ?: return
+            if (queen) {
+                // 冰之女皇：挑中文女聲、音調略低、語速略慢，整句一次播報不逐字
+                val female = engine.voices?.firstOrNull { v ->
+                    (v.locale.language == "zh" || v.locale.language == "cmn") &&
+                    v.features?.contains("female") == true
+                } ?: engine.voices?.firstOrNull { v ->
+                    (v.locale.language == "zh" || v.locale.language == "cmn") &&
+                    Regex("female|woman|mei|yating|hsiao", RegexOption.IGNORE_CASE).containsMatchIn(v.name)
+                }
+                if (female != null) engine.voice = female
+                engine.setPitch(0.82f); engine.setSpeechRate(0.92f)
+            } else { engine.setPitch(1.0f); engine.setSpeechRate(1.0f) }
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "matchroom-${System.currentTimeMillis()}")
         } catch (_: Throwable) { }
     }
 
@@ -292,7 +305,7 @@ class NotifyBridge private constructor(context: Context) {
         const val ID_PAIRING = 4104
         const val ID_SESSION = 4105
 
-        const val ACTION_PAIRING_CODE = "com.matchroom.app.ACTION_PAIRING_CODE"
+        const val ACTION_PAIRING_CODE = "com.matchroom.app.test.ACTION_PAIRING_CODE"
         const val KEY_PAIRING_CODE = "pairing_code"
 
         @Volatile private var instance: NotifyBridge? = null

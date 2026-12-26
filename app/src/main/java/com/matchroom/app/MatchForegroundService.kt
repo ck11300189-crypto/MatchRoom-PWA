@@ -36,6 +36,7 @@ class MatchForegroundService : Service() {
     @Volatile private var sessionKeepAlive = false
     @Volatile private var watchConfig: ScoreWatchConfig = ScoreWatchConfig()
     @Volatile private var watchGeneration = 0
+    @Volatile private var currentWatchKey = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -112,6 +113,7 @@ class MatchForegroundService : Service() {
 
     private fun stopWatch() {
         watchGeneration++
+        currentWatchKey = ""
         watchRunning.set(false)
         if (!sessionKeepAlive) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -122,11 +124,15 @@ class MatchForegroundService : Service() {
     }
 
     private fun startWatchLoop() {
+        val key = watchConfig.watchKey
+        // JS re-arms every 30s as a heartbeat. Same key + loop alive =
+        // ignore, so the cheap-phase timing is not reset; loop dead or a
+        // new round = start fresh. This is what lets a died loop recover
+        // within the same round instead of never detecting again.
+        if (watchRunning.get() && key.isNotEmpty() && key == currentWatchKey) return
+        currentWatchKey = key
         val generation = ++watchGeneration
-        if (!watchRunning.compareAndSet(false, true)) {
-            // A loop is already running; it picks up the new config/generation.
-            watchRunning.set(true)
-        }
+        watchRunning.set(true)
         executor.execute { runWatchLoop(generation) }
     }
 
@@ -140,6 +146,12 @@ class MatchForegroundService : Service() {
         var seenNonResultScreen = false
         var finishCandidate: ScoreResult? = null
         var finishCandidateAt = 0L
+        // User rule (2026-12-26): low polling frequency during the race,
+        // high frequency once settlement starts — crossing the finish
+        // line (FINISH screen) already counts as settlement starting.
+        // Also set when the settlement table appears before the self row
+        // is recognised, so that wait polls fast too.
+        var settlementPhase = false
         var pairingNotified = false
         var connectFailNotified = false
         var firstConnectFailAt = 0L
@@ -175,6 +187,7 @@ class MatchForegroundService : Service() {
                 .put("captures", captureCount)
                 .put("ocrCalls", ocrCount)
                 .put("lastScreen", lastScreenName)
+                .put("settlementPhase", settlementPhase)
                 .put("sawGame", sawGameForeground)
                 .put("error", lastDiagError))
         }
@@ -396,6 +409,9 @@ class MatchForegroundService : Service() {
 
                     when (result.screen) {
                         ScoreScreen.SETTLEMENT -> {
+                            // Settlement table is up: switch to fast polling
+                            // even if the self row is not recognised yet.
+                            if (freshEnough) settlementPhase = true
                             // Only own score matters: keep polling until the
                             // self row (nickname match) is recognised.
                             if (freshEnough && result.hasSelfResult) {
@@ -404,6 +420,10 @@ class MatchForegroundService : Service() {
                             }
                         }
                         ScoreScreen.FINISH -> {
+                            // Crossed the finish line = settlement has
+                            // started: fast polling from here, even before
+                            // the self result is confirmed.
+                            if (freshEnough) settlementPhase = true
                             if (freshEnough && result.hasSelfResult) {
                                 if (finishCandidate == null) {
                                     finishCandidate = result
@@ -443,16 +463,25 @@ class MatchForegroundService : Service() {
                                 .put("adb", adb.stateJson())
                         )
                     }
-                    if (consecutiveErrors >= 20) break
+                    if (consecutiveErrors >= 20) {
+                        // Tell JS the loop died so its heartbeat re-arms
+                        // instead of assuming detection is still running.
+                        AndroidBridge.emitEvent(
+                            "scoreWatchTimeout",
+                            JSONObject().put("error", lastDiagError)
+                        )
+                        break
+                    }
                 }
                 // Screenshot + OCR time counts toward the interval, so the
                 // effective period stays ~intervalMs instead of intervalMs
-                // plus capture time. Optional fast/slow: poll faster while
-                // waiting for the settlement table after a FINISH candidate.
+                // plus capture time. Frequency rule: low while racing
+                // (cheap phase slowIntervalMs, active phase intervalMs),
+                // high once settlement starts — FINISH (crossed the line)
+                // or SETTLEMENT screen seen — at fastIntervalMs.
                 val effectiveIntervalMs = when {
-                    finishCandidate != null -> config.fastIntervalMs ?: config.intervalMs
-                    // Active settlement phase / fallback: 6s. Cheap phase
-                    // sleeps slowIntervalMs inside the gate above.
+                    finishCandidate != null || settlementPhase ->
+                        config.fastIntervalMs ?: 1_200
                     else -> config.intervalMs
                 }
                 val spent = System.currentTimeMillis() - loopStart
@@ -711,11 +740,11 @@ class MatchForegroundService : Service() {
     }
 
     companion object {
-        const val ACTION_START_SESSION = "com.matchroom.app.START_SESSION"
-        const val ACTION_START_WATCH = "com.matchroom.app.START_WATCH"
-        const val ACTION_STOP_WATCH = "com.matchroom.app.STOP_WATCH"
-        const val ACTION_STOP_SESSION = "com.matchroom.app.STOP_SESSION"
-        const val ACTION_STOP_ALL = "com.matchroom.app.STOP_ALL"
+        const val ACTION_START_SESSION = "com.matchroom.app.test.START_SESSION"
+        const val ACTION_START_WATCH = "com.matchroom.app.test.START_WATCH"
+        const val ACTION_STOP_WATCH = "com.matchroom.app.test.STOP_WATCH"
+        const val ACTION_STOP_SESSION = "com.matchroom.app.test.STOP_SESSION"
+        const val ACTION_STOP_ALL = "com.matchroom.app.test.STOP_ALL"
         const val EXTRA_CONFIG_JSON = "config_json"
 
         private const val PREFS = "matchroom_native"

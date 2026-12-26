@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.5.17";
+const APP_VERSION="1.6.0";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -14,7 +14,7 @@ function mapCard(name,opts){
   const stars=Number(mapStars[name])||3,cover=coverOf(name);
   const dis=opts.disabled?" disabled":"",sel=opts.selected?" selected":"";
   return `<button type="button" class="map-card${dis}${sel}" data-map-card="${escHtml(name)}" ${opts.disabled?"disabled":""}>
-    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
+    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
     <span class="map-stars">${"★".repeat(stars)}</span>${customMaps.includes(name)?'<span class="map-src">自訂</span>':""}</span>
     <span class="map-name">${escHtml(name)}</span></button>`;
 }
@@ -29,7 +29,7 @@ function renderMapGrid(){
   const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=minStars);
   const ban=window.currentBanStep||null;
   const banOk=m=>!ban||ban.relaxed||(ban.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5);
-  const sig=JSON.stringify([names,used,select.value,select.disabled,minStars,mapCovers,ban]);
+  const sig=names.join(",")+"|"+used.join(",")+"|"+select.value+"|"+select.disabled+"|"+minStars+"|"+Object.keys(mapCovers).length+"|"+(ban?ban.banRange+ban.relaxed:"");
   if(grid.dataset.sig===sig)return;grid.dataset.sig=sig;
   grid.innerHTML=names.map(m=>mapCard(m,{disabled:used.includes(m)||select.disabled||!banOk(m),selected:select.value===m})).join("")
     ||'<small class="muted">沒有符合星級的地圖</small>';
@@ -42,7 +42,7 @@ function renderLibraryGrid(){
   // 在既有條列上方插入封面網格預覽（保留原條列的移除功能）
   let prev=$("mapLibraryGrid");
   if(!prev){prev=document.createElement("div");prev.id="mapLibraryGrid";prev.className="map-grid";list.parentNode.insertBefore(prev,list);}
-  const sig=JSON.stringify([mapPool,mapStars,mapCovers,customMaps]);
+  const sig=mapPool.join(",")+"|"+Object.keys(mapCovers).length+"|"+customMaps.join(",");
   if(prev.dataset.sig===sig)return;prev.dataset.sig=sig;
   prev.innerHTML=sortedMaps().map(m=>mapCard(m,{disabled:true})).join("");
 }
@@ -69,20 +69,26 @@ async function refreshCarPanel(){
   if(key!==lastCarRoundKey){lastCarRoundKey=key;carPickState=null;}
   try{
     await loadCars();
-    const used=await rpc("get_my_used_cars",{p_code:room.code,p_token:me.token,p_segment:carSegment()});
+    const [used,picks]=await Promise.all([
+      rpc("get_my_used_cars",{p_code:room.code,p_token:me.token,p_segment:carSegment()}),
+      rpc("get_car_picks",{p_code:room.code,p_token:me.token,p_round_key:key})]);
     carUsed=new Set(Array.isArray(used)?used:[]);
-    carPickState=await rpc("get_car_picks",{p_code:room.code,p_token:me.token,p_round_key:key});
+    carPickState=picks;
   }catch(e){$("carStatus").textContent="選車資料載入失敗："+e.message;return}
   renderCarPanel();
 }
-function renderCarPanel(){
+let lastCarRenderSig="";
+function renderCarPanel(force){
+  const st0=carPickState||{};
+  const sig=JSON.stringify([carClassFilter,st0.revealed,st0.picked_player_ids,(st0.picks||[]).map(p=>p.player_id+p.car_id),[...carUsed].sort(),(carCatalog||[]).length,templateMode&&wheelState?wheelState.banPlayerId:""]);
+  if(!force&&sig===lastCarRenderSig)return;lastCarRenderSig=sig;
   const st=carPickState||{revealed:false,picked_player_ids:[],picks:[],total_players:players.length};
   const myPick=(st.picks||[]).find(p=>p.player_id===me.id);
   $("carStatus").textContent=st.revealed?"全員已選完，公佈結果："
     :`已選 ${st.picked_player_ids.length}／${st.total_players} 人${myPick?"，你已選："+myPick.car_name:"，請選一輛車"}（全員選完才公佈）`;
   const classes=["T","A","B","C","D","S","M2","M1"];
   $("carClassTabs").innerHTML=classes.map(c=>`<button type="button" class="car-tab${c===carClassFilter?" active":""}" data-car-class="${c}">${c==="S"?"S 聯賽":c}</button>`).join("");
-  $("carClassTabs").querySelectorAll("[data-car-class]").forEach(b=>b.onclick=()=>{carClassFilter=b.dataset.carClass;renderCarPanel()});
+  $("carClassTabs").querySelectorAll("[data-car-class]").forEach(b=>b.onclick=()=>{carClassFilter=b.dataset.carClass;renderCarPanel(true)});
   const useCounts=carUseCounts();
   const banCls=(typeof templateMode!=="undefined"&&templateMode&&wheelState&&wheelState.banPlayerId===me.id)?templateMode.banClass:null;
   const list=(carCatalog||[]).filter(c=>c.car_class===carClassFilter&&c.car_class!==banCls)
@@ -105,10 +111,13 @@ function renderCarPanel(){
 
 /* ---------- 管理員控制台 ---------- */
 function isAdminUser(){return (window.MRAuth?.user?.email||"").toLowerCase()===ADMIN_EMAIL}
+let adminEntryCache={email:"",ok:false,at:0};
 async function refreshAdminEntry(){
   const panel=$("adminEntryPanel");if(!panel)return;
   if(!isAdminUser()){panel.style.display="none";return}
-  try{const ok=await rpc("matchroom_is_admin",{});panel.style.display=ok?"":"none";}
+  const email=(window.MRAuth?.user?.email||"").toLowerCase();
+  if(adminEntryCache.email===email&&Date.now()-adminEntryCache.at<300000){panel.style.display=adminEntryCache.ok?"":"none";return}
+  try{const ok=await rpc("matchroom_is_admin",{});adminEntryCache={email,ok:!!ok,at:Date.now()};panel.style.display=ok?"":"none";}
   catch(e){panel.style.display="none"}
 }
 function adminTab(name){
@@ -346,15 +355,12 @@ async function loadDeviceStats(){
     if(s&&s.by_version)for(const k of Object.keys(s.by_version))if(/-test/.test(k))delete s.by_version[k];
     const dist=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])
       .map(([k,v])=>`${escHtml(k||"未知")}：${v}`).join("、")||"—";
-    const rows=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])
-      .map(([k,v])=>`<div class="scoreline"><span>${escHtml(k||"未知")}</span><b>${v} 台</b></div>`).join("")
-      ||'<small class="muted">—</small>';
     el.innerHTML=
       `<div class="scoreline"><span>總裝置數</span><b>${s.total??0} 台</b></div>
        <div class="scoreline"><span>今日活躍</span><b>${s.today??0} 台</b></div>
        <div class="scoreline"><span>近 7 天活躍</span><b>${s.last_7d??0} 台</b></div>
        <div class="scoreline"><span>平台分布</span><b>${dist(s.by_platform)}</b></div>
-       <details class="dist-fold"><summary>版本分布（${Object.keys(s.by_version||{}).length} 個版本）</summary>${rows(s.by_version)}</details>
+       <div class="scoreline"><span>版本分布</span><b>${dist(s.by_version)}</b></div>
        <small class="muted">匿名裝置 ID 統計（Android 重裝不重複計、測試版不計），網頁版與 App 各算一台。</small>`;
   }catch(e){el.innerHTML='<small class="muted">裝置統計尚未啟用（需先執行 migration_1.4.5.sql）。</small>'}
 }
@@ -431,7 +437,7 @@ function onRender(){renderMapGrid();renderLibraryGrid();refreshCarPanel();bindRo
 document.addEventListener("DOMContentLoaded",()=>{
   bindAdmin();bindFeedback();refreshAdminEntry();checkUpdate();reportDevice();setTimeout(checkAnnouncements,3500);
   $("mapStarFilter")?.addEventListener("change",()=>{const g=$("mapGrid");if(g)g.dataset.sig="";renderMapGrid()});
-  setInterval(()=>{refreshAdminEntry();renderMapGrid();if(carModeEnabled)refreshCarPanel()},2000);
+  setInterval(()=>{if(document.hidden)return;const m=$("match");if(!m||!m.classList.contains("active"))return;renderMapGrid();if(carModeEnabled)refreshCarPanel()},2000);
 });
 window.MRCentral={onRender,refreshAdminEntry,APP_VERSION};
 })();

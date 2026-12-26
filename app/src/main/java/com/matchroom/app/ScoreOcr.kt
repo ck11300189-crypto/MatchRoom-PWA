@@ -75,7 +75,9 @@ data class ScoreWatchConfig(
      */
     val fastIntervalMs: Long? = null,
     val slowIntervalMs: Long? = null,
-    val strings: Map<String, String> = emptyMap()
+    val strings: Map<String, String> = emptyMap(),
+    /** Round identity from JS; duplicate heartbeat starts with same key are ignored while loop alive. */
+    val watchKey: String = ""
 ) {
     val canAutoSubmit: Boolean
         get() = autoSubmit &&
@@ -130,7 +132,8 @@ data class ScoreWatchConfig(
                     .takeIf { it > 0 }?.coerceIn(800, 15_000),
                 slowIntervalMs = o.optLong("slowIntervalMs", 0)
                     .takeIf { it > 0 }?.coerceIn(1_500, 30_000),
-                strings = strings
+                strings = strings,
+                watchKey = o.optString("watchKey")
             )
         }
     }

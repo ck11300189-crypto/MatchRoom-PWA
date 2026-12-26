@@ -115,7 +115,7 @@ function applyState(s){
 }
 let pushQueued=false;
 async function pushState(){if(!room||!me.token)return;if(syncing){pushQueued=true;return;}syncing=true;try{do{pushQueued=false;const s=snapshot();await rpc("update_match_room",{p_code:room.code,p_token:me.token,p_state:s});roomState=s;lastRemoteAt=Number(s.updatedAt||Date.now())}while(pushQueued)}catch(e){toast("同步失敗："+e.message)}finally{syncing=false}}
-async function refreshRoom(){if(!room||!me.token||syncing||refreshing)return;refreshing=true;try{const s=await rpc("get_match_room",{p_code:room.code,p_token:me.token});if(s)applyState(s)}catch(e){if(/無法存取此房間|你已不在此房間/.test(e.message)){clearLocalRoom(true);toast("你的房間連線已失效，請重新加入或確認是否被房主移出");}else{console.warn("房間同步暫時失敗，保留目前畫面：",e.message);const n=$("roomStatus");if(n)n.dataset.connection="暫時離線";}}finally{refreshing=false}}
+async function refreshRoom(){if(!room||!me.token||syncing||refreshing||document.hidden)return;refreshing=true;try{const s=await rpc("get_match_room",{p_code:room.code,p_token:me.token});if(s)applyState(s)}catch(e){if(/無法存取此房間|你已不在此房間/.test(e.message)){clearLocalRoom(true);toast("你的房間連線已失效，請重新加入或確認是否被房主移出");}else{console.warn("房間同步暫時失敗，保留目前畫面：",e.message);const n=$("roomStatus");if(n)n.dataset.connection="暫時離線";}}finally{refreshing=false}}
 function startPolling(){stopPolling();refreshRoom();pollHandle=setInterval(refreshRoom,1500)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshRoom()});
 window.addEventListener("focus",()=>refreshRoom());
@@ -508,6 +508,16 @@ $("timeTrialToggle")?.addEventListener("change",async e=>{
   if(roomState?.status==="active"){e.target.checked=!!timeTrialEnabled;return toast("比賽開始後不能修改計時挑戰賽")}
   timeTrialEnabled=e.target.checked;await pushState();toast(timeTrialEnabled?"已開啟計時挑戰賽":"已關閉計時挑戰賽");
 });
+/* 主題切換：原主題（預設保留）／冰之女皇，localStorage 記憶 */
+(function(){
+  const apply=t=>{document.body.classList.toggle("theme-tsaritsa",t==="tsaritsa");
+    document.querySelectorAll("[data-theme-pick]").forEach(b=>b.classList.toggle("active",b.dataset.themePick===t));};
+  apply(localStorage.getItem("mr_theme")==="tsaritsa"?"tsaritsa":"original");
+  document.querySelectorAll("[data-theme-pick]").forEach(b=>b.addEventListener("click",()=>{
+    const t=b.dataset.themePick;localStorage.setItem("mr_theme",t);apply(t);
+    toast(t==="tsaritsa"?"已切換：冰之女皇 ❄":"已切換：原主題");
+  }));
+})();
 /* 液態玻璃開關：localStorage 記憶，預設開啟 */
 (function(){
   const apply=on=>{document.body.classList.toggle("no-glass",!on);const t=$("glassToggle");if(t)t.checked=on;};

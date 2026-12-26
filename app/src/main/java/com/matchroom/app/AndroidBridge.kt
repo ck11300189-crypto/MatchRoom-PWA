@@ -210,9 +210,14 @@ class AndroidBridge(activity: Activity, webView: WebView) {
             } else {
                 val state = adb.connect(8_000)
                 ok = state == AdbBridge.State.READY
-                error = if (ok) null else when (state) {
-                    AdbBridge.State.NEEDS_PAIRING -> "需要重新配對無線偵錯（設定 → 自動偵測）"
-                    else -> adb.lastError ?: "ADB 連不上，請確認無線偵錯與 Wi-Fi 已開啟"
+                error = if (ok) null else when {
+                    // Auto route: neither ready. Name both fixes; on the
+                    // beta (separate package) neither the production
+                    // Shizuku grant nor its ADB pairing carries over.
+                    method == ScreenshotCapture.SOURCE_AUTO && shizuku.isRunning() ->
+                        "Shizuku 未授權給這個 App，請按「向 Shizuku 請求授權」；或完成無線偵錯配對"
+                    state == AdbBridge.State.NEEDS_PAIRING -> "需要重新配對無線偵錯（設定 → 自動偵測），或啟動 Shizuku 並授權"
+                    else -> adb.lastError ?: "ADB 連不上，請確認無線偵錯與 Wi-Fi 已開啟，或啟動 Shizuku 並授權"
                 }
             }
             emitEvent(
@@ -342,7 +347,8 @@ fun stopScoreWatch() = MatchForegroundService.stopWatch(appContext)
     }
 
     @JavascriptInterface
-    fun speak(text: String) = notify.speak(text)
+    fun speak(text: String, style: String) = notify.speak(text, style == "queen")
+    @JavascriptInterface fun speak(text: String) = notify.speak(text)
 
     @JavascriptInterface
     fun stopSpeaking() = notify.stopSpeaking()

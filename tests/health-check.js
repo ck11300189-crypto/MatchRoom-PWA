@@ -59,10 +59,10 @@ for(const [name,params] of Object.entries(calls)){
   const ver=fs.readFileSync(path.join(ROOT,'VERSION.txt'),'utf8').trim();
   const checks=[
     ['version.json',JSON.parse(fs.readFileSync(path.join(ROOT,'version.json'),'utf8')).version],
-    ['central.js',(fs.readFileSync(path.join(ROOT,'central.js'),'utf8').match(/APP_VERSION\s*=\s*['"]([\d.]+)/)||[])[1]],
-    ['features.js',(fs.readFileSync(path.join(ROOT,'features.js'),'utf8').match(/APP_VERSION\s*=\s*['"]([\d.]+)/)||[])[1]],
-    ['sw.js',(fs.readFileSync(path.join(ROOT,'sw.js'),'utf8').match(/CACHE_VERSION\s*=\s*['"][^'"]*?([\d]+\.[\d]+\.[\d]+)/)||[])[1]],
-    ['build.gradle',(fs.readFileSync(path.join(ROOT,'app/build.gradle'),'utf8').match(/versionName\s*['"]([\d.]+)/)||[])[1]],
+    ['central.js',(fs.readFileSync(path.join(ROOT,'central.js'),'utf8').match(/APP_VERSION\s*=\s*['"]([\d.]+(?:-[\w]+)?)/)||[])[1]],
+    ['features.js',(fs.readFileSync(path.join(ROOT,'features.js'),'utf8').match(/APP_VERSION\s*=\s*['"]([\d.]+(?:-[\w]+)?)/)||[])[1]],
+    ['sw.js',(fs.readFileSync(path.join(ROOT,'sw.js'),'utf8').match(/CACHE_VERSION\s*=\s*['"][^'"]*?([\d]+\.[\d]+\.[\d]+(?:-[\w]+)?)/)||[])[1]],
+    ['build.gradle',(fs.readFileSync(path.join(ROOT,'app/build.gradle'),'utf8').match(/versionName\s*['"]([\d.]+(?:-[\w]+)?)/)||[])[1]],
   ];
   for(const [f,v] of checks) v===ver?ok(`${f} ${v}`):bad(`${f} 版號 ${v} ≠ VERSION.txt ${ver}`);
 
