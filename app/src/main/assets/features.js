@@ -38,9 +38,12 @@ try{
   }
 }catch(e){}
 function queenPackStatus(msg){const el=$('queenVoicePackStatus');if(el)el.textContent=msg||('目前語音包 v'+queenPackVer+'（之後換聲音下載語音包就好，不用重裝 App）');}
-let queenPackChecking=false;
+let queenPackChecking=false, queenPackLastCheck=0, queenPackRetried=false;
 async function checkQueenVoicePack(manual){
-  if(queenPackChecking) return; queenPackChecking=true;
+  if(queenPackChecking) return;
+  const now=Date.now();
+  if(!manual && now-queenPackLastCheck<30000) return; // 前景切回節流，避免狂打
+  queenPackChecking=true; queenPackLastCheck=now;
   if(manual)queenPackStatus('檢查語音包更新中…');
   try{
     const r=await fetch(QUEEN_PACK_MANIFEST+'?t='+Date.now(),{cache:'no-store'});
@@ -56,8 +59,11 @@ async function checkQueenVoicePack(manual){
     window.MRQueenVoice=clips; queenPackVer=m.version;
     try{setPref('mr_queen_pack',JSON.stringify(clips));setPref('mr_queen_pack_ver',String(m.version));}catch(e){}
     queenPackStatus('女皇語音包已更新到 v'+m.version+'，免重裝即生效。點試聽聽聽看。');
+    if(window.MR&&MR.toast)MR.toast('女皇語音包已自動更新到 v'+m.version);
   }catch(e){
-    queenPackStatus(manual?('語音包檢查失敗（'+e.message+'），先用目前 v'+queenPackVer+'。'):undefined);
+    // 不再靜默失敗：狀態列顯示原因，自動檢查失敗 8 秒後重試一次（冷啟動網路未就緒）
+    queenPackStatus('語音包檢查失敗（'+e.message+'），先用目前 v'+queenPackVer+'。可按「檢查語音包更新」重試。');
+    if(!manual&&!queenPackRetried){queenPackRetried=true;queenPackLastCheck=0;setTimeout(()=>checkQueenVoicePack(false),8000);}
   }finally{queenPackChecking=false;}
 }
 
@@ -929,7 +935,7 @@ function initSettings(){
   const qtest=$('queenVoiceTest'); if(qtest)qtest.onclick=()=>speak('以冰雪之名，下一場對決，即將開始。',true);
   const qup=$('queenVoiceUpdate'); if(qup)qup.onclick=()=>checkQueenVoicePack(true);
   queenPackStatus();
-  if(queenVoiceOn())checkQueenVoicePack(false);
+  checkQueenVoicePack(false); // 打開 App 自動檢查語音包，不用先開女皇語音
   const permBtn=$('notifyPermBtn'),hint=$('notifyHint');
   function refreshPermHint(){
     if(!hint) return;
@@ -1009,7 +1015,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.6.4-beta';
+const APP_VERSION='1.6.5-beta';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){
@@ -1035,7 +1041,9 @@ async function checkUpdate(){
 }
 document.addEventListener('DOMContentLoaded',()=>{initSettings();initMic();setTimeout(checkUpdate,3000);});
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||!AB())return;
+  if(document.visibilityState!=='visible')return;
+  checkQueenVoicePack(false); // 切回前景自動檢查語音包（30 秒節流）
+  if(!AB())return;
   // No update check here: prompt only on cold start (app restart),
   // not on foreground/background switches.
   const pending=bridgeCall(['getPendingScoreResult']);
