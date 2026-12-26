@@ -40,7 +40,18 @@ async function fetchQueenManifest(){
   if(!r.ok)throw new Error('manifest '+r.status);
   return await r.json();
 }
-let queenPackVer=window.MRQueenVoicePackVersion||0;
+/* 內建女皇語音（236KB）改延遲載入：沒開女皇語音的人啟動不用解析它。 */
+const QUEEN_BUILTIN_VER=6;
+let queenPackVer=QUEEN_BUILTIN_VER, queenBuiltinLoading=null;
+function ensureQueenBuiltin(){
+  if(window.MRQueenVoice&&window.MRQueenVoice.test) return Promise.resolve();
+  if(queenBuiltinLoading) return queenBuiltinLoading;
+  queenBuiltinLoading=new Promise(res=>{
+    const sc=document.createElement('script');sc.src='queen-voice.js';
+    sc.onload=()=>res();sc.onerror=()=>res();document.head.appendChild(sc);
+  });
+  return queenBuiltinLoading;
+}
 try{
   const sv=parseInt(pref('mr_queen_pack_ver','0'),10)||0;
   if(sv>queenPackVer){
@@ -84,7 +95,8 @@ async function checkQueenVoicePack(manual){
 let queenAudio=null;
 function playQueenClip(key,after){
   try{
-    const src=window.MRQueenVoice&&MRQueenVoice[key]; if(!src) return false;
+    const src=window.MRQueenVoice&&MRQueenVoice[key];
+    if(!src){ensureQueenBuiltin().then(()=>playQueenClip(key,after));return true;}
     if(queenAudio){queenAudio.pause();}
     queenAudio=new Audio(src);
     if(after) queenAudio.onended=after;
@@ -806,8 +818,8 @@ function renderDetectStatus(){
   // so its Shizuku grant / ADB pairing / settings do not carry over from
   // production; saying which route is actually ready avoids silent waits.
   const readyText=st.ok?('自動偵測就緒（'+(st.method==='shizuku'?'Shizuku':'ADB')+' 路線）。'):null;
-  if(adbEl) adbEl.textContent=readyText||('自動偵測未就緒：'+(st.error||'連不上')+'（測試版與正式版是不同 App，配對與授權要各自做一次）');
-  if(szEl) szEl.textContent=readyText||('自動偵測未就緒：'+(st.error||'Shizuku 未就緒')+'（測試版與正式版是不同 App，授權要各自做一次）');
+  if(adbEl) adbEl.textContent=readyText||('自動偵測未就緒：'+(st.error||'連不上')+'');
+  if(szEl) szEl.textContent=readyText||('自動偵測未就緒：'+(st.error||'Shizuku 未就緒')+'');
 }
 /* Reconnect after app restart: pairing/permission survive, the live
    connection does not. Called on settings init, entering a room and at
@@ -1041,7 +1053,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.6.7-beta';
+const APP_VERSION='1.7.0-test';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){

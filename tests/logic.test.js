@@ -61,3 +61,20 @@ assert.strictEqual(back.scores.p1,9); assert.strictEqual(back.round,2);
 assert.strictEqual(back.currentMap,'y'); assert.strictEqual(back.roundHistory.length,0);
 assert.throws(()=>undo({...st,raceTimes:{p1:1}}));
 console.log('ALL LOGIC TESTS PASSED');
+
+// 1.7.0 modes mirror: Bo3 wins, king bonus, car class grouping
+function bo3Finish(wins,completed){return Math.max(wins.A,wins.B)>=2||completed>=5}
+assert.strictEqual(bo3Finish({A:2,B:0},2),true);
+assert.strictEqual(bo3Finish({A:1,B:1},2),false);
+assert.strictEqual(bo3Finish({A:1,B:1},5),true);
+function kingBonus(mode,phase,last){if(mode!=='points4_king'||phase!=='initial_maps')return null;
+  return last.A>last.B?'A':last.B>last.A?'B':null}
+assert.strictEqual(kingBonus('points4_king','initial_maps',{A:20,B:18}),'A');
+assert.strictEqual(kingBonus('points4_king','score_map_active',{A:20,B:18}),null);
+assert.strictEqual(kingBonus('points4_king','initial_maps',{A:19,B:19}),null);
+function carInClass(c,cls){const n=String(c.name||"");if(cls==="Y")return c.car_class==="Y"||n.includes("年限");
+  if(cls==="S")return c.car_class==="S"||/^L[-－]/.test(n)||n.includes("L系列");return c.car_class===cls}
+assert.strictEqual(carInClass({name:'L-星艦',car_class:'A'},'S'),true);
+assert.strictEqual(carInClass({name:'年限-榮耀',car_class:'T'},'Y'),true);
+assert.strictEqual(carInClass({name:'普通車',car_class:'A'},'S'),false);
+console.log('1.7.0 MODE TESTS PASSED');

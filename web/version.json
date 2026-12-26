@@ -1,1 +1,1 @@
-{"version": "1.6.7-beta", "changelog": "Beta：修自動偵測常沒抓到（Shizuku／ADB 哪條通就用哪條、偵測中斷會自動重啟）、設定欄位不再被摺疊藏起來、填的暱稱與位址即時保存，偵測頻率改前面低頻、過終點開始結算後高頻，內建女皇語音同步 v6。", "downloadUrl": ""}
+{"version": "1.7.0-test", "changelog": "Test：單挑（普通搶七／亞洲盃Bo3）、2v王圖、四人積分王圖加分、年限車與L系列併入聯賽、賽車搜尋、2v全速對決（一隊一張、難圖可刷新）。需先執行 migration_1.7.0.sql。", "downloadUrl": ""}
