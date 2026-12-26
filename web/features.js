@@ -182,7 +182,7 @@ function onState(s){
     systemNotify('MatchRoom', (window.t?t('輪到你選圖'):'輪到你選圖')+' · '+scoreLine());
     speak(window.t?t('輪到你選圖'):'輪到你選圖');
   }
-  const racing=['initial_maps','score_map_active','three_map_active'].includes(phase);
+  const racing=['initial_maps','score_map_active','three_map_active','asia_map_active'].includes(phase);
   // Map announcement: speak as soon as the map is confirmed (pick done /
   // race start), deduped per round+map, so players in-game hear the next
   // map without switching out. Uses the existing TTS toggle.
@@ -1053,7 +1053,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.7.0-test';
+const APP_VERSION='1.7.1-test';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){

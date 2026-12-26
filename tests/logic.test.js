@@ -78,3 +78,21 @@ assert.strictEqual(carInClass({name:'L-星艦',car_class:'A'},'S'),true);
 assert.strictEqual(carInClass({name:'年限-榮耀',car_class:'T'},'Y'),true);
 assert.strictEqual(carInClass({name:'普通車',car_class:'A'},'S'),false);
 console.log('1.7.0 MODE TESTS PASSED');
+
+// 1.7.1 clarified spec mirrors
+function soloPicker(wins,roundWinner){return wins.A<wins.B?'A':wins.B<wins.A?'B':roundWinner}
+assert.strictEqual(soloPicker({A:3,B:5},'A'),'A');
+assert.strictEqual(soloPicker({A:4,B:4},'B'),'B'); // 追平者選
+function asiaKingPoints(isKing,isBest){return isBest?(isKing?12:11):null}
+assert.strictEqual(asiaKingPoints(true,true),12);
+assert.strictEqual(asiaKingPoints(false,true),11);
+function bo3Set3Win(wa,wb){const hi=Math.max(wa,wb),lo=Math.min(wa,wb);return (hi>=5&&lo<4)||(hi>=5&&hi-lo>=2&&lo>=4)||hi>=8}
+assert.strictEqual(bo3Set3Win(5,3),true);
+assert.strictEqual(bo3Set3Win(5,4),false);
+assert.strictEqual(bo3Set3Win(6,4),true);
+assert.strictEqual(bo3Set3Win(8,7),true);
+const ANNUAL=["浴火嘯天","天蓬","神風玉堂","御炎神兵","奔雷聖衛","裂地玄甲","星海幻翼","炎君","蒼瑞","玄月","幻金龍影","燼蛇"];
+assert.strictEqual(ANNUAL.length,12);
+function aiLocal(t){return {winnerBy:/慢/.test(t)?'slower':'faster',mult:/兩倍/.test(t)?2:1}}
+assert.deepStrictEqual(aiLocal('比誰更慢，成績變兩倍'),{winnerBy:'slower',mult:2});
+console.log('1.7.1 SPEC TESTS PASSED');

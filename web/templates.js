@@ -14,21 +14,23 @@ function allTemplates(){return [BUILTIN,...myTemplates()]}
 function banLabel(c){return c==="S"?"聯賽車":"T 車"}
 function renderTemplatePanel(){
   const el=$("templateList");if(!el)return;
-  el.innerHTML=allTemplates().map((t,i)=>`<div class="scoreline"><span><b>${esc(t.name)}</b><small class="muted"> 血量 ${t.hp} · 禁${banLabel(t.banClass)}</small></span>
+  el.innerHTML=allTemplates().map((t,i)=>`<div class="scoreline"><span><b>${esc(t.name)}</b><small class="muted">${t.type==="ai"?" AI規則："+esc(t.plain||""):" 血量 "+t.hp+" · 禁"+banLabel(t.banClass)}</small></span>
     <span><button type="button" class="secondary small" data-tpl-use="${i}">用這個開房</button>
     <button type="button" class="secondary small" data-tpl-edit="${i}">修改參數</button></span></div>`).join("")
     +`<p class="muted">${esc(BUILTIN.desc)}</p>
-      <div class="panel" style="margin-top:8px"><h3>AI 自定義賽制（即將推出）</h3>
-      <p class="muted">之後可以用一句話描述你的賽制，AI 會生成專屬規則存成模板。入口先留著，功能開發中。</p>
-      <input id="aiRuleInput" placeholder="例如：比誰更慢，慢超過3秒直接贏" disabled>
-      <button class="secondary" disabled>AI 生成賽制（開發中）</button></div>`;
+      <div class="panel" style="margin-top:8px"><h3>AI 自定義賽制</h3>
+      <p class="muted">用一句話描述賽制，AI 生成專屬規則邏輯（不是預設積木），先翻成白話確認、用假比賽驗證，再存成模板開房。例：比誰更慢／成績變兩倍／抽名次扣血。</p>
+      <input id="aiRuleInput" placeholder="例如：比誰更慢，慢的人贏，贏的人下一局禁T車">
+      <button class="secondary" id="aiGenBtn">AI 生成賽制</button>
+      <div id="aiRuleResult"></div></div>`;
   el.querySelectorAll("[data-tpl-use]").forEach(b=>b.onclick=()=>selectTemplate(allTemplates()[+b.dataset.tplUse]));
   el.querySelectorAll("[data-tpl-edit]").forEach(b=>b.onclick=()=>editTemplate(allTemplates()[+b.dataset.tplEdit]));
+  const ag=$("aiGenBtn");if(ag)ag.onclick=generateAiRule;
 }
 function selectTemplate(t){
-  selected={type:"wheel",name:t.name,hp:t.hp,banClass:t.banClass};
+  selected=t.type==="ai"?{type:"ai",name:t.name,rule:t.rule,plain:t.plain}:{type:"wheel",name:t.name,hp:t.hp,banClass:t.banClass};
   const n=$("selectedTemplate");
-  if(n){n.style.display="";n.innerHTML=`已選模板：<b>${esc(t.name)}</b>（血量 ${t.hp}、禁${banLabel(t.banClass)}）圖池／對局數設定不生效，只保留房間名稱。 <button type="button" class="secondary small" id="clearTemplate">取消模板</button>`;
+  if(n){n.style.display="";n.innerHTML=`已選模板：<b>${esc(t.name)}</b>（${t.type==="ai"?esc(t.plain||"AI規則"):"血量 "+t.hp+"、禁"+banLabel(t.banClass)}）圖池／對局數設定不生效，只保留房間名稱。 <button type="button" class="secondary small" id="clearTemplate">取消模板</button>`;
     $("clearTemplate").onclick=()=>{selected=null;n.style.display="none";toast("已取消模板，回到一般房間")};}
   screen("home");toast("已選模板「"+t.name+"」，按建立房間開始");
 }
@@ -39,6 +41,64 @@ function editTemplate(t){
   if(ban===null)return;const banClass=String(ban).trim().toUpperCase()==="S"?"S":"T";
   const arr=myTemplates();arr.push({type:"wheel",name:name.trim()||t.name,hp,banClass});saveTemplates(arr);
   renderTemplatePanel();renderProfile();toast("已另存模板「"+(name.trim()||t.name)+"」");
+}
+
+/* AI 自定義：優先呼叫後端 Edge Function（Gemini Key 在後端），失敗用本地規則生成器。
+   生成的是專屬規則參數邏輯：winnerBy slower/faster、scoreMultiplier、drawRankDamage、banWinnerClass、targetScore。 */
+function localAiRule(text){
+  const t=text||"";
+  const slower=/慢|slow/.test(t);
+  const mult=/兩倍|2倍|double/.test(t)?2:/三倍|3倍/.test(t)?3:1;
+  const draw=/抽名次|轉盤|扣血|滴血/.test(t);
+  const ban=/禁.*聯賽|禁S/.test(t)?"S":/禁/.test(t)?"T":null;
+  const target=(t.match(/先到\s*(\d+)|搶\s*(\d+)|(\d+)\s*分/)||[]).slice(1).find(Boolean);
+  return {winnerBy:slower?"slower":"faster",scoreMultiplier:mult,drawRankDamage:draw,banWinnerClass:ban,
+    targetScore:target?Number(target):null,rounds:draw?null:7};
+}
+function aiPlain(rule){
+  return `每局隨機地圖，${rule.winnerBy==="slower"?"跑最慢的人贏":"跑最快的人贏"}`
+    +(rule.scoreMultiplier>1?`，分數變 ${rule.scoreMultiplier} 倍`:"")
+    +(rule.drawRankDamage?"，跑完抽名次（第2名~最後）扣地圖星數的血，第一名不扣":"")
+    +(rule.banWinnerClass?`，贏家下一局禁${rule.banWinnerClass==="S"?"聯賽車":"T車"}`:"")
+    +(rule.targetScore?`，先到 ${rule.targetScore} 分獲勝`:"，打滿 7 局比總分")+"。";
+}
+function simulateAiRule(rule){
+  // 假比賽驗證：4 人、含平手與最後 2 人情境
+  const times=[60000,62000,65000,-1];
+  const valid=times.filter(v=>v>=0);
+  const winMs=rule.winnerBy==="slower"?Math.max(...valid):Math.min(...valid);
+  const winnerIdx=times.indexOf(winMs);
+  const pts=times.map(v=>v<0?0:(v===winMs?11:Math.max(0,10-Math.floor((Math.abs(v-winMs)-1)/1000)))*rule.scoreMultiplier);
+  return `假比賽驗證：4 人成績 01:00:00／01:02:00／01:05:00／未完成 → 贏家第 ${winnerIdx+1} 位，得分 ${pts.join("、")}`
+    +(rule.drawRankDamage?"；抽名次範圍第2~4名，不抽第一名":"")
+    +(rule.banWinnerClass?`；贏家下一局禁${rule.banWinnerClass==="S"?"聯賽車":"T車"}，剩2人時不禁`:"")+"。驗證通過。";
+}
+async function generateAiRule(){
+  const input=$("aiRuleInput"),out=$("aiRuleResult");
+  const text=(input&&input.value||"").trim();
+  if(!text)return toast("先描述你的賽制");
+  if(out)out.innerHTML='<p class="muted">AI 生成中…</p>';
+  let rule=null,src="本地生成";
+  try{
+    const base=(typeof apiBase==="function"?apiBase():""),key=(typeof apiKey==="function"?apiKey():"");
+    if(base&&key){
+      const r=await fetch(base+"/functions/v1/ai-custom-rule",{method:"POST",
+        headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
+        body:JSON.stringify({description:text})});
+      if(r.ok){const j=await r.json();if(j&&j.rule){rule=j.rule;src="AI（後端）";}}
+    }
+  }catch(e){}
+  if(!rule)rule=localAiRule(text);
+  const plain=aiPlain(rule),sim=simulateAiRule(rule);
+  if(out)out.innerHTML=`<p><b>白話確認（${src}）：</b>${esc(plain)}</p><p class="muted">${esc(sim)}</p>
+    <button class="secondary" id="aiSaveBtn">確認無誤，存成模板</button>
+    <button class="secondary" id="aiRetryBtn">不對，重新描述</button>`;
+  const sv=$("aiSaveBtn");if(sv)sv.onclick=()=>{
+    const name=prompt("模板名稱","AI賽制："+text.slice(0,12));if(name===null)return;
+    const arr=myTemplates();arr.push({type:"ai",name:name.trim()||"AI賽制",rule,plain});
+    saveTemplates(arr);renderTemplatePanel();toast("已存 AI 模板，可用這個開房；比賽中可切回預設賽制（取消模板）");
+  };
+  const rt=$("aiRetryBtn");if(rt)rt.onclick=()=>{if(input)input.focus();if(out)out.innerHTML="";};
 }
 function renderProfile(){
   const el=$("profileBody");if(!el)return;

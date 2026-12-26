@@ -1,1 +1,1 @@
-{"version": "1.7.0-test", "changelog": "Test：單挑（普通搶七／亞洲盃Bo3）、2v王圖、四人積分王圖加分、年限車與L系列併入聯賽、賽車搜尋、2v全速對決（一隊一張、難圖可刷新）。需先執行 migration_1.7.0.sql。", "downloadUrl": ""}
+{"version": "1.7.1-test", "changelog": "Test：單挑搶七（首圖11城可改、目標分可改）、亞洲盃完整賽制、2v全速困難圖、年限車12台、L系列聯賽、賽車搜尋、AI自定義賽制、封面破圖修復。需執行 migration_1.7.0.sql。", "downloadUrl": ""}

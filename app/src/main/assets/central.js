@@ -2,14 +2,17 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.7.0-test";
+const APP_VERSION="1.7.1-test";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
 let carCatalog=null,carUsed=new Set(),carPickState=null,carClassFilter="T",carPoll=null,lastCarRoundKey="",carSearchText="";
 /* 1.7.0 年限車（Y 分類或車名含「年限」）／L 系列（L- 開頭）併入 S 聯賽分頁 */
-function carInClass(c,cls){const n=String(c.name||"");if(cls==="Y")return c.car_class==="Y"||n.includes("年限");if(cls==="S")return c.car_class==="S"||/^L[-－]/.test(n)||n.includes("L系列");return c.car_class===cls}
-function carClassLabel(c){return c.car_class==="S"?"S 聯賽":c.car_class==="Y"?"年限":c.car_class}
+const ANNUAL_CARS=["浴火嘯天","天蓬","神風玉堂","御炎神兵","奔雷聖衛","裂地玄甲","星海幻翼","炎君","蒼瑞","玄月","幻金龍影","燼蛇"];
+function isAnnualCar(c){const n=String(c.name||"");return c.car_class==="Y"||n.includes("年限")||ANNUAL_CARS.some(a=>n.includes(a))}
+function isLCar(c){const n=String(c.name||"");return /^L[-－]/.test(n)||n.includes("L系列")||/^L[A-Z]/.test(n)}
+function carInClass(c,cls){if(cls==="Y")return isAnnualCar(c);if(cls==="S")return c.car_class==="S"||isLCar(c);if(isAnnualCar(c)||isLCar(c))return false;return c.car_class===cls}
+function carClassLabel(c){return isAnnualCar(c)?"年限":(c.car_class==="S"||isLCar(c))?"S 聯賽":c.car_class}
 
 /* ---------- 選圖網格 ---------- */
 function coverOf(name){return (typeof mapCovers!=="undefined"&&mapCovers[name])||""}
@@ -17,7 +20,7 @@ function mapCard(name,opts){
   const stars=Number(mapStars[name])||3,cover=coverOf(name);
   const dis=opts.disabled?" disabled":"",sel=opts.selected?" selected":"";
   return `<button type="button" class="map-card${dis}${sel}" data-map-card="${escHtml(name)}" ${opts.disabled?"disabled":""}>
-    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.split('?')[0]+'?r='+Date.now()}else{this.parentNode.classList.add('cover-broken');this.remove()}">`:""}
     <span class="map-stars">${"★".repeat(stars)}</span>${customMaps.includes(name)?'<span class="map-src">自訂</span>':""}</span>
     <span class="map-name">${escHtml(name)}</span></button>`;
 }
@@ -28,11 +31,12 @@ function renderMapGrid(){
   const wrap=$("mapGridWrap");if(wrap)wrap.style.display=show?"":"none";
   if(!show)return;
   const minStars=Number($("mapStarFilter")?.value||1);
-  const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
-  const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=minStars);
+  const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map),...Object.values((typeof modeState!=="undefined"&&modeState&&modeState.kingPicks)||{})];
+  const hardOnly=(typeof matchMode!=="undefined"&&matchMode==="speed2v");
+  const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=(hardOnly?5:minStars));
   const ban=window.currentBanStep||null;
   const banOk=m=>!ban||ban.relaxed||(ban.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5);
-  const sig=names.join(",")+"|"+used.join(",")+"|"+select.value+"|"+select.disabled+"|"+minStars+"|"+Object.keys(mapCovers).length+"|"+(ban?ban.banRange+ban.relaxed:"");
+  const sig=names.join(",")+"|"+used.join(",")+"|"+(hardOnly?"hard":"")+"|"+select.value+"|"+select.disabled+"|"+minStars+"|"+Object.keys(mapCovers).length+"|"+(ban?ban.banRange+ban.relaxed:"");
   if(grid.dataset.sig===sig)return;grid.dataset.sig=sig;
   grid.innerHTML=names.map(m=>mapCard(m,{disabled:used.includes(m)||select.disabled||!banOk(m),selected:select.value===m})).join("")
     ||'<small class="muted">沒有符合星級的地圖</small>';
@@ -64,7 +68,7 @@ async function loadCars(){
 }
 async function refreshCarPanel(){
   const panel=$("carPanel");if(!panel)return;
-  const racing=["initial_maps","score_map_active","three_map_active","template_active"].includes(matchPhase);
+  const racing=["initial_maps","score_map_active","three_map_active","template_active","asia_map_active"].includes(matchPhase);
   const show=!!carModeEnabled&&racing&&!!room&&!me.spectator;
   panel.style.display=show?"":"none";
   if(!show)return;

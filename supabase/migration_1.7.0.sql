@@ -1,10 +1,17 @@
 -- MatchRoom 1.7.0（test 先行）：用戶反饋六項
--- 1 單挑模式（普通搶七 solo_qi7 1v1 打滿7局／亞洲盃 Bo3 solo_asia_bo3 1v1 先贏2局）
+-- 1 單挑 solo（首圖11城可改、贏+1、積分少選圖、先到目標分預設7）／亞洲盃 asia（四人混戰9局王圖12分→淘汰最低→2,3搶七→勝者vs第1 Bo3搶五）
 -- 2 2v王圖 king2v（2v2 現行王圖流程） 3 四人積分王圖加分 points4_king（2v2，王圖勝隊+2）
 -- 4 年限車分類 Y（L 系列前端併入 S 聯賽分頁） 5 賽車搜索（前端） 6 2v全速對決 speed2v（一隊一張不Ban、難圖可刷新重抽）
 -- 以 migration_1.4.0 的 submit/revert/update 為底修改，可重複執行。
 
--- 年限車分類 Y
+-- 年限車分類 Y（12 台依使用者名單）
+alter table public.official_cars drop constraint if exists official_cars_car_class_check;
+alter table public.official_cars add constraint official_cars_car_class_check
+  check (car_class in ('T','A','B','C','D','S','Y','M1','M2'));
+update public.official_cars set car_class='Y'
+ where name like '%浴火嘯天%' or name like '%天蓬%' or name like '%神風玉堂%' or name like '%御炎神兵%'
+    or name like '%奔雷聖衛%' or name like '%裂地玄甲%' or name like '%星海幻翼%' or name like '%炎君%'
+    or name like '%蒼瑞%' or name like '%玄月%' or name like '%幻金龍影%' or name like '%燼蛇%';
 alter table public.official_cars drop constraint if exists official_cars_car_class_check;
 alter table public.official_cars add constraint official_cars_car_class_check
   check (car_class in ('T','A','B','C','D','S','Y','M1','M2'));
@@ -28,7 +35,7 @@ declare
   v_scores_before jsonb; v_best_before jsonb;
   v_sorted_totals integer[]; v_winner text; v_finish boolean := false;
   v_history jsonb; v_entry jsonb;
-  v_mode text; v_bonus jsonb; v_wins jsonb; v_round_winner text;
+  v_mode text; v_bonus jsonb; v_wins jsonb; v_round_winner text; v_ms_state jsonb; v_active jsonb; v_winner_id text; v_target int;
 begin
   if p_time_ms is null or p_time_ms < -1 or p_time_ms > 5999999 then
     raise exception '成績時間無效';
@@ -43,12 +50,13 @@ begin
   v_mode := coalesce(v_state->>'matchMode','standard');
   v_bonus := coalesce(v_state->'modeBonus','{"A":0,"B":0}'::jsonb);
   v_wins := coalesce(v_state->'modeWins','{"A":0,"B":0}'::jsonb);
+  v_ms_state := coalesce(v_state->'modeState','{}'::jsonb);
   v_total_rounds := greatest(1, least(15, coalesce((v_state->>'totalRounds')::int,7)));
   if coalesce(v_state->>'status','waiting') <> 'active' then
     raise exception '目前沒有進行中的比賽';
   end if;
   v_phase := coalesce(v_state->>'matchPhase','');
-  if v_phase not in ('initial_maps','score_map_active','three_map_active') then
+  if v_phase not in ('initial_maps','score_map_active','three_map_active','asia_map_active') then
     raise exception '目前不是可提交成績的比賽階段';
   end if;
   v_players := coalesce(v_state->'players','[]'::jsonb);
@@ -58,8 +66,10 @@ begin
   end if;
   v_times := coalesce(v_state->'raceTimes','{}'::jsonb);
   v_times := jsonb_set(v_times, array[v_player_id], to_jsonb(p_time_ms), true);
-  select count(*) into v_count from jsonb_array_elements(v_players);
-  select count(*) into v_submitted from jsonb_array_elements(v_players) e where v_times ? (e->>'id');
+  v_active := case when v_mode='asia' and jsonb_typeof(v_ms_state->'activeIds')='array' and jsonb_array_length(v_ms_state->'activeIds')>0
+    then v_ms_state->'activeIds' else (select coalesce(jsonb_agg(e->>'id'),'[]'::jsonb) from jsonb_array_elements(v_players) e) end;
+  select count(*) into v_count from jsonb_array_elements_text(v_active);
+  select count(*) into v_submitted from jsonb_array_elements_text(v_active) e where v_times ? e;
   if v_submitted < v_count then
     v_state := jsonb_set(v_state,'{raceTimes}',v_times,true);
     v_state := jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
@@ -67,9 +77,8 @@ begin
     return public.matchroom_redact_state(v_state,v_player_id);
   end if;
 
-  v_scoring_players := v_players || coalesce((
-    select jsonb_agg(elem) from jsonb_array_elements(coalesce(v_state->'departedPlayers','[]'::jsonb)) elem
-    where v_times ? (elem->>'id')), '[]'::jsonb);
+  v_scoring_players := coalesce((select jsonb_agg(elem) from jsonb_array_elements(v_players) elem
+    where v_active ? (elem->>'id')), '[]'::jsonb);
   v_best := null;
   for v_player in select value from jsonb_array_elements(v_scoring_players) loop
     v_id := v_player->>'id';
@@ -86,8 +95,8 @@ begin
   for v_player in select value from jsonb_array_elements(v_scoring_players) loop
     v_id := v_player->>'id'; v_team := v_player->>'team';
     v_ms := (v_times->>v_id)::bigint;
-    if v_ms < 0 or v_best is null then v_points := 0;
-    elsif v_ms = v_best then v_points := 11;
+    if v_ms < 0 or v_best is null or v_mode='solo' or (v_mode='asia' and coalesce(v_ms_state->>'stage','ffa') <> 'ffa') then v_points := 0;
+    elsif v_ms = v_best then v_points := case when v_mode='asia' and coalesce(v_ms_state->>'stage','')='ffa' and (v_ms_state->'kingPicks'->>v_id) is not null and (v_ms_state->'kingPicks'->>v_id)=(v_state->>'currentMap') then 12 else 11 end;
     else v_points := greatest(0, 10 - floor((v_ms-v_best-1)::numeric / 1000)::integer);
     end if;
     v_points_map := jsonb_set(v_points_map, array[v_id], to_jsonb(v_points), true);
@@ -119,7 +128,7 @@ begin
     'bestFinishBefore', v_best_before,
     'scoreMapPicksLength', jsonb_array_length(coalesce(v_state->'scoreMapPicks','[]'::jsonb)),
     'nextPickTeamBefore', v_state->'nextPickTeam',
-    'modeBonusBefore', v_bonus, 'modeWinsBefore', v_wins,
+    'modeBonusBefore', v_bonus, 'modeWinsBefore', v_wins, 'modeStateBefore', v_ms_state,
     'at', (extract(epoch from clock_timestamp())*1000)::bigint);
   v_history := coalesce(v_state->'roundHistory','[]'::jsonb) || jsonb_build_array(v_entry);
 
@@ -143,10 +152,7 @@ begin
     v_bonus := jsonb_set(v_bonus, array[v_round_winner],
       to_jsonb(coalesce((v_bonus->>v_round_winner)::int,0) + 2), true);
   end if;
-  if v_mode='solo_asia_bo3' and v_round_winner is not null then
-    v_wins := jsonb_set(v_wins, array[v_round_winner],
-      to_jsonb(coalesce((v_wins->>v_round_winner)::int,0) + 1), true);
-  end if;
+
   v_state := jsonb_set(v_state,'{modeBonus}',v_bonus,true);
   v_state := jsonb_set(v_state,'{modeWins}',v_wins,true);
   v_state := jsonb_set(v_state,'{scores}',v_scores,true);
@@ -157,6 +163,178 @@ begin
   v_round := v_completed + 1;
   v_state := jsonb_set(v_state,'{round}',to_jsonb(v_round),true);
   v_state := jsonb_set(v_state,'{tiePickTeam}','null'::jsonb,true);
+  -- ===== 單挑 / 亞洲盃專屬流程 =====
+  if v_mode in ('solo','asia') then
+    -- 本局贏家（最快且唯一）
+    select e->>'id' into v_winner_id from jsonb_array_elements(v_scoring_players) e
+      where (v_times->>(e->>'id'))::bigint = v_best;
+    if (select count(*) from jsonb_array_elements(v_scoring_players) e where (v_times->>(e->>'id'))::bigint = v_best) <> 1 then
+      v_winner_id := null;
+    end if;
+    if v_mode='solo' then
+      if v_winner_id is not null then
+        select e->>'team' into v_round_winner from jsonb_array_elements(v_players) e where e->>'id'=v_winner_id;
+        v_wins := jsonb_set(v_wins, array[v_round_winner], to_jsonb(coalesce((v_wins->>v_round_winner)::int,0)+1), true);
+        for v_player in select value from jsonb_array_elements(v_players) loop
+          v_scores := jsonb_set(v_scores, array[v_player->>'id'], to_jsonb(coalesce((v_wins->>(v_player->>'team'))::int,0)), true);
+        end loop;
+      end if;
+      v_target := greatest(1, least(15, coalesce((v_ms_state->>'target')::int,7)));
+      v_state := jsonb_set(v_state,'{modeWins}',v_wins,true);
+      v_state := jsonb_set(v_state,'{scores}',v_scores,true);
+      if greatest(coalesce((v_wins->>'A')::int,0),coalesce((v_wins->>'B')::int,0)) >= v_target then
+        v_winner := case when (v_wins->>'A')::int >= v_target then 'A' else 'B' end;
+        v_state := jsonb_set(v_state,'{status}','"finished"'::jsonb,true);
+        v_state := jsonb_set(v_state,'{matchPhase}','"finished"'::jsonb,true);
+        v_state := jsonb_set(v_state,'{winner}',to_jsonb(v_winner),true);
+      else
+        v_state := jsonb_set(v_state,'{matchPhase}','"score_pick"'::jsonb,true);
+        v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
+        -- 積分少選圖；平分由追平的人（本局贏家）選
+        v_state := jsonb_set(v_state,'{tiePickTeam}', to_jsonb(case
+          when coalesce((v_wins->>'A')::int,0) < coalesce((v_wins->>'B')::int,0) then 'A'
+          when coalesce((v_wins->>'B')::int,0) < coalesce((v_wins->>'A')::int,0) then 'B'
+          else coalesce(v_round_winner,'A') end), true);
+      end if;
+      v_state := jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+      update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+      return public.matchroom_redact_state(v_state,v_player_id);
+    end if;
+    -- 亞洲盃
+    declare
+      v_stage text := coalesce(v_ms_state->>'stage','ffa');
+      v_ranked text[]; v_picker text; v_next_map text; v_duel_wins jsonb; v_set_wins jsonb;
+      v_a_id text; v_b_id text; v_wa int; v_wb int; v_set_no int; v_ties jsonb; v_pair jsonb;
+    begin
+      if v_stage='ffa' then
+        if v_completed < 5 then
+          v_next_map := v_ms_state->'kingQueue'->(v_completed-1)->>'map';
+          v_state := jsonb_set(v_state,'{matchPhase}','"asia_map_active"'::jsonb,true);
+          v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(v_next_map),true);
+          v_ms_state := jsonb_set(v_ms_state,'{stageLabel}',to_jsonb('四人混戰第'||v_round||'局（王圖）'),true);
+        elsif v_completed < 9 then
+          -- 第二名選圖；平分由追平者（本局得分最高者）選
+          select e->>'id' into v_picker from jsonb_array_elements(v_players) e
+            order by coalesce((v_scores->>(e->>'id'))::int,0) desc,
+                     coalesce((v_points_map->>(e->>'id'))::int,0) desc limit 1 offset 1;
+          v_ms_state := jsonb_set(v_ms_state,'{pickerId}',to_jsonb(v_picker),true);
+          v_ms_state := jsonb_set(v_ms_state,'{stageLabel}',to_jsonb('四人混戰第'||v_round||'局選圖'),true);
+          v_state := jsonb_set(v_state,'{matchPhase}','"asia_pick"'::jsonb,true);
+          v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
+        else
+          -- 9局結束：排名與邊界平分決一死戰
+          select array_agg(e->>'id' order by coalesce((v_scores->>(e->>'id'))::int,0) desc) into v_ranked
+            from jsonb_array_elements(v_players) e;
+          v_ms_state := jsonb_set(v_ms_state,'{ranked}',to_jsonb(v_ranked),true);
+          v_ties := '[]'::jsonb;
+          for i in 1..3 loop
+            if coalesce((v_scores->>v_ranked[i])::int,0) = coalesce((v_scores->>v_ranked[i+1])::int,0) then
+              v_ties := v_ties || jsonb_build_array(jsonb_build_array(v_ranked[i],v_ranked[i+1]));
+            end if;
+          end loop;
+          if jsonb_array_length(v_ties) > 0 then
+            v_pair := v_ties->0;
+            v_ms_state := jsonb_set(v_ms_state,'{stage}','"deathmatch"'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{tieQueue}',v_ties,true);
+            v_ms_state := jsonb_set(v_ms_state,'{activeIds}',v_pair,true);
+            v_ms_state := jsonb_set(v_ms_state,'{stageLabel}','"平分決一死戰（混戰首圖）"'::jsonb,true);
+            v_state := jsonb_set(v_state,'{matchPhase}','"asia_map_active"'::jsonb,true);
+            v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(v_ms_state->>'firstMap'),true);
+          else
+            v_ms_state := jsonb_set(v_ms_state,'{stage}','"duel23"'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{stageLabel}','"2、3名搶七"'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{activeIds}',jsonb_build_array(v_ranked[2],v_ranked[3]),true);
+            v_ms_state := jsonb_set(v_ms_state,'{duelWins}','{}'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{duelUsed}','[]'::jsonb,true);
+            v_state := jsonb_set(v_state,'{matchPhase}','"asia_map_active"'::jsonb,true);
+            v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(case when (v_state->'mapPool') ? '11城' then '11城' else v_ms_state->>'firstMap' end),true);
+          end if;
+        end if;
+      elsif v_stage='deathmatch' then
+        -- 贏家排名加權，處理下一組平分或進搶七
+        if v_winner_id is not null then
+          v_ms_state := jsonb_set(v_ms_state,'{rankBoost}', jsonb_set(coalesce(v_ms_state->'rankBoost','{}'::jsonb), array[v_winner_id], '1'::jsonb, true), true);
+        end if;
+        v_ties := coalesce(v_ms_state->'tieQueue','[]'::jsonb);
+        if jsonb_array_length(v_ties) > 1 then
+          v_ties := v_ties - 0; v_pair := v_ties->0;
+          v_ms_state := jsonb_set(v_ms_state,'{tieQueue}',v_ties,true);
+          v_ms_state := jsonb_set(v_ms_state,'{activeIds}',v_pair,true);
+          v_state := jsonb_set(v_state,'{matchPhase}','"asia_map_active"'::jsonb,true);
+          v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(v_ms_state->>'firstMap'),true);
+        else
+          select array_agg(e->>'id' order by coalesce((v_scores->>(e->>'id'))::int,0) desc,
+                   coalesce((v_ms_state->'rankBoost'->>(e->>'id'))::int,0) desc) into v_ranked
+            from jsonb_array_elements(v_players) e;
+          v_ms_state := jsonb_set(v_ms_state,'{ranked}',to_jsonb(v_ranked),true);
+          v_ms_state := jsonb_set(v_ms_state,'{stage}','"duel23"'::jsonb,true);
+          v_ms_state := jsonb_set(v_ms_state,'{stageLabel}','"2、3名搶七"'::jsonb,true);
+          v_ms_state := jsonb_set(v_ms_state,'{activeIds}',jsonb_build_array(v_ranked[2],v_ranked[3]),true);
+          v_ms_state := jsonb_set(v_ms_state,'{duelWins}','{}'::jsonb,true);
+          v_ms_state := jsonb_set(v_ms_state,'{duelUsed}','[]'::jsonb,true);
+          v_state := jsonb_set(v_state,'{matchPhase}','"asia_map_active"'::jsonb,true);
+          v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(case when (v_state->'mapPool') ? '11城' then '11城' else v_ms_state->>'firstMap' end),true);
+        end if;
+      elsif v_stage in ('duel23','bo3') then
+        v_duel_wins := coalesce(v_ms_state->'duelWins','{}'::jsonb);
+        if v_winner_id is not null then
+          v_duel_wins := jsonb_set(v_duel_wins, array[v_winner_id], to_jsonb(coalesce((v_duel_wins->>v_winner_id)::int,0)+1), true);
+        end if;
+        v_ms_state := jsonb_set(v_ms_state,'{duelWins}',v_duel_wins,true);
+        v_a_id := v_ms_state->'activeIds'->>0; v_b_id := v_ms_state->'activeIds'->>1;
+        v_wa := coalesce((v_duel_wins->>v_a_id)::int,0); v_wb := coalesce((v_duel_wins->>v_b_id)::int,0);
+        v_set_no := coalesce((v_ms_state->>'setNumber')::int,1);
+        v_target := case when v_stage='duel23' then 7 else 5 end;
+        -- 第三局 4:4 加賽：需領先2分，最多15局（8:7）
+        if (v_stage='duel23' and greatest(v_wa,v_wb) >= 7)
+           or (v_stage='bo3' and v_set_no < 3 and greatest(v_wa,v_wb) >= 5)
+           or (v_stage='bo3' and v_set_no = 3 and ((greatest(v_wa,v_wb) >= 5 and abs(v_wa-v_wb) >= 2 and least(v_wa,v_wb) >= 4) or (greatest(v_wa,v_wb) >= 5 and least(v_wa,v_wb) < 4) or greatest(v_wa,v_wb) >= 8)) then
+          v_winner_id := case when v_wa > v_wb then v_a_id else v_b_id end;
+          if v_stage='duel23' then
+            v_ranked := array(select jsonb_array_elements_text(v_ms_state->'ranked'));
+            v_ms_state := jsonb_set(v_ms_state,'{stage}','"bo3"'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{stageLabel}','"冠軍戰 Bo3 搶五（第1局）"'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{activeIds}',jsonb_build_array(v_ranked[1],v_winner_id),true);
+            v_ms_state := jsonb_set(v_ms_state,'{duelWins}','{}'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{setWins}','{}'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{setNumber}','1'::jsonb,true);
+            v_ms_state := jsonb_set(v_ms_state,'{duelUsed}','[]'::jsonb,true);
+            v_state := jsonb_set(v_state,'{matchPhase}','"asia_map_active"'::jsonb,true);
+            v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(case when (v_state->'mapPool') ? '11城' then '11城' else v_ms_state->>'firstMap' end),true);
+          else
+            v_set_wins := coalesce(v_ms_state->'setWins','{}'::jsonb);
+            v_set_wins := jsonb_set(v_set_wins, array[v_winner_id], to_jsonb(coalesce((v_set_wins->>v_winner_id)::int,0)+1), true);
+            v_ms_state := jsonb_set(v_ms_state,'{setWins}',v_set_wins,true);
+            if coalesce((v_set_wins->>v_winner_id)::int,0) >= 2 then
+              v_ms_state := jsonb_set(v_ms_state,'{stage}','"champion"'::jsonb,true);
+              v_ms_state := jsonb_set(v_ms_state,'{championId}',to_jsonb(v_winner_id),true);
+              v_ms_state := jsonb_set(v_ms_state,'{stageLabel}',to_jsonb('亞洲盃冠軍：'||coalesce((select e->>'name' from jsonb_array_elements(v_players) e where e->>'id'=v_winner_id),'')),true);
+              v_state := jsonb_set(v_state,'{status}','"finished"'::jsonb,true);
+              v_state := jsonb_set(v_state,'{matchPhase}','"finished"'::jsonb,true);
+              v_state := jsonb_set(v_state,'{winner}','null'::jsonb,true);
+            else
+              v_ms_state := jsonb_set(v_ms_state,'{setNumber}',to_jsonb(v_set_no+1),true);
+              v_ms_state := jsonb_set(v_ms_state,'{duelWins}','{}'::jsonb,true);
+              v_ms_state := jsonb_set(v_ms_state,'{duelUsed}','[]'::jsonb,true);
+              v_ms_state := jsonb_set(v_ms_state,'{stageLabel}',to_jsonb('冠軍戰 Bo3 搶五（第'||(v_set_no+1)||'局）'),true);
+              v_state := jsonb_set(v_state,'{matchPhase}','"asia_map_active"'::jsonb,true);
+              v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(case when (v_state->'mapPool') ? '11城' then '11城' else v_ms_state->>'firstMap' end),true);
+            end if;
+          end if;
+        else
+          -- 積分少選圖，平分追平者選
+          v_picker := case when v_wa < v_wb then v_a_id when v_wb < v_wa then v_b_id else coalesce(v_winner_id,v_a_id) end;
+          v_ms_state := jsonb_set(v_ms_state,'{pickerId}',to_jsonb(v_picker),true);
+          v_state := jsonb_set(v_state,'{matchPhase}','"asia_pick"'::jsonb,true);
+          v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
+        end if;
+      end if;
+      v_state := jsonb_set(v_state,'{modeState}',v_ms_state,true);
+      v_state := jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+      update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+      return public.matchroom_redact_state(v_state,v_player_id);
+    end;
+  end if;
 
   for v_player in select value from jsonb_array_elements(v_all_players) loop
     v_id := v_player->>'id'; v_team := v_player->>'team';
@@ -175,11 +353,7 @@ begin
     from (values ((v_totals->>'A')::int),((v_totals->>'B')::int)) v(x);
   end if;
 
-  if v_mode='solo_asia_bo3' then
-    -- Bo3 先贏 2 局結束；打滿 3 局仍未分（平手局）最多延長到第 5 局
-    if greatest(coalesce((v_wins->>'A')::int,0), coalesce((v_wins->>'B')::int,0)) >= 2
-       or v_completed >= 5 then v_finish := true; end if;
-  elsif v_completed >= v_total_rounds + 2 then
+  if v_completed >= v_total_rounds + 2 then
     v_finish := true;
   elsif v_completed = v_total_rounds
         and (v_sorted_totals[1] - v_sorted_totals[2]) > v_threshold then
@@ -188,9 +362,6 @@ begin
 
   if v_finish then
     -- 勝隊：總分最高；同分比 bestFinish（越小越好）；仍同分 winner=null
-    if v_mode='solo_asia_bo3' and coalesce((v_wins->>'A')::int,0) <> coalesce((v_wins->>'B')::int,0) then
-      v_winner := case when (v_wins->>'A')::int > (v_wins->>'B')::int then 'A' else 'B' end;
-    else
     select t into v_winner from (
       select t, (v_totals->>t)::int as tot,
              nullif(v_best_finish->>t,'')::bigint as bf
@@ -217,6 +388,11 @@ begin
     if v_initial_index = 0 then
       v_state := jsonb_set(v_state,'{initialMapIndex}','1'::jsonb,true);
       v_state := jsonb_set(v_state,'{currentMap}',to_jsonb(v_state->'mapPicks'->1->>'map'),true);
+    elsif v_mode='speed2v' and v_completed < v_total_rounds then
+      v_state := jsonb_set(v_state,'{matchPhase}','"draft"'::jsonb,true);
+      v_state := jsonb_set(v_state,'{mapPicks}','[]'::jsonb,true);
+      v_state := jsonb_set(v_state,'{initialMapIndex}','0'::jsonb,true);
+      v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
     else
       v_state := jsonb_set(v_state,'{matchPhase}','"score_pick"'::jsonb,true);
       v_state := jsonb_set(v_state,'{currentMap}','null'::jsonb,true);
@@ -269,6 +445,7 @@ begin
   v_state := jsonb_set(v_state,'{nextPickTeam}',coalesce(v_entry->'nextPickTeamBefore','null'::jsonb),true);
   v_state := jsonb_set(v_state,'{modeBonus}',coalesce(v_entry->'modeBonusBefore','{"A":0,"B":0}'::jsonb),true);
   v_state := jsonb_set(v_state,'{modeWins}',coalesce(v_entry->'modeWinsBefore','{"A":0,"B":0}'::jsonb),true);
+  v_state := jsonb_set(v_state,'{modeState}',coalesce(v_entry->'modeStateBefore','null'::jsonb),true);
   v_state := jsonb_set(v_state,'{status}','"active"'::jsonb,true);
   v_state := jsonb_set(v_state,'{winner}','null'::jsonb,true);
   v_state := jsonb_set(v_state,'{scoreMapPicks}',coalesce((
@@ -348,6 +525,9 @@ begin
   -- modeBonus / modeWins 僅能由 submit/revert 修改
   p_state := jsonb_set(p_state,'{modeBonus}',coalesce(v_old->'modeBonus','{"A":0,"B":0}'::jsonb),true);
   p_state := jsonb_set(p_state,'{modeWins}',coalesce(v_old->'modeWins','{"A":0,"B":0}'::jsonb),true);
+  if not (p_state ? 'modeState') and (v_old ? 'modeState') then
+    p_state := jsonb_set(p_state,'{modeState}',v_old->'modeState',true);
+  end if;
   v_mode := coalesce(v_old->>'matchMode','standard');
   v_draft_len := case when v_mode='speed2v' then 2 else 6 end;
   -- roundHistory / lastRoundTeamPoints 僅能由 submit/revert 修改，一般同步保留 DB 值
@@ -366,7 +546,7 @@ begin
     if not coalesce(v_owner,false) then raise exception '只有房主可以修改對局數'; end if;
     if coalesce(v_old->>'status','waiting') <> 'waiting' then raise exception '比賽開始後不能修改對局數'; end if;
   end if;
-  if coalesce(p_state->>'matchMode','standard') not in ('standard','solo_qi7','solo_asia_bo3','king2v','points4_king','speed2v') then
+  if coalesce(p_state->>'matchMode','standard') not in ('standard','solo','asia','king2v','points4_king','speed2v') then
     raise exception '賽制模式錯誤';
   end if;
   if coalesce(p_state->>'matchMode','standard') <> v_mode then
@@ -410,7 +590,9 @@ begin
                 and coalesce(p_state->'timeTrial'->>'winnerTeam','') in ('A','B'))
        and not (coalesce(p_state->'scoreMapPicks','[]'::jsonb)<>coalesce(v_old->'scoreMapPicks','[]'::jsonb)
                 and coalesce(v_old->>'matchPhase','')='three_pick'
-                and p_state->>'matchPhase'='three_map_active') then
+                and p_state->>'matchPhase'='three_map_active')
+       and not (v_mode='asia' and coalesce(v_old->>'matchPhase','') in ('asia_king_pick','asia_pick')
+                and p_state->>'matchPhase' in ('asia_king_pick','asia_map_active')) then
       raise exception '比賽階段只能由伺服器驗證的選圖流程變更';
     end if;
     if coalesce(p_state->>'tiePickTeam','')<>coalesce(v_old->>'tiePickTeam','') then raise exception '只有房主可以指定完全平手時的選圖隊伍'; end if;
@@ -457,13 +639,19 @@ begin
       if not exists(select 1 from jsonb_array_elements(p_state->'players') e where e->>'team'='A' and coalesce((e->>'captain')::boolean,false))
         or not exists(select 1 from jsonb_array_elements(p_state->'players') e where e->>'team'='B' and coalesce((e->>'captain')::boolean,false))
         or not exists(select 1 from jsonb_array_elements(p_state->'players') e where e->>'team'='C' and coalesce((e->>'captain')::boolean,false)) then raise exception 'A、B、C 隊都必須先指定隊長'; end if;
+    elsif v_mode='asia' then
+      if p_state->>'matchPhase'<>'asia_king_pick' then raise exception '亞洲盃必須從選王圖開始'; end if;
+      if jsonb_array_length(coalesce(p_state->'players','[]'::jsonb)) <> 4 then raise exception '亞洲盃需要剛好 4 位玩家'; end if;
+      if coalesce(p_state->>'officialPool','') <> 'league' then raise exception '亞洲盃地圖都只有聯賽圖'; end if;
     else
       if p_state->>'matchPhase'='time_trial' then
         if coalesce(p_state->'timeTrialEnabled','false'::jsonb)<>'true'::jsonb then raise exception '此房間未開啟計時挑戰賽'; end if;
+      elsif v_mode='solo' then
+        if p_state->>'matchPhase'<>'score_map_active' then raise exception '單挑必須從首圖開始'; end if;
       elsif p_state->>'matchPhase'<>'draft' then raise exception '比賽必須從開場選圖階段開始'; end if;
       if not exists(select 1 from jsonb_array_elements(p_state->'players') e where e->>'team'='A' and coalesce((e->>'captain')::boolean,false))
         or not exists(select 1 from jsonb_array_elements(p_state->'players') e where e->>'team'='B' and coalesce((e->>'captain')::boolean,false)) then raise exception 'A、B 隊都必須先指定隊長'; end if;
-      declare v_need integer := case when v_mode in ('solo_qi7','solo_asia_bo3') then 1
+      declare v_need integer := case when v_mode='solo' then 1
                                      when v_mode in ('king2v','points4_king','speed2v') then 2 else 0 end;
       begin
         if v_need > 0 and ((select count(*) from jsonb_array_elements(p_state->'players') e where e->>'team'='A') <> v_need
@@ -493,6 +681,7 @@ begin
     v_expected_action:=case when v_old_count<2 then 'pick' else 'ban' end;
     if v_pick_team is distinct from v_expected_team or v_new_pick->>'action' is distinct from v_expected_action then raise exception '開場選圖／Ban 順序錯誤'; end if;
     if v_new_map is null or not exists(select 1 from jsonb_array_elements_text(v_old->'mapPool') as m(value) where m.value=v_new_map) then raise exception '所選地圖不在地圖清單中'; end if;
+    if v_mode='speed2v' and coalesce((v_old->'mapStars'->>v_new_map)::integer,3) < 5 then raise exception '全速對決只有困難圖（五星以上）'; end if;
     if exists(select 1 from jsonb_array_elements(coalesce(v_old->'mapPicks','[]'::jsonb)) e where e->>'map'=v_new_map) then raise exception '地圖已被選擇或 Ban'; end if;
     select exists(select 1 from jsonb_array_elements(v_old->'players') e where e->>'id'=v_member_id and e->>'team'=v_expected_team and coalesce((e->>'captain')::boolean,false)) into v_is_captain;
     if not v_is_captain then raise exception '只有輪到的隊伍隊長可以操作開場選圖／Ban'; end if;
@@ -540,11 +729,12 @@ begin
     v_old_score_count:=jsonb_array_length(coalesce(v_old->'scoreMapPicks','[]'::jsonb));
     v_new_score_count:=jsonb_array_length(coalesce(p_state->'scoreMapPicks','[]'::jsonb));
     if coalesce(v_old->>'matchPhase','')<>'score_pick' or v_new_score_count<>v_old_score_count+1 then raise exception '目前不是落後方選圖階段'; end if;
-    if jsonb_array_length(coalesce(v_old->'mapPicks','[]'::jsonb))<>v_draft_len or coalesce(v_old->>'initialMapIndex','0')::integer<>1 then raise exception '必須先完成兩張開場王圖'; end if;
+    if v_mode not in ('solo','speed2v') and (jsonb_array_length(coalesce(v_old->'mapPicks','[]'::jsonb))<>v_draft_len or coalesce(v_old->>'initialMapIndex','0')::integer<>1) then raise exception '必須先完成兩張開場王圖'; end if;
     for v_player in select * from jsonb_array_elements(coalesce(v_old->'players','[]'::jsonb)) loop
       if v_player->>'team'='A' then v_a:=v_a+coalesce((v_old->'scores'->>(v_player->>'id'))::numeric,0); elsif v_player->>'team'='B' then v_b:=v_b+coalesce((v_old->'scores'->>(v_player->>'id'))::numeric,0); end if;
     end loop;
-    if v_a<>v_b then v_expected_team:=case when v_a<v_b then 'A' else 'B' end;
+    if v_mode='solo' and nullif(v_old->>'tiePickTeam','') is not null then v_expected_team:=v_old->>'tiePickTeam';
+    elsif v_a<>v_b then v_expected_team:=case when v_a<v_b then 'A' else 'B' end;
     else
       v_fa:=nullif(v_old->'bestFinish'->>'A','')::numeric;v_fb:=nullif(v_old->'bestFinish'->>'B','')::numeric;
       if v_fa is null and v_fb is null then v_expected_team:=nullif(v_old->>'tiePickTeam','');
@@ -562,6 +752,27 @@ begin
     if exists(select 1 from jsonb_array_elements(coalesce(v_old->'mapPicks','[]'::jsonb)) e where e->>'map'=v_new_map)
       or exists(select 1 from jsonb_array_elements(coalesce(v_old->'scoreMapPicks','[]'::jsonb)) e where e->>'map'=v_new_map) then raise exception '此地圖已選擇或 Ban，不能重複'; end if;
     if p_state->>'matchPhase'<>'score_map_active' or p_state->>'currentMap' is distinct from v_new_map then raise exception '選圖完成後必須進入該地圖比賽'; end if;
+  end if;
+
+  -- 亞洲盃選王圖／選圖驗證
+  if v_mode='asia' and coalesce(p_state->'modeState','null'::jsonb)<>coalesce(v_old->'modeState','null'::jsonb) then
+    if coalesce(v_old->>'matchPhase','')='asia_king_pick' then
+      if coalesce(v_old->'modeState'->'kingPicks'->>v_member_id,'')<>'' then raise exception '你已選過王圖'; end if;
+      if coalesce(p_state->'modeState'->'kingPicks'->>v_member_id,'')='' then raise exception '只能選自己的王圖'; end if;
+      if exists(select 1 from jsonb_each_text(coalesce(v_old->'modeState'->'kingPicks','{}'::jsonb)) k
+                where k.value = p_state->'modeState'->'kingPicks'->>v_member_id) then raise exception '王圖已被選走'; end if;
+      if not exists(select 1 from jsonb_array_elements_text(v_old->'mapPool') as m(value)
+                    where m.value = p_state->'modeState'->'kingPicks'->>v_member_id) then raise exception '王圖必須是聯賽圖'; end if;
+    elsif coalesce(v_old->>'matchPhase','')='asia_pick' then
+      if v_member_id is distinct from (v_old->'modeState'->>'pickerId') then raise exception '目前不是你選圖'; end if;
+      if p_state->>'matchPhase'<>'asia_map_active' then raise exception '選圖完成後必須進入該地圖比賽'; end if;
+      if not exists(select 1 from jsonb_array_elements_text(v_old->'mapPool') as m(value) where m.value=p_state->>'currentMap') then raise exception '所選地圖不在聯賽圖池中'; end if;
+    elsif coalesce(v_old->>'status','waiting')='waiting' then
+      if not coalesce(v_owner,false) then raise exception '只有房主可以設定亞洲盃'; end if;
+    else
+      -- 比賽中 modeState 僅能由 submit 修改；一般同步還原舊值
+      p_state := jsonb_set(p_state,'{modeState}',coalesce(v_old->'modeState','null'::jsonb),true);
+    end if;
   end if;
 
   -- 1.2.8 計時挑戰狀態：只能在 time_trial 階段變更，跑者選定後不可換
@@ -665,3 +876,167 @@ revoke all on function public.revert_last_round(text,text) from public;
 grant execute on function public.revert_last_round(text,text) to anon, authenticated;
 revoke all on function public.update_match_room(text,text,jsonb) from public;
 grant execute on function public.update_match_room(text,text,jsonb) to anon, authenticated;
+
+-- AI 自定義賽制（start/submit template 支援 type=ai）
+-- 1.5.0 賽制模板：轉盤滴血賽
+-- start_template_match：房主開始模板賽（隨機地圖、初始化血量）
+-- submit_template_result：全員提交後抽名次扣血、禁車、出局、下一局隨機地圖
+create or replace function public.start_template_match(p_code text,p_token text)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare v_id text; v_owner boolean; v_state jsonb; v_tpl jsonb; v_hp int; v_map text; v_wheel jsonb;
+begin
+  select player_id,is_owner into v_id,v_owner from public.match_room_members
+   where room_code=upper(p_code) and token_hash=public.matchroom_token_hash(p_token);
+  if v_id is null then raise exception '你已不在此房間'; end if;
+  if not coalesce(v_owner,false) then raise exception '只有房主可以開始比賽'; end if;
+  select state into v_state from public.match_rooms where code=upper(p_code) for update;
+  if v_state is null then raise exception '房間不存在'; end if;
+  v_tpl:=v_state->'templateMode';
+  if v_tpl is null or coalesce(v_tpl->>'type','') not in ('wheel','ai') then raise exception '此房間不是賽制模板'; end if;
+  if coalesce(v_state->>'status','waiting')<>'waiting' then raise exception '比賽已開始'; end if;
+  if jsonb_array_length(coalesce(v_state->'players','[]'::jsonb))<2 then raise exception '至少需要 2 位玩家'; end if;
+  v_hp:=greatest(1,least(999,coalesce((v_tpl->>'hp')::int,20)));
+  select m into v_map from jsonb_array_elements_text(coalesce(v_state->'mapPool','[]'::jsonb)) m order by random() limit 1;
+  if v_map is null then raise exception '地圖清單是空的'; end if;
+  select jsonb_object_agg(e->>'id',v_hp) into v_wheel from jsonb_array_elements(v_state->'players') e;
+  v_state:=jsonb_set(v_state,'{status}','"active"'::jsonb,true);
+  v_state:=jsonb_set(v_state,'{matchPhase}','"template_active"'::jsonb,true);
+  v_state:=jsonb_set(v_state,'{round}','1'::jsonb,true);
+  v_state:=jsonb_set(v_state,'{currentMap}',to_jsonb(v_map),true);
+  v_state:=jsonb_set(v_state,'{raceTimes}','{}'::jsonb,true);
+  v_state:=jsonb_set(v_state,'{wheelState}',jsonb_build_object('hp',v_wheel,'banPlayerId',null,'lastDraw',null,'log','[]'::jsonb),true);
+  v_state:=jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+  update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+  return public.matchroom_redact_state(v_state,v_id);
+end; $$;
+
+create or replace function public.submit_template_result(p_code text,p_token text,p_time_ms bigint)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare v_id text; v_state jsonb; v_tpl jsonb; v_wheel jsonb; v_hp jsonb; v_times jsonb;
+  v_alive text[]; v_ranked text[]; v_first text; v_draw_rank int; v_victim text;
+  v_stars int; v_map text; v_next_map text; v_log jsonb; v_entry jsonb; v_alive_after int; v_winner text;
+begin
+  if p_time_ms is null or p_time_ms<-1 or p_time_ms>5999999 then raise exception '成績時間無效'; end if;
+  select player_id into v_id from public.match_room_members
+   where room_code=upper(p_code) and token_hash=public.matchroom_token_hash(p_token);
+  if v_id is null then raise exception '你已不在此房間'; end if;
+  select state into v_state from public.match_rooms where code=upper(p_code) for update;
+  if v_state is null then raise exception '房間不存在'; end if;
+  v_tpl:=v_state->'templateMode';
+  if v_tpl is null or coalesce(v_tpl->>'type','') not in ('wheel','ai') then raise exception '此房間不是賽制模板'; end if;
+  if coalesce(v_state->>'status','')<>'active' or coalesce(v_state->>'matchPhase','')<>'template_active' then
+    raise exception '目前不是可提交成績的比賽階段'; end if;
+  v_wheel:=coalesce(v_state->'wheelState','{}'::jsonb);
+  v_hp:=coalesce(v_wheel->'hp','{}'::jsonb);
+  if coalesce((v_hp->>v_id)::int,0)<=0 then raise exception '你已出局，不能再提交成績'; end if;
+  v_times:=jsonb_set(coalesce(v_state->'raceTimes','{}'::jsonb),array[v_id],to_jsonb(p_time_ms),true);
+
+  -- AI 自定義規則：winnerBy slower/faster、scoreMultiplier、drawRankDamage、banWinnerClass、targetScore/rounds
+  if coalesce(v_tpl->>'type','')='ai' then
+    declare v_rule jsonb:=coalesce(v_tpl->'rule','{}'::jsonb); v_scores jsonb:=coalesce(v_state->'scores','{}'::jsonb);
+      v_best_ms bigint; v_mult int:=greatest(1,least(10,coalesce((v_rule->>'scoreMultiplier')::int,1)));
+      v_pts int; v_round_no int:=coalesce((v_state->>'round')::int,1); v_target2 int;
+    begin
+      if exists(select 1 from jsonb_array_elements(v_state->'players') e where not (v_times ? (e->>'id'))) then
+        v_state:=jsonb_set(v_state,'{raceTimes}',v_times,true);
+        v_state:=jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+        update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+        return public.matchroom_redact_state(v_state,v_id);
+      end if;
+      if coalesce(v_rule->>'winnerBy','faster')='slower' then
+        select max((v_times->>(e->>'id'))::bigint) into v_best_ms from jsonb_array_elements(v_state->'players') e where (v_times->>(e->>'id'))::bigint>=0;
+        select array_agg(e->>'id' order by case when (v_times->>(e->>'id'))::bigint<0 then 1 else 0 end,(v_times->>(e->>'id'))::bigint desc) into v_ranked from jsonb_array_elements(v_state->'players') e;
+      else
+        select min((v_times->>(e->>'id'))::bigint) into v_best_ms from jsonb_array_elements(v_state->'players') e where (v_times->>(e->>'id'))::bigint>=0;
+        select array_agg(e->>'id' order by case when (v_times->>(e->>'id'))::bigint<0 then 1 else 0 end,(v_times->>(e->>'id'))::bigint) into v_ranked from jsonb_array_elements(v_state->'players') e;
+      end if;
+      v_first:=v_ranked[1]; v_map:=v_state->>'currentMap';
+      v_stars:=greatest(1,least(7,coalesce((v_state->'mapStars'->>v_map)::int,3)));
+      for i in 1..array_length(v_ranked,1) loop
+        v_pts:=case when (v_times->>v_ranked[i])::bigint<0 or v_best_ms is null then 0
+          when (v_times->>v_ranked[i])::bigint=v_best_ms then 11
+          else greatest(0,10-floor((abs((v_times->>v_ranked[i])::bigint-v_best_ms)-1)::numeric/1000)::int) end * v_mult;
+        v_scores:=jsonb_set(v_scores,array[v_ranked[i]],to_jsonb(coalesce((v_scores->>v_ranked[i])::int,0)+v_pts),true);
+      end loop;
+      v_state:=jsonb_set(v_state,'{scores}',v_scores,true);
+      if coalesce((v_rule->>'drawRankDamage')::boolean,false) and array_length(v_ranked,1)>1 then
+        v_draw_rank:=2+floor(random()*(array_length(v_ranked,1)-1))::int;
+        v_victim:=v_ranked[v_draw_rank];
+        v_hp:=jsonb_set(v_hp,array[v_victim],to_jsonb(greatest(0,coalesce((v_hp->>v_victim)::int,20)-v_stars)),true);
+        v_entry:=jsonb_build_object('round',v_round_no,'map',v_map,'stars',v_stars,'firstId',v_first,'drawRank',v_draw_rank,'victimId',v_victim,'damage',v_stars,'victimHp',(v_hp->>v_victim)::int,'ranked',to_jsonb(v_ranked),'times',v_times,'at',(extract(epoch from clock_timestamp())*1000)::bigint);
+        v_wheel:=jsonb_build_object('hp',v_hp,'log',coalesce(v_wheel->'log','[]'::jsonb)||jsonb_build_array(v_entry),'lastDraw',v_entry,
+          'banPlayerId',case when (select count(*) from jsonb_each_text(v_hp) where value::int>0)>2 and coalesce(v_rule->>'banWinnerClass','')<>'' then to_jsonb(v_first) else 'null'::jsonb end);
+        v_state:=jsonb_set(v_state,'{wheelState}',v_wheel,true);
+        select count(*) into v_alive_after from jsonb_each_text(v_hp) where value::int>0;
+        if v_alive_after<=1 then
+          select key into v_winner from jsonb_each_text(v_hp) where value::int>0 limit 1;
+          v_state:=jsonb_set(v_state,'{status}','"finished"'::jsonb,true);
+          v_state:=jsonb_set(v_state,'{matchPhase}','"finished"'::jsonb,true);
+          v_state:=jsonb_set(v_state,'{templateWinnerId}',coalesce(to_jsonb(v_winner),'null'::jsonb),true);
+          v_state:=jsonb_set(v_state,'{raceTimes}','{}'::jsonb,true);
+          v_state:=jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+          update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+          return public.matchroom_redact_state(v_state,v_id);
+        end if;
+      end if;
+      v_target2:=nullif(v_rule->>'targetScore','')::int;
+      if (v_target2 is not null and exists(select 1 from jsonb_each_text(v_scores) where value::int>=v_target2))
+         or (v_target2 is null and v_round_no>=coalesce((v_rule->>'rounds')::int,7)) then
+        select key into v_winner from jsonb_each_text(v_scores) order by value::int desc limit 1;
+        v_state:=jsonb_set(v_state,'{status}','"finished"'::jsonb,true);
+        v_state:=jsonb_set(v_state,'{matchPhase}','"finished"'::jsonb,true);
+        v_state:=jsonb_set(v_state,'{templateWinnerId}',coalesce(to_jsonb(v_winner),'null'::jsonb),true);
+      else
+        select m into v_next_map from jsonb_array_elements_text(coalesce(v_state->'mapPool','[]'::jsonb)) m order by random() limit 1;
+        v_state:=jsonb_set(v_state,'{round}',to_jsonb(v_round_no+1),true);
+        v_state:=jsonb_set(v_state,'{currentMap}',to_jsonb(v_next_map),true);
+      end if;
+      v_state:=jsonb_set(v_state,'{raceTimes}','{}'::jsonb,true);
+      v_state:=jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+      update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+      return public.matchroom_redact_state(v_state,v_id);
+    end;
+  end if;
+  select array_agg(e->>'id') into v_alive from jsonb_array_elements(v_state->'players') e
+   where coalesce((v_hp->>(e->>'id'))::int,0)>0;
+  if exists(select 1 from unnest(v_alive) a where not (v_times ? a)) then
+    v_state:=jsonb_set(v_state,'{raceTimes}',v_times,true);
+    v_state:=jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+    update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+    return public.matchroom_redact_state(v_state,v_id);
+  end if;
+  -- 排名：完賽者依時間升序，DNF(-1)排最後
+  select array_agg(a order by case when (v_times->>a)::bigint<0 then 1 else 0 end,(v_times->>a)::bigint)
+    into v_ranked from unnest(v_alive) a;
+  v_first:=v_ranked[1];
+  v_map:=v_state->>'currentMap';
+  v_stars:=greatest(1,least(7,coalesce((v_state->'mapStars'->>v_map)::int,3)));
+  v_draw_rank:=2+floor(random()*(array_length(v_ranked,1)-1))::int;
+  v_victim:=v_ranked[v_draw_rank];
+  v_hp:=jsonb_set(v_hp,array[v_victim],to_jsonb(greatest(0,(v_hp->>v_victim)::int-v_stars)),true);
+  select count(*) into v_alive_after from jsonb_each_text(v_hp) where value::int>0;
+  v_entry:=jsonb_build_object('round',coalesce((v_state->>'round')::int,1),'map',v_map,'stars',v_stars,
+    'firstId',v_first,'drawRank',v_draw_rank,'victimId',v_victim,'damage',v_stars,
+    'victimHp',(v_hp->>v_victim)::int,'ranked',to_jsonb(v_ranked),'times',v_times,
+    'at',(extract(epoch from clock_timestamp())*1000)::bigint);
+  v_log:=coalesce(v_wheel->'log','[]'::jsonb)||jsonb_build_array(v_entry);
+  v_wheel:=jsonb_build_object('hp',v_hp,'log',v_log,'lastDraw',v_entry,
+    'banPlayerId',case when v_alive_after>2 then to_jsonb(v_first) else 'null'::jsonb end);
+  v_state:=jsonb_set(v_state,'{wheelState}',v_wheel,true);
+  v_state:=jsonb_set(v_state,'{raceTimes}','{}'::jsonb,true);
+  if v_alive_after<=1 then
+    select key into v_winner from jsonb_each_text(v_hp) where value::int>0 limit 1;
+    v_state:=jsonb_set(v_state,'{status}','"finished"'::jsonb,true);
+    v_state:=jsonb_set(v_state,'{matchPhase}','"finished"'::jsonb,true);
+    v_state:=jsonb_set(v_state,'{templateWinnerId}',coalesce(to_jsonb(v_winner),'null'::jsonb),true);
+  else
+    select m into v_next_map from jsonb_array_elements_text(coalesce(v_state->'mapPool','[]'::jsonb)) m order by random() limit 1;
+    v_state:=jsonb_set(v_state,'{round}',to_jsonb(coalesce((v_state->>'round')::int,1)+1),true);
+    v_state:=jsonb_set(v_state,'{currentMap}',to_jsonb(v_next_map),true);
+  end if;
+  v_state:=jsonb_set(v_state,'{updatedAt}',to_jsonb((extract(epoch from clock_timestamp())*1000)::bigint),true);
+  update public.match_rooms set state=v_state,updated_at=now() where code=upper(p_code);
+  return public.matchroom_redact_state(v_state,v_id);
+end; $$;
+grant execute on function public.start_template_match(text,text) to anon,authenticated;
+grant execute on function public.submit_template_result(text,text,bigint) to anon,authenticated;
