@@ -1,1 +1,1 @@
-{"version": "1.6.5-beta", "changelog": "Beta：修語音包自動下載（打開/切回前景自動檢查、失敗顯示原因），內建穩重女聲 v4。", "downloadUrl": ""}
+{"version": "1.6.6-beta", "changelog": "Beta：修語音包抓不到新版（manifest 改 GitHub API 直讀避開 CDN 快取、切回前景 5 秒節流、延遲自動重查），內建威嚴溫和女聲 v5。", "downloadUrl": ""}

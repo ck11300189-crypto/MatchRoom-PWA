@@ -29,6 +29,17 @@ function speakQueenMapName(name){
    語音包是獨立 JSON（整句音檔），App 檢查 manifest 有新版就下載存 localStorage，
    之後換聲音只更新語音包、不用重裝 App。內建 queen-voice.js 為離線備援。 */
 const QUEEN_PACK_MANIFEST='https://raw.githubusercontent.com/ck11300189-crypto/MatchRoom-PWA/refs/heads/test/1.6.0-ui/voice-pack/queen-manifest.json';
+// raw CDN 有數分鐘快取，剛發布新語音包時會先拿到舊 manifest；改走 GitHub API 直讀（無 CDN 快取），失敗再退回 raw。
+const QUEEN_PACK_MANIFEST_API='https://api.github.com/repos/ck11300189-crypto/MatchRoom-PWA/contents/voice-pack/queen-manifest.json?ref=test%2F1.6.0-ui';
+async function fetchQueenManifest(){
+  try{
+    const r=await fetch(QUEEN_PACK_MANIFEST_API,{cache:'no-store',headers:{'Accept':'application/vnd.github.raw+json'}});
+    if(r.ok){const j=await r.json();if(j&&j.version)return j;if(j&&j.content)return JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g,'')))));}
+  }catch(e){}
+  const r=await fetch(QUEEN_PACK_MANIFEST+'?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('manifest '+r.status);
+  return await r.json();
+}
 let queenPackVer=window.MRQueenVoicePackVersion||0;
 try{
   const sv=parseInt(pref('mr_queen_pack_ver','0'),10)||0;
@@ -38,18 +49,21 @@ try{
   }
 }catch(e){}
 function queenPackStatus(msg){const el=$('queenVoicePackStatus');if(el)el.textContent=msg||('目前語音包 v'+queenPackVer+'（之後換聲音下載語音包就好，不用重裝 App）');}
-let queenPackChecking=false, queenPackLastCheck=0, queenPackRetried=false;
+let queenPackChecking=false, queenPackLastCheck=0, queenPackRetried=false, queenPackRechecks=0;
 async function checkQueenVoicePack(manual){
   if(queenPackChecking) return;
   const now=Date.now();
-  if(!manual && now-queenPackLastCheck<30000) return; // 前景切回節流，避免狂打
+  if(!manual && now-queenPackLastCheck<5000) return; // 前景切回節流 5 秒，避免狂打又不擋更新
   queenPackChecking=true; queenPackLastCheck=now;
   if(manual)queenPackStatus('檢查語音包更新中…');
   try{
-    const r=await fetch(QUEEN_PACK_MANIFEST+'?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok)throw new Error('manifest '+r.status);
-    const m=await r.json();
-    if(!(m.version>queenPackVer)){queenPackStatus('目前語音包 v'+queenPackVer+'，已是最新（之後換聲音下載語音包就好，不用重裝 App）');return;}
+    const m=await fetchQueenManifest();
+    if(!(m.version>queenPackVer)){
+      queenPackStatus('目前語音包 v'+queenPackVer+'，已是最新（'+new Date().toLocaleTimeString()+' 檢查；之後換聲音下載語音包就好，不用重裝 App）');
+      // 剛發布時 CDN/API 可能還沒傳播完，排程延遲重查，使用者不用手動按。
+      if(queenPackRechecks<3){queenPackRechecks++;setTimeout(()=>{queenPackLastCheck=0;checkQueenVoicePack(false);},45000);}
+      return;
+    }
     queenPackStatus('下載女皇語音包 v'+m.version+' 中…');
     const pr=await fetch(m.url+'?t='+Date.now(),{cache:'no-store'});
     if(!pr.ok)throw new Error('pack '+pr.status);
@@ -1015,7 +1029,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.6.5-beta';
+const APP_VERSION='1.6.6-beta';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){
@@ -1042,7 +1056,7 @@ async function checkUpdate(){
 document.addEventListener('DOMContentLoaded',()=>{initSettings();initMic();setTimeout(checkUpdate,3000);});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible')return;
-  checkQueenVoicePack(false); // 切回前景自動檢查語音包（30 秒節流）
+  checkQueenVoicePack(false); // 切回前景自動檢查語音包（5 秒節流）
   if(!AB())return;
   // No update check here: prompt only on cold start (app restart),
   // not on foreground/background switches.
