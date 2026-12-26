@@ -22,8 +22,45 @@ const detectMethod=()=>pref('mr_detect_method','adb'); // adb | shizuku
 function speakQueenMapName(name){
   const r=bridgeCall(['speak'],name,'queen');
   if(r!==undefined) return;
-  try{const u=new SpeechSynthesisUtterance(name);u.pitch=0.82;u.rate=0.92;u.lang='zh-TW';speechSynthesis.speak(u);}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(name);u.pitch=0.68;u.rate=0.88;u.lang='zh-TW';speechSynthesis.speak(u);}catch(e){}
 }
+
+/* ---------- 女皇語音包熱更新 ----------
+   語音包是獨立 JSON（整句音檔），App 檢查 manifest 有新版就下載存 localStorage，
+   之後換聲音只更新語音包、不用重裝 App。內建 queen-voice.js 為離線備援。 */
+const QUEEN_PACK_MANIFEST='https://raw.githubusercontent.com/ck11300189-crypto/MatchRoom-PWA/refs/heads/test/1.6.0-ui/voice-pack/queen-manifest.json';
+let queenPackVer=window.MRQueenVoicePackVersion||0;
+try{
+  const sv=parseInt(pref('mr_queen_pack_ver','0'),10)||0;
+  if(sv>queenPackVer){
+    const saved=JSON.parse(pref('mr_queen_pack','null'));
+    if(saved&&saved.test){window.MRQueenVoice=saved;queenPackVer=sv;}
+  }
+}catch(e){}
+function queenPackStatus(msg){const el=$('queenVoicePackStatus');if(el)el.textContent=msg||('目前語音包 v'+queenPackVer+'（之後換聲音下載語音包就好，不用重裝 App）');}
+let queenPackChecking=false;
+async function checkQueenVoicePack(manual){
+  if(queenPackChecking) return; queenPackChecking=true;
+  if(manual)queenPackStatus('檢查語音包更新中…');
+  try{
+    const r=await fetch(QUEEN_PACK_MANIFEST+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('manifest '+r.status);
+    const m=await r.json();
+    if(!(m.version>queenPackVer)){queenPackStatus('目前語音包 v'+queenPackVer+'，已是最新（之後換聲音下載語音包就好，不用重裝 App）');return;}
+    queenPackStatus('下載女皇語音包 v'+m.version+' 中…');
+    const pr=await fetch(m.url+'?t='+Date.now(),{cache:'no-store'});
+    if(!pr.ok)throw new Error('pack '+pr.status);
+    const p=await pr.json();
+    const clips=p.clips||p;
+    for(const k of ['test','pick','nextmap','start']){if(!clips[k]||String(clips[k]).indexOf('data:audio')!==0)throw new Error('pack clip '+k);}
+    window.MRQueenVoice=clips; queenPackVer=m.version;
+    try{setPref('mr_queen_pack',JSON.stringify(clips));setPref('mr_queen_pack_ver',String(m.version));}catch(e){}
+    queenPackStatus('女皇語音包已更新到 v'+m.version+'，免重裝即生效。點試聽聽聽看。');
+  }catch(e){
+    queenPackStatus(manual?('語音包檢查失敗（'+e.message+'），先用目前 v'+queenPackVer+'。'):undefined);
+  }finally{queenPackChecking=false;}
+}
+
 let queenAudio=null;
 function playQueenClip(key,after){
   try{
@@ -51,7 +88,7 @@ function speak(text,forceQueen){
   try{
     if(window.speechSynthesis){
       const u=new SpeechSynthesisUtterance(text);
-      if(queen){u.pitch=0.82;u.rate=0.92;const vs=speechSynthesis.getVoices().filter(v=>/zh|cmn/i.test(v.lang));u.voice=vs.find(v=>/female|woman|mei|yating|hsiao|zira/i.test(v.name))||vs[0]||null;}
+      if(queen){u.pitch=0.68;u.rate=0.88;const vs=speechSynthesis.getVoices().filter(v=>/zh|cmn/i.test(v.lang));u.voice=vs.find(v=>/female|woman|mei|yating|hsiao|zira/i.test(v.name))||vs[0]||null;}
       u.lang={en:'en-US',vi:'vi-VN','zh-Hans':'zh-CN','zh-Hant':'zh-TW'}[window.MRI18n?MRI18n.lang:'zh-Hant']||'zh-TW';
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     }
@@ -888,8 +925,11 @@ function initSettings(){
   const nt=$('notifyToggle'),tt=$('ttsToggle');
   if(nt){nt.checked=notifyOn();nt.onchange=()=>setPref('mr_notify',nt.checked?'on':'off');}
   if(tt){tt.checked=ttsOn();tt.onchange=()=>setPref('mr_tts',tt.checked?'on':'off');}
-  const qt=$('queenVoiceToggle'); if(qt){qt.checked=queenVoiceOn();qt.onchange=()=>setPref('mr_queen_voice',qt.checked?'on':'off');}
+  const qt=$('queenVoiceToggle'); if(qt){qt.checked=queenVoiceOn();qt.onchange=()=>{setPref('mr_queen_voice',qt.checked?'on':'off');if(qt.checked)checkQueenVoicePack(false);}; }
   const qtest=$('queenVoiceTest'); if(qtest)qtest.onclick=()=>speak('以冰雪之名，下一場對決，即將開始。',true);
+  const qup=$('queenVoiceUpdate'); if(qup)qup.onclick=()=>checkQueenVoicePack(true);
+  queenPackStatus();
+  if(queenVoiceOn())checkQueenVoicePack(false);
   const permBtn=$('notifyPermBtn'),hint=$('notifyHint');
   function refreshPermHint(){
     if(!hint) return;
@@ -969,7 +1009,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.6.3-beta';
+const APP_VERSION='1.6.4-beta';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){
