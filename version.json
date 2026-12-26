@@ -1,1 +1,1 @@
-{"version": "1.7.1-test", "changelog": "Test：單挑搶七（首圖11城可改、目標分可改）、亞洲盃完整賽制、2v全速困難圖、年限車12台、L系列聯賽、賽車搜尋、AI自定義賽制、封面破圖修復。需執行 migration_1.7.0.sql。", "downloadUrl": ""}
+{"version": "1.7.2-test", "changelog": "Test：單挑/亞洲盃等特殊賽制入口移到賽制模板頁；AI問具名賽制先查內建賽制庫（亞洲盃不再亂猜），未知賽制由後端AI上網搜尋。需執行 migration_1.7.0.sql。", "downloadUrl": ""}

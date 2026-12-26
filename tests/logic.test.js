@@ -96,3 +96,12 @@ assert.strictEqual(ANNUAL.length,12);
 function aiLocal(t){return {winnerBy:/慢/.test(t)?'slower':'faster',mult:/兩倍/.test(t)?2:1}}
 assert.deepStrictEqual(aiLocal('比誰更慢，成績變兩倍'),{winnerBy:'slower',mult:2});
 console.log('1.7.1 SPEC TESTS PASSED');
+
+// 1.7.2 known-format lookup mirror (templates.js KNOWN_FORMATS order)
+const KNOWN=[["亞洲盃","asia"],["單挑","solo"],["搶七","solo"],["全速對決","speed2v"],["四人積分","points4_king"],["王圖","king2v"],["轉盤滴血",null]];
+function knownFormat(t){const f=KNOWN.find(([k])=>t.includes(k));return f?f[1]:"none"}
+assert.strictEqual(knownFormat("亞洲盃"),"asia"); // 不可再被猜成計時搶七
+assert.strictEqual(knownFormat("亞洲盃賽制"),"asia");
+assert.strictEqual(knownFormat("單挑搶七"),"solo");
+assert.strictEqual(knownFormat("比誰更慢"),"none");
+console.log('1.7.2 KNOWN-FORMAT TESTS PASSED');
