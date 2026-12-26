@@ -1,1 +1,1 @@
-{"version": "1.6.6-beta", "changelog": "Beta：修語音包抓不到新版（manifest 改 GitHub API 直讀避開 CDN 快取、切回前景 5 秒節流、延遲自動重查），內建威嚴溫和女聲 v5。", "downloadUrl": ""}
+{"version": "1.6.7-beta", "changelog": "Beta：修自動偵測常沒抓到（Shizuku／ADB 哪條通就用哪條、偵測中斷會自動重啟）、設定欄位不再被摺疊藏起來、填的暱稱與位址即時保存，偵測頻率改前面低頻、過終點開始結算後高頻，內建女皇語音同步 v6。", "downloadUrl": ""}

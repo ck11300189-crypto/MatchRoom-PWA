@@ -142,7 +142,7 @@ function myScore(){
 }
 
 /* state transition detection */
-let prevKey=null, prevMap=null, prevPhase=null, lastPending='', sessionStarted=false, watchKey=null, lastAnnouncedMapKey=null;
+let prevKey=null, prevMap=null, prevPhase=null, lastPending='', sessionStarted=false, watchKey=null, lastWatchArmAt=0, stoppedWatchKey=null, lastAnnouncedMapKey=null;
 function myPickTurn(){
   const MR=window.MR; if(!MR||!MR.room) return false;
   const mine=MR.players.find(p=>p.id===MR.me.id); if(!mine) return false;
@@ -186,17 +186,24 @@ function onState(s){
   prevKey=pickKey; prevMap=map; prevPhase=phase;
   if(MR.room&&!MR.me.spectator&&Voice.listen) Voice.listen();
   if(AB()&&MR.room&&!sessionStarted){sessionStarted=true;bridgeCall(['startMatchSession']);ensureDetectReady();}
-  if(!MR.room){sessionStarted=false;watchKey=null;}
-  if(!racing&&watchKey!==null){watchKey=null;bridgeCall(['stopScoreWatch']);}
+  if(!MR.room){sessionStarted=false;watchKey=null;stoppedWatchKey=null;}
+  if(!racing&&watchKey!==null){watchKey=null;stoppedWatchKey=null;bridgeCall(['stopScoreWatch']);}
   if(racing&&MR.raceTimes[MR.me.id]!==undefined&&watchKey!==null){
     watchKey=null;bridgeCall(['stopScoreWatch']);}
   const db=$('autoDetectBtn');
   if(db) db.style.display=(autoDetectOn()&&racing&&!MR.me.spectator)?'':'none';
   const wk=phase+'|'+(map||'')+'|'+MR.round;
-  if(autoDetectOn()&&racing&&!MR.me.spectator&&AB()&&wk!==watchKey&&MR.raceTimes[MR.me.id]===undefined){
-    watchKey=wk;
+  // Re-arm every 30s while racing: native ignores a duplicate start for
+  // the same watchKey while its loop is alive, but if the loop died
+  // (error break / timeout / FGS start blocked) this restarts it instead
+  // of silently never detecting again this round. stoppedWatchKey is the
+  // 5-minutes-not-in-game pause: do not restart that same round.
+  if(autoDetectOn()&&racing&&!MR.me.spectator&&AB()&&wk!==stoppedWatchKey&&MR.raceTimes[MR.me.id]===undefined&&
+     (wk!==watchKey||Date.now()-lastWatchArmAt>=30000)){
+    watchKey=wk; lastWatchArmAt=Date.now();
     ensureDetectReady();
-    bridgeCall(['startScoreWatch'],JSON.stringify(detectConfig()));
+    const r=bridgeCall(['startScoreWatch'],JSON.stringify(detectConfig(wk)));
+    if(r===undefined||(r&&r.error)) watchKey=null; // retry on next state poll
   }
   if(AB()){
     const pending=bridgeCall(['getPendingScoreResult']);
@@ -794,12 +801,13 @@ function renderDetectStatus(){
     if(szEl&&m==='shizuku'&&autoDetectOn()) szEl.textContent='自動偵測已開啟，正在檢查 Shizuku…';
     return;
   }
-  if(m==='adb'&&adbEl) adbEl.textContent=st.ok&&st.method==='adb'
-    ?'ADB 已連線，自動偵測就緒。'
-    :('自動偵測未就緒：'+(st.error||'連不上')+'（配對過不用重配，確認無線偵錯與 Wi-Fi 開著即可）');
-  if(m==='shizuku'&&szEl) szEl.textContent=st.ok&&st.method==='shizuku'
-    ?'Shizuku 已授權，自動偵測就緒。'
-    :('自動偵測未就緒：'+(st.error||'Shizuku 未就緒'));
+  // Detection itself uses whichever route is ready (auto): the selected
+  // method only chooses which setup box is shown. Beta is a separate app,
+  // so its Shizuku grant / ADB pairing / settings do not carry over from
+  // production; saying which route is actually ready avoids silent waits.
+  const readyText=st.ok?('自動偵測就緒（'+(st.method==='shizuku'?'Shizuku':'ADB')+' 路線）。'):null;
+  if(adbEl) adbEl.textContent=readyText||('自動偵測未就緒：'+(st.error||'連不上')+'（測試版與正式版是不同 App，配對與授權要各自做一次）');
+  if(szEl) szEl.textContent=readyText||('自動偵測未就緒：'+(st.error||'Shizuku 未就緒')+'（測試版與正式版是不同 App，授權要各自做一次）');
 }
 /* Reconnect after app restart: pairing/permission survive, the live
    connection does not. Called on settings init, entering a room and at
@@ -810,7 +818,7 @@ function ensureDetectReady(force){
   if(!force&&now-lastEnsureAt<30000) return;
   lastEnsureAt=now;
   renderDetectStatus();
-  bridgeCall(['ensureDetectReady'],detectMethod());
+  bridgeCall(['ensureDetectReady'],'auto');
 }
 function renderDetectDiag(){
   const el=$('detectDiag'); if(!el||!AB()) return;
@@ -861,18 +869,18 @@ function matchPlayers(records){
       dnf:!!r.dnf||r.timeMs===-1};
   });
 }
-function detectConfig(){
+function detectConfig(wk){
   const MR=window.MR;
   const gameNick=pref('mr_game_nickname','')||MR.me.name||'';
   const urlEl=$('supabaseUrl'),keyEl=$('supabaseKey');
-  return {captureSource:detectMethod(),selfNickname:gameNick,selfNicknames:[gameNick],
+  return {captureSource:'auto',preferredMethod:detectMethod(),watchKey:wk||'',selfNickname:gameNick,selfNicknames:[gameNick],
     autoSubmit:autoSubmitOn(),
     supabaseUrl:(urlEl&&urlEl.value.trim())||localStorage.getItem('mr_url')||'https://kmblmmwcdqckolgxksyv.supabase.co',
     supabaseKey:(keyEl&&keyEl.value.trim())||localStorage.getItem('mr_key')||'sb_publishable_YNewY1g0fki6-5Ha-N70aQ_1xLG9jg1',
     roomCode:MR.room?MR.room.code:'',playerToken:MR.me.token||'',
     players:[{id:MR.me.id,name:MR.me.name,team:(MR.players.find(p=>p.id===MR.me.id)||{}).team||null,
       gameNickname:gameNick,isSelf:true}],
-    intervalMs:5000,slowIntervalMs:7000,fastIntervalMs:3000,timeoutMs:480000,ttsEnabled:ttsOn(),notifyOnResult:true};
+    intervalMs:5000,slowIntervalMs:8000,fastIntervalMs:1200,timeoutMs:480000,ttsEnabled:ttsOn(),notifyOnResult:true};
 }
 function handleScoreResult(res){
   const MR=window.MR;
@@ -909,9 +917,10 @@ window.MRNative={onEvent:function(type,json){
   if(type==='scoreResult'){ lastPending=typeof json==='string'?json:JSON.stringify(data); handleScoreResult(data); }
   else if(type==='scoreWatchError'){ if(MR)MR.toast(data.error==='needs_pairing'?'自動偵測需要重新配對（設定 → 自動偵測）':'自動偵測錯誤：'+(data.error||'')); }
   else if(type==='adbPairResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'配對成功！接著按「連線」。':'配對失敗：'+(data.error||'請確認配對碼未過期、同一 Wi-Fi'); }
-  else if(type==='adbConnectResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'ADB 連線成功，可以使用自動偵測。':'連線失敗：'+(data.error||'請確認無線偵錯已開啟'); if(data.ok){detectReadyState={ok:true,method:'adb'};renderDetectStatus();} }
-  else if(type==='shizukuPermissionResult'){ const el=$('shizukuStatus'); if(el)el.textContent=data.granted?'Shizuku 已授權，可以使用自動偵測。':'Shizuku 未授權，請在 Shizuku 裡允許 MatchRoom。'; if(data.granted){watchKey=null;ensureDetectReady(true);} }
-  else if(type==='detectStopped'){ watchKey=null; detectReadyState={ok:false,method:detectMethod(),error:data.message||'自動偵測已暫停'}; renderDetectStatus(); }
+  else if(type==='adbConnectResult'){ const el=$('adbStatus'); if(el)el.textContent=data.ok?'ADB 連線成功，可以使用自動偵測。':'連線失敗：'+(data.error||'請確認無線偵錯已開啟'); if(data.ok){detectReadyState={ok:true,method:'adb'};watchKey=null;stoppedWatchKey=null;lastWatchArmAt=0;renderDetectStatus();} }
+  else if(type==='shizukuPermissionResult'){ const el=$('shizukuStatus'); if(el)el.textContent=data.granted?'Shizuku 已授權，可以使用自動偵測。':'Shizuku 未授權，請在 Shizuku 裡允許 MatchRoom。'; if(data.granted){watchKey=null;stoppedWatchKey=null;lastWatchArmAt=0;ensureDetectReady(true);} }
+  else if(type==='detectStopped'){ stoppedWatchKey=watchKey; watchKey=null; detectReadyState={ok:false,method:detectMethod(),error:data.message||'自動偵測已暫停'}; renderDetectStatus(); }
+  else if(type==='scoreWatchTimeout'){ watchKey=null; lastWatchArmAt=0; }
   else if(type==='detectReadyResult'){ detectReadyState=data; renderDetectStatus();
     if(!data.ok&&autoDetectOn()&&MR) MR.toast('自動偵測未就緒：'+(data.error||'連不上')); }
 }};
@@ -976,12 +985,12 @@ function initSettings(){
   const adt=$('autoDetectToggle');
   if(adt){adt.checked=autoDetectOn();adt.onchange=()=>{setPref('mr_autodetect',adt.checked?'on':'off');
     if(window.MR) MR.toast(adt.checked?'已開啟自動偵測（比賽中後台自動辨識送出）':'已關閉自動偵測，改手動輸入');
-    if(adt.checked) ensureDetectReady(true); else renderDetectStatus();};}
+    if(adt.checked){watchKey=null;stoppedWatchKey=null;lastWatchArmAt=0;ensureDetectReady(true);} else renderDetectStatus();};}
   const ast=$('autoSubmitToggle');
   if(ast){ast.checked=autoSubmitOn();ast.onchange=()=>{setPref('mr_autosubmit',ast.checked?'on':'off');
     if(window.MR) MR.toast(ast.checked?'偵測到成績會自動送出':'偵測到成績會先通知你確認');};}
   const gn=$('gameNickname');
-  if(gn){gn.value=pref('mr_game_nickname','');gn.onchange=()=>setPref('mr_game_nickname',gn.value.trim());}
+  if(gn){gn.value=pref('mr_game_nickname','');const saveGn=()=>setPref('mr_game_nickname',gn.value.trim());gn.oninput=saveGn;gn.onchange=saveGn;}
   const methodSel=$('detectMethod');
   if(methodSel){methodSel.value=detectMethod();
     methodSel.onchange=()=>{setPref('mr_detect_method',methodSel.value);refreshMethodBox();detectReadyState=null;ensureDetectReady(true);};}
@@ -1010,7 +1019,10 @@ function initSettings(){
     const r=bridgeCall(['connectAdb'],addr);
     if(r===undefined) setStatus('此版本未支援 ADB 連線，請用 Android 版 App。');
   };
-  if($('adbConnAddr')) $('adbConnAddr').value=pref('mr_adb_addr','');
+  if($('adbConnAddr')){ $('adbConnAddr').value=pref('mr_adb_addr','');
+    $('adbConnAddr').oninput=e=>setPref('mr_adb_addr',e.target.value.trim()); }
+  if($('adbPairAddr')){ $('adbPairAddr').value=pref('mr_adb_pair_addr','');
+    $('adbPairAddr').oninput=e=>setPref('mr_adb_pair_addr',e.target.value.trim()); }
   if($('shizukuBtn')) $('shizukuBtn').onclick=async()=>{
     const st=$('shizukuStatus');
     let r=bridgeCall(['requestShizukuPermission']);
@@ -1029,7 +1041,7 @@ function initSettings(){
   if($('detectApply')) $('detectApply').onclick=applyDetect;
 }
 /* ---------- update check (Android app; web auto-updates) ---------- */
-const APP_VERSION='1.6.6-beta';
+const APP_VERSION='1.6.7-beta';
 function verCmp(a,b){const pa=String(a).split('.').map(Number),pb=String(b).split('.').map(Number);
   for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0);}return 0;}
 async function checkUpdate(){

@@ -12,8 +12,8 @@ android {
         applicationId 'com.matchroom.app.test'
         minSdk 24
         targetSdk 35
-        versionCode 56
-        versionName '1.6.6-beta'
+        versionCode 57
+        versionName '1.6.7-beta'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
 

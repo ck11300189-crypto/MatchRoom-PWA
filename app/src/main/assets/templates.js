@@ -166,11 +166,20 @@ function onState(s){ pushOverlay(s);
 }
 function foldSettings(){
   const sec=$("settings");if(!sec||sec.dataset.folded)return;sec.dataset.folded="1";
-  const keepOpen=["語言","通知","自動偵測成績（Android）"];
+  // Default every section OPEN: previously only 3 sections were open and
+  // the rest looked like their fields had disappeared. A section the user
+  // collapses themselves is remembered; nothing else hides fields.
+  let collapsed={};try{collapsed=JSON.parse(localStorage.getItem("mr_settings_collapsed")||"{}")}catch(e){}
   sec.querySelectorAll(":scope > .panel").forEach(panel=>{
     const h=panel.querySelector("h3");if(!h)return;
+    const title=h.textContent.trim();
     const d=document.createElement("details");d.className="settings-fold";
-    if(keepOpen.includes(h.textContent.trim()))d.open=true;
+    d.open=!collapsed[title];
+    d.addEventListener("toggle",()=>{
+      try{const c=JSON.parse(localStorage.getItem("mr_settings_collapsed")||"{}");
+        if(d.open)delete c[title];else c[title]=1;
+        localStorage.setItem("mr_settings_collapsed",JSON.stringify(c));}catch(e){}
+    });
     const sum=document.createElement("summary");sum.textContent=h.textContent;
     panel.insertBefore(d,h);d.appendChild(sum);
     let n=h.nextSibling;h.remove();
