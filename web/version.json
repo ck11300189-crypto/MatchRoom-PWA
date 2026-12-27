@@ -1,1 +1,1 @@
-{"version": "1.7.3-test", "changelog": "Test：賽制修正——只新增單挑搶七與亞洲盃（四人王圖加分在亞洲盃內），移除2v王圖/四人積分獨立模式；全速對決改為一般搶七加賽選圖（一隊一張困難圖、難圖可刷新）。需執行 migration_1.7.0.sql。", "downloadUrl": ""}
+{"version": "1.7.4-test", "changelog": "Test：管理員裝置統計依大版本分欄（1.4/1.5/1.6/1.7 各一欄人數，點開看明細）；修復 1.6.0/1.7.x 沒計算人數（後端 report_device 欄位錯誤，需執行 migration_1.7.4.sql）。", "downloadUrl": ""}

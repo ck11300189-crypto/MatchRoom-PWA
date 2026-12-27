@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.7.3-test";
+const APP_VERSION="1.7.4-test";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
@@ -364,13 +364,27 @@ async function loadDeviceStats(){
     if(s&&s.by_version)for(const k of Object.keys(s.by_version))if(/-test/.test(k))delete s.by_version[k];
     const dist=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])
       .map(([k,v])=>`${escHtml(k||"未知")}：${v}`).join("、")||"—";
+    // 版本依大版本（major.minor）分欄，點開看 1.4.x 明細
+    const groups={};
+    for(const [ver,c] of Object.entries(s.by_version||{})){
+      const m=String(ver).match(/^(\d+)\.(\d+)/);
+      const g=m?m[1]+"."+m[2]:"其他";
+      (groups[g]=groups[g]||{total:0,items:[]}).total+=c;
+      groups[g].items.push([ver,c]);
+    }
+    const verCmp=(a,b)=>String(b).localeCompare(String(a),undefined,{numeric:true});
+    const versionRows=Object.entries(groups).sort((a,b)=>verCmp(a[0],b[0]))
+      .map(([g,v])=>`<details class="version-group"><summary><span>${escHtml(g)} 版</span><b>${v.total} 台</b></summary>${
+        v.items.sort((a,b)=>verCmp(a[0],b[0]))
+          .map(([ver,c])=>`<div class="scoreline version-detail"><span>${escHtml(ver)}</span><b>${c} 台</b></div>`).join("")}</details>`).join("")
+      ||'<div class="scoreline"><span>版本分布</span><b>—</b></div>';
     el.innerHTML=
       `<div class="scoreline"><span>總裝置數</span><b>${s.total??0} 台</b></div>
        <div class="scoreline"><span>今日活躍</span><b>${s.today??0} 台</b></div>
        <div class="scoreline"><span>近 7 天活躍</span><b>${s.last_7d??0} 台</b></div>
        <div class="scoreline"><span>平台分布</span><b>${dist(s.by_platform)}</b></div>
-       <div class="scoreline"><span>版本分布</span><b>${dist(s.by_version)}</b></div>
-       <small class="muted">匿名裝置 ID 統計（Android 重裝不重複計、測試版不計），網頁版與 App 各算一台。</small>`;
+       ${versionRows}
+       <small class="muted">匿名裝置 ID 統計（Android 重裝不重複計、測試版不計），網頁版與 App 各算一台。點大版本列可展開明細。</small>`;
   }catch(e){el.innerHTML='<small class="muted">裝置統計尚未啟用（需先執行 migration_1.4.5.sql）。</small>'}
 }
 
