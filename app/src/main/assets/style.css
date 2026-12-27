@@ -424,3 +424,9 @@ body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .
 
 .map-cover.cover-broken{background:linear-gradient(135deg,#bfe6fb,#8fd0f5)}
 .map-cover.cover-broken::after{content:'❄';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;color:#5b8fc4}
+.version-group{border-bottom:1px solid rgba(120,140,190,.16)}
+.version-group>summary{display:flex;justify-content:space-between;padding:9px 0;font-size:12px;cursor:pointer;list-style:none}
+.version-group>summary::-webkit-details-marker{display:none}
+.version-group>summary>span::after{content:" ▸";opacity:.55}
+.version-group[open]>summary>span::after{content:" ▾"}
+.version-detail{padding-left:14px;border-bottom:none}
