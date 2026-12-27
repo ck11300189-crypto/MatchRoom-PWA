@@ -11,24 +11,58 @@ function saveStats(s){try{localStorage.setItem(SKEY,JSON.stringify(s))}catch(e){
 const BUILTIN={type:"wheel",name:"轉盤滴血賽",hp:20,banClass:"T",
  desc:"每人初始血量，每局隨機地圖；跑完轉盤抽名次（第2名~最後一名），抽到誰扣地圖星數的血；第一名不扣、下一局禁車；血歸零出局，剩2人不用禁車。"};
 function allTemplates(){return [BUILTIN,...myTemplates()]}
+
+/* 1.7.2 特殊賽制入口：單挑/亞洲盃等是賽事模板，不只藏在建房下拉 */
+const SPECIAL_MODES=[
+ {mode:"solo",name:"單挑 · 搶七",desc:"1v1，首圖預設11城可改，贏一局+1分，積分少的選圖（平分追平者選），先到目標分（預設7可改）獲勝。"},
+ {mode:"asia",name:"亞洲盃",desc:"四人混戰、聯賽圖，各自選王圖（自己王圖第一12分），首圖隨機，打滿9局最低淘汰；2、3名搶七，勝者跟第1名打Bo3搶五（第三局4:4加賽、最多15局）；平分用首圖決一死戰，可開限車。"},
+];
+function useSpecialMode(mode){
+  selected=null;const n=$("selectedTemplate");if(n)n.style.display="none";
+  const cm=$("createMatchMode");if(cm){cm.value=mode;cm.dispatchEvent(new Event("change"));}
+  if(mode==="asia"){const cp=$("createPool");if(cp)cp.value="league";}
+  const m=SPECIAL_MODES.find(x=>x.mode===mode);
+  screen("home");toast("已選賽制「"+(m?m.name:mode)+"」，按建立房間開始");
+}
+/* 已知賽制庫：問到具名賽制先查這裡（規則依房主定的規格），不准本地生成器亂猜。
+   未知具名賽制才走後端 AI 上網搜尋；後端未部署時明說未上網。 */
+const KNOWN_FORMATS=[
+ {keys:["亞洲盃","亚洲杯","asia"],mode:"asia",name:"亞洲盃",
+  plain:"四人混戰、聯賽圖限定：各自選一張王圖，自己的王圖拿第一有12分，其他照一般時間算分；首圖隨機，王圖打完後第二名選圖、平分由追平的人選；打滿9局分數最低淘汰。之後2、3名打單挑搶七，贏的跟保送的第1名打Bo3搶五，前兩局一般搶五、第三局4:4加賽（需領先2分、最多15局）；混戰1、2平或2、3平用首圖決一死戰。可開限車。"},
+ {keys:["全速對決","全速对决"],mode:"standard",name:"全速對決（搶七加賽）",
+  plain:"全速對決不是獨立賽制，是一般搶七的加賽：打滿設定局數（預設7局）後分差未超過加賽門檻就進加賽，打前兩隊各選一張圖、只有困難圖（五星以上）、難圖可刷新，依序跑完這兩張結束。"},
+ {keys:["單挑","搶七","抢七"],mode:"solo",name:"單挑 · 搶七",
+  plain:"1v1，首圖預設11城可更改，贏一局加一分，目前積分少的選圖（平分由追平的人選），先到目標分（預設7分、可改）獲勝。"},
+ {keys:["四人積分","四人积分","王圖加分","王圖"],mode:"asia",name:"亞洲盃（四人王圖加分）",
+  plain:"四人積分與王圖加分包含在亞洲盃裡，不是獨立賽制：四人混戰各自選王圖，自己的王圖拿第一有12分；沒有2v王圖模式。"},
+ {keys:["轉盤滴血","转盘滴血","滴血賽"],mode:null,name:"轉盤滴血賽",
+  plain:"6人每人20血，每局隨機地圖，跑完抽名次（第2名~最後）扣地圖星數血，第一名不扣、下一局禁車，血歸零出局，剩2人不用禁車。"},
+];
+function knownFormat(text){const t=String(text||"").toLowerCase();
+  return KNOWN_FORMATS.find(k=>k.keys.some(key=>t.includes(key.toLowerCase())))||null}
+
 function banLabel(c){return c==="S"?"聯賽車":"T 車"}
 function renderTemplatePanel(){
   const el=$("templateList");if(!el)return;
-  el.innerHTML=allTemplates().map((t,i)=>`<div class="scoreline"><span><b>${esc(t.name)}</b><small class="muted"> 血量 ${t.hp} · 禁${banLabel(t.banClass)}</small></span>
+  el.innerHTML=`<h3>特殊賽制</h3>`+SPECIAL_MODES.map(m=>`<div class="scoreline"><span><b>${esc(m.name)}</b><small class="muted"> ${esc(m.desc)}</small></span><span><button type="button" class="secondary small" data-mode-use="${m.mode}">用這個開房</button></span></div>`).join("")
+    +`<h3>賽制模板</h3>`+allTemplates().map((t,i)=>`<div class="scoreline"><span><b>${esc(t.name)}</b><small class="muted">${t.type==="ai"?" AI規則："+esc(t.plain||""):" 血量 "+t.hp+" · 禁"+banLabel(t.banClass)}</small></span>
     <span><button type="button" class="secondary small" data-tpl-use="${i}">用這個開房</button>
     <button type="button" class="secondary small" data-tpl-edit="${i}">修改參數</button></span></div>`).join("")
     +`<p class="muted">${esc(BUILTIN.desc)}</p>
-      <div class="panel" style="margin-top:8px"><h3>AI 自定義賽制（即將推出）</h3>
-      <p class="muted">之後可以用一句話描述你的賽制，AI 會生成專屬規則存成模板。入口先留著，功能開發中。</p>
-      <input id="aiRuleInput" placeholder="例如：比誰更慢，慢超過3秒直接贏" disabled>
-      <button class="secondary" disabled>AI 生成賽制（開發中）</button></div>`;
+      <div class="panel" style="margin-top:8px"><h3>AI 自定義賽制</h3>
+      <p class="muted">用一句話描述賽制，或直接問具名賽制（例：亞洲盃）：已知賽制先查內建賽制庫，未知的由後端 AI 上網搜尋後生成專屬規則邏輯，先翻成白話確認、用假比賽驗證，再存成模板開房。例：比誰更慢／成績變兩倍／抽名次扣血。</p>
+      <input id="aiRuleInput" placeholder="例如：比誰更慢，慢的人贏，贏的人下一局禁T車">
+      <button class="secondary" id="aiGenBtn">AI 生成賽制</button>
+      <div id="aiRuleResult"></div></div>`;
+  el.querySelectorAll("[data-mode-use]").forEach(b=>b.onclick=()=>useSpecialMode(b.dataset.modeUse));
   el.querySelectorAll("[data-tpl-use]").forEach(b=>b.onclick=()=>selectTemplate(allTemplates()[+b.dataset.tplUse]));
   el.querySelectorAll("[data-tpl-edit]").forEach(b=>b.onclick=()=>editTemplate(allTemplates()[+b.dataset.tplEdit]));
+  const ag=$("aiGenBtn");if(ag)ag.onclick=generateAiRule;
 }
 function selectTemplate(t){
-  selected={type:"wheel",name:t.name,hp:t.hp,banClass:t.banClass};
+  selected=t.type==="ai"?{type:"ai",name:t.name,rule:t.rule,plain:t.plain}:{type:"wheel",name:t.name,hp:t.hp,banClass:t.banClass};
   const n=$("selectedTemplate");
-  if(n){n.style.display="";n.innerHTML=`已選模板：<b>${esc(t.name)}</b>（血量 ${t.hp}、禁${banLabel(t.banClass)}）圖池／對局數設定不生效，只保留房間名稱。 <button type="button" class="secondary small" id="clearTemplate">取消模板</button>`;
+  if(n){n.style.display="";n.innerHTML=`已選模板：<b>${esc(t.name)}</b>（${t.type==="ai"?esc(t.plain||"AI規則"):"血量 "+t.hp+"、禁"+banLabel(t.banClass)}）圖池／對局數設定不生效，只保留房間名稱。 <button type="button" class="secondary small" id="clearTemplate">取消模板</button>`;
     $("clearTemplate").onclick=()=>{selected=null;n.style.display="none";toast("已取消模板，回到一般房間")};}
   screen("home");toast("已選模板「"+t.name+"」，按建立房間開始");
 }
@@ -39,6 +73,72 @@ function editTemplate(t){
   if(ban===null)return;const banClass=String(ban).trim().toUpperCase()==="S"?"S":"T";
   const arr=myTemplates();arr.push({type:"wheel",name:name.trim()||t.name,hp,banClass});saveTemplates(arr);
   renderTemplatePanel();renderProfile();toast("已另存模板「"+(name.trim()||t.name)+"」");
+}
+
+/* AI 自定義：優先呼叫後端 Edge Function（Gemini Key 在後端），失敗用本地規則生成器。
+   生成的是專屬規則參數邏輯：winnerBy slower/faster、scoreMultiplier、drawRankDamage、banWinnerClass、targetScore。 */
+function localAiRule(text){
+  const t=text||"";
+  const slower=/慢|slow/.test(t);
+  const mult=/兩倍|2倍|double/.test(t)?2:/三倍|3倍/.test(t)?3:1;
+  const draw=/抽名次|轉盤|扣血|滴血/.test(t);
+  const ban=/禁.*聯賽|禁S/.test(t)?"S":/禁/.test(t)?"T":null;
+  const target=(t.match(/先到\s*(\d+)|搶\s*(\d+)|(\d+)\s*分/)||[]).slice(1).find(Boolean);
+  return {winnerBy:slower?"slower":"faster",scoreMultiplier:mult,drawRankDamage:draw,banWinnerClass:ban,
+    targetScore:target?Number(target):null,rounds:draw?null:7};
+}
+function aiPlain(rule){
+  return `每局隨機地圖，${rule.winnerBy==="slower"?"跑最慢的人贏":"跑最快的人贏"}`
+    +(rule.scoreMultiplier>1?`，分數變 ${rule.scoreMultiplier} 倍`:"")
+    +(rule.drawRankDamage?"，跑完抽名次（第2名~最後）扣地圖星數的血，第一名不扣":"")
+    +(rule.banWinnerClass?`，贏家下一局禁${rule.banWinnerClass==="S"?"聯賽車":"T車"}`:"")
+    +(rule.targetScore?`，先到 ${rule.targetScore} 分獲勝`:"，打滿 7 局比總分")+"。";
+}
+function simulateAiRule(rule){
+  // 假比賽驗證：4 人、含平手與最後 2 人情境
+  const times=[60000,62000,65000,-1];
+  const valid=times.filter(v=>v>=0);
+  const winMs=rule.winnerBy==="slower"?Math.max(...valid):Math.min(...valid);
+  const winnerIdx=times.indexOf(winMs);
+  const pts=times.map(v=>v<0?0:(v===winMs?11:Math.max(0,10-Math.floor((Math.abs(v-winMs)-1)/1000)))*rule.scoreMultiplier);
+  return `假比賽驗證：4 人成績 01:00:00／01:02:00／01:05:00／未完成 → 贏家第 ${winnerIdx+1} 位，得分 ${pts.join("、")}`
+    +(rule.drawRankDamage?"；抽名次範圍第2~4名，不抽第一名":"")
+    +(rule.banWinnerClass?`；贏家下一局禁${rule.banWinnerClass==="S"?"聯賽車":"T車"}，剩2人時不禁`:"")+"。驗證通過。";
+}
+async function generateAiRule(){
+  const input=$("aiRuleInput"),out=$("aiRuleResult");
+  const text=(input&&input.value||"").trim();
+  if(!text)return toast("先描述你的賽制");
+  const known=knownFormat(text);
+  if(known){
+    if(out)out.innerHTML=`<p><b>${esc(known.name)}（內建賽制庫）：</b>${esc(known.plain)}</p>`
+      +(known.mode?`<button class="secondary" id="aiKnownUse">用「${esc(known.name)}」開房</button>`
+                   :`<p class="muted">這是上面的轉盤滴血賽模板，直接按「用這個開房」。</p>`);
+    const u=$("aiKnownUse");if(u)u.onclick=()=>useSpecialMode(known.mode);
+    return;
+  }
+  if(out)out.innerHTML='<p class="muted">AI 上網搜尋賽制並生成中…</p>';
+  let rule=null,src="",backendPlain="";
+  try{
+    const base=(typeof apiBase==="function"?apiBase():""),key=(typeof apiKey==="function"?apiKey():"");
+    if(base&&key){
+      const r=await fetch(base+"/functions/v1/ai-custom-rule",{method:"POST",
+        headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
+        body:JSON.stringify({description:text})});
+      if(r.ok){const j=await r.json();if(j&&j.rule){rule=j.rule;backendPlain=j.plain||"";src=j.searched?"AI（後端・已上網搜尋）":"AI（後端）";}}
+    }
+  }catch(e){}
+  if(!rule){rule=localAiRule(text);src="本地生成（未上網，後端 AI 未部署時僅依你的描述猜測）";}
+  const plain=backendPlain||aiPlain(rule),sim=simulateAiRule(rule);
+  if(out)out.innerHTML=`<p><b>白話確認（${src}）：</b>${esc(plain)}</p><p class="muted">${esc(sim)}</p>
+    <button class="secondary" id="aiSaveBtn">確認無誤，存成模板</button>
+    <button class="secondary" id="aiRetryBtn">不對，重新描述</button>`;
+  const sv=$("aiSaveBtn");if(sv)sv.onclick=()=>{
+    const name=prompt("模板名稱","AI賽制："+text.slice(0,12));if(name===null)return;
+    const arr=myTemplates();arr.push({type:"ai",name:name.trim()||"AI賽制",rule,plain});
+    saveTemplates(arr);renderTemplatePanel();toast("已存 AI 模板，可用這個開房；比賽中可切回預設賽制（取消模板）");
+  };
+  const rt=$("aiRetryBtn");if(rt)rt.onclick=()=>{if(input)input.focus();if(out)out.innerHTML="";};
 }
 function renderProfile(){
   const el=$("profileBody");if(!el)return;

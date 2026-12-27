@@ -421,3 +421,6 @@ body.theme-tsaritsa{
  background-attachment:fixed,fixed,fixed,fixed,fixed}
 body.theme-tsaritsa .panel,body.theme-tsaritsa .scoreboard,body.theme-tsaritsa .notice,body.theme-tsaritsa .team{
  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(170,220,250,.35)}
+
+.map-cover.cover-broken{background:linear-gradient(135deg,#bfe6fb,#8fd0f5)}
+.map-cover.cover-broken::after{content:'❄';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;color:#5b8fc4}

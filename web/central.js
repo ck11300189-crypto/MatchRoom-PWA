@@ -2,11 +2,17 @@
 (function(){
 "use strict";
 const ADMIN_EMAIL="tingyuz074@gmail.com";
-const APP_VERSION="1.6.0";
+const APP_VERSION="1.7.3";
 const $=id=>document.getElementById(id);
 const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let adminMaps=[],adminCars=[],adminVersions=[],editingMapId=null,editingCarId=null;
-let carCatalog=null,carUsed=new Set(),carPickState=null,carClassFilter="T",carPoll=null,lastCarRoundKey="";
+let carCatalog=null,carUsed=new Set(),carPickState=null,carClassFilter="T",carPoll=null,lastCarRoundKey="",carSearchText="";
+/* 1.7.0 年限車（Y 分類或車名含「年限」）／L 系列（L- 開頭）併入 S 聯賽分頁 */
+const ANNUAL_CARS=["浴火嘯天","天蓬","神風玉堂","御炎神兵","奔雷聖衛","裂地玄甲","星海幻翼","炎君","蒼瑞","玄月","幻金龍影","燼蛇"];
+function isAnnualCar(c){const n=String(c.name||"");return c.car_class==="Y"||n.includes("年限")||ANNUAL_CARS.some(a=>n.includes(a))}
+function isLCar(c){const n=String(c.name||"");return /^L[-－]/.test(n)||n.includes("L系列")||/^L[A-Z]/.test(n)}
+function carInClass(c,cls){if(cls==="Y")return isAnnualCar(c);if(cls==="S")return c.car_class==="S"||isLCar(c);if(isAnnualCar(c)||isLCar(c))return false;return c.car_class===cls}
+function carClassLabel(c){return isAnnualCar(c)?"年限":(c.car_class==="S"||isLCar(c))?"S 聯賽":c.car_class}
 
 /* ---------- 選圖網格 ---------- */
 function coverOf(name){return (typeof mapCovers!=="undefined"&&mapCovers[name])||""}
@@ -14,7 +20,7 @@ function mapCard(name,opts){
   const stars=Number(mapStars[name])||3,cover=coverOf(name);
   const dis=opts.disabled?" disabled":"",sel=opts.selected?" selected":"";
   return `<button type="button" class="map-card${dis}${sel}" data-map-card="${escHtml(name)}" ${opts.disabled?"disabled":""}>
-    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+    <span class="map-cover">${cover?`<img src="${escHtml(cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.split('?')[0]+'?r='+Date.now()}else{this.parentNode.classList.add('cover-broken');this.remove()}">`:""}
     <span class="map-stars">${"★".repeat(stars)}</span>${customMaps.includes(name)?'<span class="map-src">自訂</span>':""}</span>
     <span class="map-name">${escHtml(name)}</span></button>`;
 }
@@ -25,11 +31,12 @@ function renderMapGrid(){
   const wrap=$("mapGridWrap");if(wrap)wrap.style.display=show?"":"none";
   if(!show)return;
   const minStars=Number($("mapStarFilter")?.value||1);
-  const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map)];
-  const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=minStars);
+  const used=[...mapPicks.map(x=>x.map),...scoreMapPicks.map(x=>x.map),...Object.values((typeof modeState!=="undefined"&&modeState&&modeState.kingPicks)||{})];
+  const hardOnly=(typeof matchPhase!=="undefined"&&matchPhase==="overtime_pick"&&sortedMaps().some(m=>(Number(mapStars[m])||3)>=5&&!used.includes(m)));
+  const names=sortedMaps().filter(m=>(Number(mapStars[m])||3)>=(hardOnly?5:minStars));
   const ban=window.currentBanStep||null;
   const banOk=m=>!ban||ban.relaxed||(ban.banRange==="high"?(Number(mapStars[m])||3)>=5:(Number(mapStars[m])||3)<5);
-  const sig=names.join(",")+"|"+used.join(",")+"|"+select.value+"|"+select.disabled+"|"+minStars+"|"+Object.keys(mapCovers).length+"|"+(ban?ban.banRange+ban.relaxed:"");
+  const sig=names.join(",")+"|"+used.join(",")+"|"+(hardOnly?"hard":"")+"|"+select.value+"|"+select.disabled+"|"+minStars+"|"+Object.keys(mapCovers).length+"|"+(ban?ban.banRange+ban.relaxed:"");
   if(grid.dataset.sig===sig)return;grid.dataset.sig=sig;
   grid.innerHTML=names.map(m=>mapCard(m,{disabled:used.includes(m)||select.disabled||!banOk(m),selected:select.value===m})).join("")
     ||'<small class="muted">沒有符合星級的地圖</small>';
@@ -53,7 +60,7 @@ const CAR_USE_KEY="mr_car_use_counts";
 function carUseCounts(){try{return JSON.parse(localStorage.getItem(CAR_USE_KEY)||"{}")}catch(e){return{}}}
 function bumpCarUse(id){const m=carUseCounts();m[id]=(m[id]||0)+1;try{localStorage.setItem(CAR_USE_KEY,JSON.stringify(m))}catch(e){}}
 function carRoundKey(){return round+"|"+(currentMap||"")}
-function carSegment(){return round<=7?"main":"overtime"}
+function carSegment(){return round<=(typeof totalRounds!=="undefined"?totalRounds:7)?"main":"overtime"}
 async function loadCars(){
   if(carCatalog)return carCatalog;
   try{carCatalog=await rpc("get_official_cars",{})||[]}catch(e){carCatalog=[]}
@@ -61,7 +68,7 @@ async function loadCars(){
 }
 async function refreshCarPanel(){
   const panel=$("carPanel");if(!panel)return;
-  const racing=["initial_maps","score_map_active","three_map_active","template_active"].includes(matchPhase);
+  const racing=["initial_maps","score_map_active","three_map_active","template_active","asia_map_active"].includes(matchPhase);
   const show=!!carModeEnabled&&racing&&!!room&&!me.spectator;
   panel.style.display=show?"":"none";
   if(!show)return;
@@ -80,24 +87,26 @@ async function refreshCarPanel(){
 let lastCarRenderSig="";
 function renderCarPanel(force){
   const st0=carPickState||{};
-  const sig=JSON.stringify([carClassFilter,st0.revealed,st0.picked_player_ids,(st0.picks||[]).map(p=>p.player_id+p.car_id),[...carUsed].sort(),(carCatalog||[]).length,templateMode&&wheelState?wheelState.banPlayerId:""]);
+  const sig=JSON.stringify([carClassFilter,carSearchText,st0.revealed,st0.picked_player_ids,(st0.picks||[]).map(p=>p.player_id+p.car_id),[...carUsed].sort(),(carCatalog||[]).length,templateMode&&wheelState?wheelState.banPlayerId:""]);
   if(!force&&sig===lastCarRenderSig)return;lastCarRenderSig=sig;
   const st=carPickState||{revealed:false,picked_player_ids:[],picks:[],total_players:players.length};
   const myPick=(st.picks||[]).find(p=>p.player_id===me.id);
   $("carStatus").textContent=st.revealed?"全員已選完，公佈結果："
     :`已選 ${st.picked_player_ids.length}／${st.total_players} 人${myPick?"，你已選："+myPick.car_name:"，請選一輛車"}（全員選完才公佈）`;
-  const classes=["T","A","B","C","D","S","M2","M1"];
-  $("carClassTabs").innerHTML=classes.map(c=>`<button type="button" class="car-tab${c===carClassFilter?" active":""}" data-car-class="${c}">${c==="S"?"S 聯賽":c}</button>`).join("");
+  const classes=["T","A","B","C","D","S","Y","M2","M1"];
+  $("carClassTabs").innerHTML=classes.map(c=>`<button type="button" class="car-tab${c===carClassFilter?" active":""}" data-car-class="${c}">${c==="S"?"S 聯賽":c==="Y"?"年限":c}</button>`).join("");
+  {const si=$("carSearch");if(si&&!si.dataset.wired){si.dataset.wired="1";si.addEventListener("input",()=>{carSearchText=si.value;renderCarPanel(true)});}}
   $("carClassTabs").querySelectorAll("[data-car-class]").forEach(b=>b.onclick=()=>{carClassFilter=b.dataset.carClass;renderCarPanel(true)});
   const useCounts=carUseCounts();
   const banCls=(typeof templateMode!=="undefined"&&templateMode&&wheelState&&wheelState.banPlayerId===me.id)?templateMode.banClass:null;
-  const list=(carCatalog||[]).filter(c=>c.car_class===carClassFilter&&c.car_class!==banCls)
+  const q=carSearchText.trim().toLowerCase();
+  const list=(carCatalog||[]).filter(c=>(q?String(c.name||"").toLowerCase().includes(q):carInClass(c,carClassFilter))&&c.car_class!==banCls)
     .map((c,i)=>[c,i]).sort((a,b)=>((useCounts[b[0].id]||0)-(useCounts[a[0].id]||0))||(a[1]-b[1])).map(x=>x[0]);
   $("carList").innerHTML=list.map(c=>{
     const used=carUsed.has(c.id)&&(!myPick||myPick.car_id!==c.id);
     const mine=myPick&&myPick.car_id===c.id;
-    return `<button type="button" class="car-item${mine?" selected":""}" data-car-id="${escHtml(c.id)}" ${used||st.revealed?"disabled":""}>${escHtml(c.name)}${(useCounts[c.id]||0)>0?` <small class="muted">常用×${useCounts[c.id]}</small>`:""}${used?"（已用過）":""}</button>`;
-  }).join("")||'<small class="muted">此分類尚無車輛（管理員可在控制台新增）</small>';
+    return `<button type="button" class="car-item${mine?" selected":""}" data-car-id="${escHtml(c.id)}" ${used||st.revealed?"disabled":""}>${escHtml(c.name)}${q?` <small class="muted">[${carClassLabel(c)}]</small>`:""}${(useCounts[c.id]||0)>0?` <small class="muted">常用×${useCounts[c.id]}</small>`:""}${used?"（已用過）":""}</button>`;
+  }).join("")||`<small class="muted">${q?"搜尋不到符合的賽車":"此分類尚無車輛（管理員可在控制台新增）"}</small>`;
   $("carList").querySelectorAll("[data-car-id]").forEach(b=>b.onclick=async()=>{
     try{await rpc("submit_car_pick",{p_code:room.code,p_token:me.token,p_round_key:carRoundKey(),p_segment:carSegment(),p_car_id:b.dataset.carId});
       bumpCarUse(b.dataset.carId);toast("已選車，等待全員選完公佈");await refreshCarPanel();
